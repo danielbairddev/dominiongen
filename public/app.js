@@ -9,7 +9,7 @@ import {
 } from "./engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotDisplay,
-  DEFAULT_GEOMETRY, BOX_MAP_VERSION,
+  DEFAULT_GEOMETRY, BOX_MAP_VERSION, BOX_ORDERS, DEFAULT_BOX_ORDER,
 } from "./picklist.js";
 
 const STORE_KEY = "dkb.v1";
@@ -77,7 +77,7 @@ async function boot() {
   if (!state.boxMap) {
     state.boxMap = seedBoxMap(db, state.owned, "per-set");
   } else if (state.boxMap.version !== BOX_MAP_VERSION) {
-    state.boxMap = seedBoxMap(db, state.owned, state.boxMap.style || "per-set");
+    state.boxMap = seedBoxMap(db, state.owned, state.boxMap.style || "per-set", boxOrder());
     reseeded = true;
     save();
   }
@@ -1102,7 +1102,7 @@ function wireCollection() {
 }
 
 function afterCollectionChange() {
-  state.boxMap = seedBoxMap(db, state.owned, state.boxMap?.style || "per-set");
+  state.boxMap = seedBoxMap(db, state.owned, state.boxMap?.style || "per-set", boxOrder());
   save();
   renderCollection();
 }
@@ -1164,12 +1164,22 @@ function renderCollection() {
 // ── Boxes ────────────────────────────────────────────────────────────────────
 
 function wireBoxes() {
+  const sel = $("#boxOrder");
+  for (const [key, o] of Object.entries(BOX_ORDERS)) {
+    sel.append(el("option", { value: key, textContent: o.label }));
+  }
+  sel.onchange = () => {
+    state.boxMap = seedBoxMap(db, state.owned, state.boxMap.style || "per-set", sel.value);
+    save();
+    renderBoxes();
+    toast(`Every box re-sorted: ${BOX_ORDERS[sel.value].label}`);
+  };
   $("#btnSeedPerSet").onclick = () => {
-    state.boxMap = seedBoxMap(db, state.owned, "per-set");
+    state.boxMap = seedBoxMap(db, state.owned, "per-set", boxOrder());
     save(); renderBoxes(); toast("Seeded one box per expansion");
   };
   $("#btnSeedAlpha").onclick = () => {
-    state.boxMap = seedBoxMap(db, state.owned, "alphabetical");
+    state.boxMap = seedBoxMap(db, state.owned, "alphabetical", boxOrder());
     save(); renderBoxes(); toast("Seeded a single A–Z box");
   };
   $("#btnAddBox").onclick = () => {
@@ -1236,7 +1246,14 @@ function miniGrid(box) {
   return grid;
 }
 
+function boxOrder() {
+  const o = state.boxMap && state.boxMap.order;
+  return BOX_ORDERS[o] ? o : DEFAULT_BOX_ORDER;
+}
+
 function renderBoxes() {
+  $("#boxOrder").value = boxOrder();
+  $("#boxOrderHint").textContent = BOX_ORDERS[boxOrder()].hint;
   const body = $("#boxBody");
   body.textContent = "";
   state.boxMap.boxes.forEach((box, i) => {

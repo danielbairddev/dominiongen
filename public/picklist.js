@@ -17,11 +17,20 @@ const GRABBABLE = new Set(["Kingdom Pile", "Landscape", "Basic", "Non-Supply", "
 // Both are per-box settings, because storage is nobody's business but yours.
 export const DEFAULT_GEOMETRY = { columns: 2, fill: "column" };
 
+// How many piles the first lane of a tray holds before the second starts.
+// Measured, not assumed: the Seaside 2nd edition tray splits its 27 piles
+// 17/10, and the Dominion 2nd edition tray splits 33 slots 18/15. An even
+// split would put Seaside at 14/13, which is wrong by three. 17 is the
+// closer default, and it is a per-box setting for anyone whose tray differs.
+export const LANE_CAPACITY = 17;
+
 // Bumped whenever the slot vocabulary changes, so a stored box map built
 // against the old rules is re-seeded instead of silently failing to match.
 // 2: landscapes collapsed into one stack per type per set.
 // 3: the Base box follows the real inlay order rather than plain A-Z.
-export const BOX_MAP_VERSION = 3;
+// 4: one ordering rule applies to every box.
+// 5: lane capacity of 17, measured off real trays.
+export const BOX_MAP_VERSION = 5;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -70,6 +79,59 @@ function knownLayout(set, owned) {
   return null;
 }
 
+// How the slots in every box are ordered. One rule for the whole collection,
+// because the point is to sort your shelves once and have the app agree.
+//
+// The two sort keys are not inventions -- they are the factory's own. The
+// first-edition trays run by cost then alphabetically within each cost (read
+// off a German Dominion/Intrigue/Seaside inlay, where all 24 base-game cards
+// fit that sequence exactly). The second-edition trays dropped cost and went
+// straight alphabetical (read off the Dominion 2E rulebook artwork). Both put
+// the base cards in their own slots rather than in the run, which is why they
+// sit at the end here.
+export const BOX_ORDERS = {
+  name: {
+    label: "A to Z",
+    hint: "What the 2nd edition trays do.",
+  },
+  cost: {
+    label: "By cost, then A to Z",
+    hint: "What the 1st edition trays do.",
+  },
+  inlay: {
+    label: "Match the factory tray where known",
+    hint: "Only the Dominion 2nd edition tray is known; the rest fall back to A to Z.",
+  },
+};
+export const DEFAULT_BOX_ORDER = "name";
+
+// Kingdom piles first, then each landscape stack, then the shared piles --
+// base cards, Ruins, Boons and the like, which the factory also keeps apart.
+function slotRank(db, slot) {
+  const card = db.byName.get(slot);
+  if (!card) return 1;                      // a landscape stack
+  if (card.purpose === "Kingdom Pile") return 0;
+  if (card.purpose === "Landscape") return 1;
+  return 2;
+}
+
+function slotSorter(db, order) {
+  return (a, b) => {
+    const ra = slotRank(db, a);
+    const rb = slotRank(db, b);
+    if (ra !== rb) return ra - rb;
+    if (order === "cost" && ra === 0) {
+      const ca = db.byName.get(a).cost;
+      const cb = db.byName.get(b).cost;
+      const d = (ca.coins || 0) - (cb.coins || 0)
+        || (ca.potion ? 1 : 0) - (cb.potion ? 1 : 0)
+        || (ca.debt || 0) - (cb.debt || 0);
+      if (d) return d;
+    }
+    return a.localeCompare(b);
+  };
+}
+
 // The box slot a card lives in. Everything but a landscape is its own slot.
 // A landscape's slot is qualified by its set, because five expansions have
 // Events and they are different stacks sitting in different boxes.
@@ -106,7 +168,7 @@ function handlingNote(card) {
   return null;
 }
 
-export function seedBoxMap(db, owned, style = "per-set") {
+export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORDER) {
   const grabbable = db.all.filter(
     (c) => GRABBABLE.has(c.purpose) &&
       owned.some((o) => o.set === c.set && c.editions.includes(o.edition)),
@@ -114,6 +176,7 @@ export function seedBoxMap(db, owned, style = "per-set") {
   const byName = (a, b) => a.name.localeCompare(b.name);
 
   // Collapse each set's landscapes into one slot per type, and drop duplicates.
+  const sorter = slotSorter(db, order);
   const toSlots = (cards) => {
     const seen = new Set();
     const out = [];
@@ -123,12 +186,13 @@ export function seedBoxMap(db, owned, style = "per-set") {
       seen.add(slot);
       out.push(slot);
     }
-    return out.sort((a, b) => a.localeCompare(b));
+    return out.sort(sorter);
   };
 
   if (style === "alphabetical") {
     return {
       style,
+      order,
       version: BOX_MAP_VERSION,
       boxes: [{
         id: "all",
@@ -147,9 +211,19 @@ export function seedBoxMap(db, owned, style = "per-set") {
   const boxes = [...bySet.entries()]
     .sort((a, b) => SET_ORDER.indexOf(a[0]) - SET_ORDER.indexOf(b[0]))
     .map(([set, cards]) => {
-      const layout = knownLayout(set, owned);
       const slots = toSlots(cards);
-      if (!layout) return { id: set, name: set, ...DEFAULT_GEOMETRY, slots };
+      // The factory layout is one of the ordering choices, not an override:
+      // mixing it with a global rule is exactly the inconsistency to avoid.
+      const layout = order === "inlay" ? knownLayout(set, owned) : null;
+      if (!layout) {
+        return {
+          id: set,
+          name: set,
+          ...DEFAULT_GEOMETRY,
+          rows: Math.min(LANE_CAPACITY, slots.length),
+          slots,
+        };
+      }
       // Known order first, in the tray's own sequence; anything else after it.
       const rank = (slot) => {
         const i = layout.order.indexOf(slot);
@@ -169,7 +243,7 @@ export function seedBoxMap(db, owned, style = "per-set") {
         slots,
       };
     });
-  return { style, version: BOX_MAP_VERSION, boxes };
+  return { style, order, version: BOX_MAP_VERSION, boxes };
 }
 
 // How many rows the box's grid has. An explicit `rows` wins, because a real

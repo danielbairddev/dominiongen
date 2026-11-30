@@ -10,7 +10,7 @@ import {
 } from "../public/engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
-  LANDSCAPE_GROUPS, DEFAULT_GEOMETRY,
+  LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, LANE_CAPACITY, BOX_ORDERS, DEFAULT_BOX_ORDER,
 } from "../public/picklist.js";
 import { artFileName, wikiUrls, cachePath } from "../lib/art.mjs";
 
@@ -315,10 +315,25 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   ok("Copper in base cards", !!copper);
   eq("Copper counted for both tables", copper.perKingdom.length, 2);
 
-  const alpha = buildPickList(db, session, seedBoxMap(db, ALL, "alphabetical"));
+  const alphaMap = seedBoxMap(db, ALL, "alphabetical");
+  const alpha = buildPickList(db, session, alphaMap);
   eq("A-Z map is one box", alpha.boxes.length, 1);
-  const n = alpha.boxes[0].rows.map((r) => r.name);
-  ok("A-Z rows are alphabetical", n.every((v, i) => i === 0 || n[i - 1].localeCompare(v) <= 0));
+  // A-Z runs within each group: kingdom piles, then landscape stacks, then
+  // the shared piles -- which is how the factory trays keep base cards apart.
+  const groupOf = (slot) => {
+    const c = db.byName.get(slot);
+    if (!c) return 1;
+    if (c.purpose === "Kingdom Pile") return 0;
+    if (c.purpose === "Landscape") return 1;
+    return 2;
+  };
+  const slots = alphaMap.boxes[0].slots;
+  const groups = slots.map(groupOf);
+  ok("groups never interleave", groups.every((g, i) => i === 0 || groups[i - 1] <= g));
+  for (const g of [0, 1, 2]) {
+    const names = slots.filter((x) => groupOf(x) === g);
+    ok(`group ${g} is A-Z`, names.every((v, i) => i === 0 || names[i - 1].localeCompare(v) <= 0));
+  }
 }
 
 // A sparse box map pushes the rest to unplaced rather than losing them.
@@ -428,7 +443,8 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 
 {
   // Base 2E matches the inlay reconstructed in research/06-box-layouts.md.
-  const box = seedBoxMap(db, [{ set: "Base", edition: 2 }], "per-set").boxes[0];
+  // That is the "inlay" ordering; the default rule is plain A-Z.
+  const box = seedBoxMap(db, [{ set: "Base", edition: 2 }], "per-set", "inlay").boxes[0];
   eq("Base 2E has 33 slots", box.slots.length, 33);
   eq("Base 2E is two lanes", box.columns, 2);
   eq("Base 2E lane 1 holds 18", boxRows(box), 18);
@@ -444,7 +460,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 
   // Owning both editions means more piles than the tray was cut for, so the
   // fixed lane split must NOT be claimed.
-  const both = seedBoxMap(db, [{ set: "Base", edition: 1 }, { set: "Base", edition: 2 }], "per-set").boxes[0];
+  const both = seedBoxMap(db, [{ set: "Base", edition: 1 }, { set: "Base", edition: 2 }], "per-set", "inlay").boxes[0];
   ok("both editions give more than 33 piles", both.slots.length > 33);
   eq("an over-full box splits evenly instead", boxRows(both), Math.ceil(both.slots.length / 2));
   eq("the known order still leads", both.slots[0], "Artisan");
@@ -565,6 +581,64 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   }
   const orphans = db.mixed.filter((c) => !owned.has(c.name)).map((c) => c.name);
   eq("no mixed-pile card is orphaned", orphans.join(", "), "");
+}
+
+// ── Box ordering ────────────────────────────────────────────────
+
+{
+  // Seaside 2E, read off a photograph of the real tray. Every one of its 27
+  // piles, strictly alphabetical down the first lane then the second, split
+  // 17/10 -- not evenly, which is why lane capacity is a measured constant.
+  const SEASIDE_LANE_1 = [
+    "Astrolabe", "Bazaar", "Blockade", "Caravan", "Corsair", "Cutpurse",
+    "Fishing Village", "Haven", "Island", "Lighthouse", "Lookout",
+    "Merchant Ship", "Monkey", "Native Village", "Outpost", "Pirate", "Sailor",
+  ];
+  const SEASIDE_LANE_2 = [
+    "Salvager", "Sea Chart", "Sea Witch", "Smugglers", "Tactician",
+    "Tide Pools", "Treasure Map", "Treasury", "Warehouse", "Wharf",
+  ];
+
+  const box = seedBoxMap(db, [{ set: "Seaside", edition: 2 }], "per-set").boxes[0];
+  const rows = boxRows(box);
+  eq("Seaside 2E has 27 piles", box.slots.length, 27);
+  eq("its first lane holds 17", rows, 17);
+  eq("and the second holds 10", box.slots.length - rows, 10);
+  eq("lane 1 matches the real tray", box.slots.slice(0, rows).join("|"), SEASIDE_LANE_1.join("|"));
+  eq("lane 2 matches the real tray", box.slots.slice(rows).join("|"), SEASIDE_LANE_2.join("|"));
+  ok("the real tray is not cost-ordered", (() => {
+    const costs = [...SEASIDE_LANE_1, ...SEASIDE_LANE_2]
+      .map((n) => db.byName.get(n).cost.coins);
+    return costs.some((c, i) => i && costs[i - 1] > c);
+  })());
+  eq("lane capacity is the measured 17", LANE_CAPACITY, 17);
+
+  // The default rule is A-Z, and it is what produced the match above.
+  eq("A-Z is the default", DEFAULT_BOX_ORDER, "name");
+  ok("every advertised order works", Object.keys(BOX_ORDERS).every((o) => {
+    const m = seedBoxMap(db, [{ set: "Seaside", edition: 2 }], "per-set", o);
+    return m.order === o && m.boxes[0].slots.length === 27;
+  }));
+
+  // By cost is the other rule, and it must actually differ.
+  const byCost = seedBoxMap(db, [{ set: "Seaside", edition: 2 }], "per-set", "cost").boxes[0];
+  ok("cost order differs from A-Z", byCost.slots.join("|") !== box.slots.join("|"));
+  const costs = byCost.slots.map((n) => db.byName.get(n).cost.coins);
+  ok("cost order really is by cost", costs.every((c, i) => i === 0 || costs[i - 1] <= c));
+
+  // One rule for the whole collection: no box may be ordered differently.
+  const many = seedBoxMap(db, ALL, "per-set", "name");
+  eq("the order is recorded once", many.order, "name");
+  for (const b of many.boxes) {
+    const kingdomSlots = b.slots.filter((x) => {
+      const c = db.byName.get(x);
+      return c && c.purpose === "Kingdom Pile";
+    });
+    ok(`${b.name} is A-Z`, kingdomSlots.every(
+      (v, i) => i === 0 || kingdomSlots[i - 1].localeCompare(v) <= 0));
+    ok(`${b.name} splits at the lane capacity`,
+      boxRows(b) === Math.min(LANE_CAPACITY, b.slots.length));
+  }
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────

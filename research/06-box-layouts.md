@@ -59,13 +59,48 @@ Curse→Village 15.4pt. That matches the rulebook telling you to seat the inlay
 *"such that the largest storage space is on the left"* — 60 Coppers need more
 room than 10 Cellars.
 
+## A second tray, from a photograph
+
+A photo of a real **Seaside 2nd edition** tray settled what the rulebooks
+could not. All 27 of its piles are labelled, and reading them off:
+
+- **Strictly alphabetical**, down the first lane then the second. Not cost
+  ordered -- the costs run 3, 5, 4, 4, 5, 4, 3, 2 ... which rules it out.
+- **Lane split 17 / 10**, not even. An even split would have been 14 / 13,
+  wrong by three, which is why `LANE_CAPACITY` is a measured 17 rather than
+  `ceil(n / 2)`.
+- Every label is a Seaside 2E pile and none is missing, so the reading is the
+  whole tray, not a guess at part of it.
+
+That is now a regression test: the app reproduces this tray slot for slot.
+
+## First edition trays order differently
+
+A photo of German **1st edition** Dominion, Intrigue and Seaside inlays shows
+a different rule: **by cost, then alphabetically within each cost**. All 24
+base-game cards fit that sequence exactly, every cost group alphabetical,
+flowing $2-$4 down the first lane and $5-$6 down the second.
+
+Two readings of the same expansion that differ in both edition *and*
+language is not enough to attribute the difference -- which is why the English
+Seaside 2E photo mattered. It matches English Base 2E (alphabetical) and not
+German 1E (by cost), so the split is by edition, not language. What a
+translation changes is the *sequence*, since alphabetical order differs per
+language; the *rule* survives translation.
+
+Both conventions are offered as orderings in the app, and neither is invented.
+
 ## What could not be verified
 
-- **Expansion inlays.** The Prosperity, Plunder and Empires rulebooks
-  reproduce card art rather than their inlay, so the same extraction finds no
-  label grid. Their trays are the same moulding, so two lanes is the sensible
-  default, but the slot order is unconfirmed and those boxes fall back to
-  alphabetical.
+- **The other expansion inlays.** The Prosperity, Plunder and Empires
+  rulebooks reproduce card art rather than their inlay. Scoring every content
+  stream for "looks like an inlay" -- many distinct card names drawn as short
+  labels in a couple of x positions -- finds nothing above 12 names at low
+  label density in those three, against 33 names at 0.90 density for the
+  Dominion 2E inlay page. There is no inlay in them to extract.
+- Because 2nd edition trays are alphabetical in both boxes that could be
+  checked, the A-Z default is evidence-based rather than a placeholder. It is
+  still only two boxes.
 - **Third-party and big-box storage.** Inserts differ widely — Feldherr
   advertises 3 holders of 27 slots, Folded Space uses stacked trays, printable
   designs store cards flat in 3 columns. This is exactly why lanes, fill
@@ -73,10 +108,15 @@ room than 10 Cellars.
 
 ## What shipped
 
-`KNOWN_LAYOUTS` in [public/picklist.js](../public/picklist.js) carries the
-verified Base 2nd edition layout: 2 lanes, 18 rows, the slot order above. Any
-owned card not in the list is appended alphabetically, and every other set
-falls back to two alphabetical lanes.
+One ordering rule applies to the whole collection, because the point is to
+sort the shelves once and have the app agree rather than to model each box's
+quirks. The choices are **A to Z** (what 2nd edition trays do, and the
+default), **by cost then A to Z** (what 1st edition trays do), and **match the
+factory tray where known** (the reconstructed Base 2E layout, A-Z elsewhere).
+
+Within a box the kingdom piles come first, then each landscape stack, then the
+shared piles -- base cards, Ruins, Boons -- which is how the factory trays
+keep base cards in their own slots rather than in the alphabetical run.
 
 The fixed 18/15 lane split is only claimed when the box holds exactly the 33
 piles the tray was cut for. Owning both editions of Base gives 39 piles, which
