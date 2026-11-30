@@ -9,7 +9,7 @@ import {
 } from "./engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, boxLanes, slotDisplay,
-  isComponentSlot,
+  isComponentSlot, KNOWN_TRAYS, KNOWN_LAYOUTS,
   DEFAULT_GEOMETRY, BOX_MAP_VERSION, BOX_ORDERS, DEFAULT_BOX_ORDER,
 } from "./picklist.js";
 
@@ -1215,6 +1215,24 @@ function setOwn(set, edition, on) {
   afterCollectionChange();
 }
 
+// Whether this set's tray layout came from a photo or is estimated. Shown on
+// the Collection page so it is obvious which boxes are worth photographing.
+function trayKnown(set) {
+  return !!(KNOWN_LAYOUTS[set] || KNOWN_LAYOUTS[`${set}/1`] || KNOWN_LAYOUTS[`${set}/2`]
+    || KNOWN_TRAYS[set] || KNOWN_TRAYS[`${set}/1`] || KNOWN_TRAYS[`${set}/2`]);
+}
+
+function trayNote(set) {
+  const known = trayKnown(set);
+  return el("div", {
+    className: "tray-note" + (known ? " known" : ""),
+    textContent: known ? "tray layout from a photo" : "tray layout estimated",
+    title: known
+      ? "The box view matches a photograph of this tray."
+      : "No photo of this tray yet, so its lanes are estimated from the ones that have been measured. Photograph it and the box view can match exactly.",
+  });
+}
+
 function renderCollection() {
   const list = $("#setList");
   list.textContent = "";
@@ -1241,6 +1259,7 @@ function renderCollection() {
           )),
         ),
         el("div", { className: "cnt", textContent: any ? `${count} kingdom piles` : "" }),
+        any ? trayNote(set) : null,
       );
     } else {
       row.append(
@@ -1253,6 +1272,7 @@ function renderCollection() {
           el("span", { className: "nm", textContent: set }),
         ),
         el("div", { className: "cnt", textContent: any ? `${count} kingdom piles` : "" }),
+        any ? trayNote(set) : null,
       );
     }
     list.append(row);
@@ -1416,10 +1436,10 @@ function renderBoxes() {
         }),
         el("span", {
           className: "tray-tag" + (box.measured ? " measured" : ""),
-          textContent: box.measured ? "measured" : "a guess",
+          textContent: box.measured ? "from a photo" : "estimated",
           title: box.measured
             ? "This shape came from a photo of a real tray."
-            : "Nobody has checked this tray. Set the lanes to match yours and it stops being a guess.",
+            : "Estimated from the trays that have been measured — right to within a slot or so. Set the lanes to match yours to make it exact.",
         }),
       ),
       miniGrid(box),

@@ -171,6 +171,30 @@ Three things separate a picture of a box from a two-column list:
   For unmeasured trays a stand-in rule breaks between the kingdom run, the
   landscape stacks and the shared piles.
 
+### Estimating the trays nobody has photographed
+
+The boxes are the same moulding, so an estimate should be worth drawing. The
+rule, derived from the six measured trays rather than invented:
+
+- two lanes;
+- a standard box fills the first lane to **17** before starting the second;
+- an oversized box (more than 34 slots, like Plunder) splits evenly;
+- a small box splits evenly too, since filling to 17 would leave lane two
+  empty, which no tray looks like.
+
+Checked against the measured trays it is **exact on four of six and one slot
+out on the other two** (Base 17 vs 18, Renaissance 17 vs 16). An even split is
+out by up to three. Both facts are tests, so the rule cannot quietly decay.
+
+Every photographed tray also has a compartment for the randomizer and divider
+cards, so every box gets one -- including the estimated ones, and including
+Dominion, whose rulebook artwork labels no such slot but leaves a 24pt gap
+before Workshop against a 6.1pt norm. That position is marked in the layout as
+estimated rather than measured.
+
+The Collection page labels each owned set **tray layout from a photo** or
+**tray layout estimated**, so it is obvious which boxes are worth photographing.
+
 ### What is actually known
 
 | Box | Lanes | First lane | Source |

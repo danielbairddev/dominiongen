@@ -11,6 +11,7 @@ import {
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
   LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, KNOWN_TRAYS, BOX_ORDERS, DEFAULT_BOX_ORDER,
+  estimateRows, ESTIMATED_LANE,
   boxLanes,
 } from "../public/picklist.js";
 import { artFileName, wikiUrls, cachePath } from "../lib/art.mjs";
@@ -451,16 +452,18 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // Base 2E matches the inlay reconstructed in research/06-box-layouts.md.
   // That is the "inlay" ordering; the default rule is plain A-Z.
   const box = seedBoxMap(db, [{ set: "Base", edition: 2 }], "per-set", "inlay").boxes[0];
-  eq("Base 2E has 33 slots", box.slots.length, 33);
+  const cardSlots = box.slots.filter((x) => db.byName.get(x));
+  eq("Base 2E has 33 card slots", cardSlots.length, 33);
+  ok("plus a randomizer compartment", box.slots.length === 34);
   eq("Base 2E is two lanes", box.columns, 2);
   eq("Base 2E lane 1 holds 18", boxRows(box), 18);
-  eq("Base 2E lane 2 holds 15", box.slots.length - boxRows(box), 15);
+  eq("Base 2E lane 2 holds 16", box.slots.length - boxRows(box), 16);
   eq("lane 1 starts at Artisan", box.slots[0], "Artisan");
   eq("lane 1 ends at Silver", box.slots[17], "Silver");
   eq("lane 2 starts at Poacher", box.slots[18], "Poacher");
-  eq("lane 2 ends at Gold", box.slots[32], "Gold");
+  eq("lane 2 ends at Gold", box.slots[box.slots.length - 1], "Gold");
   eq("Copper sits after Council Room", box.slots[6], "Copper");
-  eq("Curse sits after Vassal", box.slots[24], "Curse");
+  eq("Curse sits after Vassal", box.slots[box.slots.indexOf("Vassal") + 1], "Curse");
   ok("Base 2E is not plain alphabetical",
     !box.slots.every((v, i) => i === 0 || box.slots[i - 1].localeCompare(v) <= 0));
 
@@ -472,10 +475,11 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   eq("the known order still leads", both.slots[0], "Artisan");
 
   // Unverified sets fall back to two alphabetical lanes.
-  const seaside = seedBoxMap(db, [{ set: "Seaside", edition: 2 }], "per-set").boxes[0];
-  eq("an unverified box is two lanes", seaside.columns, 2);
+  const unmeasuredBox = seedBoxMap(db, [{ set: "Intrigue", edition: 2 }], "per-set").boxes[0];
+  eq("an unverified box is two lanes", unmeasuredBox.columns, 2);
+  const unmeasuredCards = unmeasuredBox.slots.filter((x) => db.byName.get(x));
   ok("an unverified box is alphabetical",
-    seaside.slots.every((v, i) => i === 0 || seaside.slots[i - 1].localeCompare(v) <= 0));
+    unmeasuredCards.every((v, i) => i === 0 || unmeasuredCards[i - 1].localeCompare(v) <= 0));
 
   // The list view must walk the boxes in the order the box view draws them,
   // or the two views disagree about where to go next.
@@ -607,11 +611,13 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 
   const box = seedBoxMap(db, [{ set: "Seaside", edition: 2 }], "per-set").boxes[0];
   const rows = boxRows(box);
-  eq("Seaside 2E has 27 piles", box.slots.length, 27);
+  eq("Seaside 2E has 27 piles", box.slots.filter((x) => db.byName.get(x)).length, 27);
   eq("its first lane holds 17", rows, 17);
-  eq("and the second holds 10", box.slots.length - rows, 10);
+  eq("and the second holds 11", box.slots.length - rows, 11);
   eq("lane 1 matches the real tray", box.slots.slice(0, rows).join("|"), SEASIDE_LANE_1.join("|"));
-  eq("lane 2 matches the real tray", box.slots.slice(rows).join("|"), SEASIDE_LANE_2.join("|"));
+  // The tray's randomizer compartment sits between Warehouse and Wharf.
+  eq("lane 2 matches the real tray", box.slots.slice(rows).join("|"),
+    [...SEASIDE_LANE_2.slice(0, 9), "\u00b7 Randomizers (Seaside)", "Wharf"].join("|"));
   ok("the real tray is not cost-ordered", (() => {
     const costs = [...SEASIDE_LANE_1, ...SEASIDE_LANE_2]
       .map((n) => db.byName.get(n).cost.coins);
@@ -623,13 +629,18 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   eq("A-Z is the default", DEFAULT_BOX_ORDER, "name");
   ok("every advertised order works", Object.keys(BOX_ORDERS).every((o) => {
     const m = seedBoxMap(db, [{ set: "Seaside", edition: 2 }], "per-set", o);
-    return m.order === o && m.boxes[0].slots.length === 27;
+    const piles = m.boxes[0].slots.filter((x) => db.byName.get(x));
+    return m.order === o && piles.length === 27;
   }));
 
   // By cost is the other rule, and it must actually differ.
   const byCost = seedBoxMap(db, [{ set: "Seaside", edition: 2 }], "per-set", "cost").boxes[0];
   ok("cost order differs from A-Z", byCost.slots.join("|") !== box.slots.join("|"));
-  const costs = byCost.slots.map((n) => db.byName.get(n).cost.coins);
+  // Component compartments are not cards, so they are not in the sort.
+  const costs = byCost.slots
+    .map((n) => db.byName.get(n))
+    .filter((c) => c && c.purpose === "Kingdom Pile")
+    .map((c) => c.cost.coins);
   ok("cost order really is by cost", costs.every((c, i) => i === 0 || costs[i - 1] <= c));
 
   // One rule for the whole collection: no box may be ordered differently.
@@ -651,7 +662,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     if (b.measured) {
       ok(`${b.name} is flagged as measured`, !!KNOWN_TRAYS[b.id] || !!KNOWN_TRAYS[`${b.id}/2`]);
     } else {
-      eq(`${b.name} splits evenly`, boxRows(b), Math.ceil(b.slots.length / b.columns));
+      eq(`${b.name} uses the derived estimate`, boxRows(b), estimateRows(b.slots.length));
     }
   }
 }
@@ -786,7 +797,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     const b = boxOf(set, ed);
     eq(`${set} defaults to two lanes`, b.columns, 2);
     ok(`${set} is not claimed as measured`, !b.measured);
-    eq(`${set} splits evenly`, boxRows(b), Math.ceil(b.slots.length / 2));
+    eq(`${set} uses the derived estimate`, boxRows(b), estimateRows(b.slots.length));
   }
 
   // Lanes must account for every slot exactly once -- no slot lost off the
@@ -836,6 +847,51 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // An unmeasured box still just sorts.
   const intrigue = seedBoxMap(db, [{ set: "Intrigue", edition: 2 }], "per-set", "name").boxes[0];
   ok("Intrigue has no measured sequence", !intrigue.sequenced);
+}
+
+// ── Estimating an unphotographed tray ──────────────────────────────
+
+{
+  // The estimate is only worth drawing if it reproduces the trays that were
+  // measured. Totals include each tray's randomizer compartment.
+  const MEASURED = [
+    ["Base", 34, 18], ["Seaside", 28, 17], ["Renaissance", 27, 16],
+    ["Rising Sun", 28, 17], ["Menagerie", 34, 17], ["Plunder", 44, 22],
+  ];
+  let exact = 0;
+  for (const [name, total, actual] of MEASURED) {
+    const predicted = estimateRows(total);
+    const off = Math.abs(predicted - actual);
+    ok(`${name} estimate is within one slot`, off <= 1, `predicted ${predicted}, actual ${actual}`);
+    if (off === 0) exact++;
+  }
+  ok("the estimate is exact on most measured trays", exact >= 4, `${exact} of 6`);
+
+  // An even split would be materially worse, which is why this rule exists.
+  const evenError = MEASURED.reduce(
+    (n, [, t, a]) => n + Math.abs(Math.ceil(t / 2) - a), 0);
+  const ruleError = MEASURED.reduce((n, [, t, a]) => n + Math.abs(estimateRows(t) - a), 0);
+  ok("the rule beats an even split", ruleError < evenError, `${ruleError} vs ${evenError}`);
+
+  // No box may end up with an empty lane, which a flat cap would cause.
+  for (const total of [1, 2, 5, 13, 14, 17, 18, 27, 34, 35, 44, 56]) {
+    const r = estimateRows(total);
+    ok(`${total} slots leaves no empty lane`, r > 0 && r < total || total === 1);
+    ok(`${total} slots fits in two lanes`, r * 2 >= total);
+  }
+  eq("the standard lane is 17", ESTIMATED_LANE, 17);
+
+  // Every box gets a randomizer compartment, measured or estimated, since
+  // every tray photographed has one.
+  for (const set of SET_ORDER) {
+    const ed = ["Base", "Intrigue", "Seaside", "Prosperity",
+      "Cornucopia & Guilds", "Hinterlands"].includes(set) ? 2 : 1;
+    const b = seedBoxMap(db, [{ set, edition: ed }], "per-set").boxes[0];
+    if (!b) continue;
+    ok(`${set} has a randomizer compartment`,
+      b.slots.some((x) => x.startsWith("\u00b7 ")));
+    ok(`${set} has no empty lane`, boxLanes(b).every((l) => l.length > 0));
+  }
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────

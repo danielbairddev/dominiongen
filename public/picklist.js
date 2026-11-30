@@ -26,6 +26,22 @@ export const DEFAULT_GEOMETRY = { columns: 2, fill: "column" };
 // varies is where the first lane ends, which is why each was measured. Boxes
 // nobody has photographed split evenly and say so in the UI -- a guess that
 // announces itself beats a guess that looks authoritative.
+// Estimating an unphotographed tray. Every tray seen is two lanes, and the
+// standard-size boxes fill the first to about 17 before starting the second;
+// the oversized ones (Plunder) split evenly. Checked against all six measured
+// trays, this is exact on four and one position out on the other two -- good
+// enough to be worth drawing, which an even split (out by up to three) is not.
+export const ESTIMATED_LANE = 17;
+const OVERSIZED_BOX = 34;
+
+export function estimateRows(total) {
+  // A small box still has two lanes, just shorter ones -- filling the first
+  // to 17 would leave the second empty, which no tray looks like.
+  if (total <= ESTIMATED_LANE) return Math.ceil(total / 2);
+  if (total > OVERSIZED_BOX) return Math.ceil(total / 2);
+  return ESTIMATED_LANE;
+}
+
 export const KNOWN_TRAYS = {
   "Base/2": { columns: 2, rows: 18 },
   "Seaside/2": { columns: 2, rows: 17 },
@@ -56,7 +72,9 @@ function knownTray(set, owned) {
 // 9: a measured slot sequence wins over the sorting rule.
 // 10: Plunder measured at two lanes, not three.
 // 11: measured slot sequences for Plunder, Menagerie and Rising Sun.
-export const BOX_MAP_VERSION = 11;
+// 12: Seaside and Renaissance sequences, with their randomizer compartments.
+// 13: estimated lane splits and randomizer compartments everywhere.
+export const BOX_MAP_VERSION = 13;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -76,6 +94,49 @@ export const LANDSCAPE_GROUPS = {
 // research/06-box-layouts.md. Anything owned but not listed is appended
 // alphabetically, and the user can rearrange it all anyway.
 export const KNOWN_LAYOUTS = {
+  // Seaside 2E, from a photograph. The randomizer compartment sits between
+  // Warehouse and Wharf.
+  "Seaside/2": {
+    columns: 2,
+    fill: "column",
+    rows: 17,
+    order: [
+      "Astrolabe", "Bazaar", "Blockade", "Caravan", "Corsair", "Cutpurse",
+      "Fishing Village", "Haven", "Island", "Lighthouse", "Lookout",
+      "Merchant Ship", "Monkey", "Native Village", "Outpost", "Pirate",
+      "Sailor",
+      "Salvager", "Sea Chart", "Sea Witch", "Smugglers", "Tactician",
+      "Tide Pools", "Treasure Map", "Treasury", "Warehouse",
+      "\u00b7 Randomizers (Seaside)", "Wharf",
+    ],
+    gaps: [
+      "Fishing Village", "Lookout",
+      "Treasury", "\u00b7 Randomizers (Seaside)", "Wharf",
+    ],
+  },
+
+  // Renaissance, from a photograph. The randomizer compartment sits between
+  // Treasurer and Villain, and the Projects stack ends the second lane.
+  "Renaissance": {
+    columns: 2,
+    fill: "column",
+    rows: 16,
+    order: [
+      "Acting Troupe", "Border Guard", "Cargo Ship", "Ducat", "Experiment",
+      "Flag Bearer", "Hideout", "Improve", "Inventor", "Lackeys",
+      "Mountain Village", "Old Witch", "Patron", "Priest", "Recruiter",
+      "Research",
+      "Scepter", "Scholar", "Sculptor", "Seer", "Silk Merchant", "Spices",
+      "Swashbuckler", "Treasurer", "\u00b7 Randomizers (Renaissance)",
+      "Villain", "Projects (Renaissance)",
+    ],
+    gaps: [
+      "Hideout",
+      "Swashbuckler", "\u00b7 Randomizers (Renaissance)", "Villain",
+      "Projects (Renaissance)",
+    ],
+  },
+
   // Plunder, from a photograph. The Loot pile and the Traits stack sit in the
   // middle of the first lane, and the Events stack in the middle of the
   // second -- not after the kingdom cards, which is where a plain sort puts
@@ -159,14 +220,19 @@ export const KNOWN_LAYOUTS = {
     // Slots preceded by extra space on the inlay -- the tray's compartment
     // walls. Measured from the artwork: the median step between labels is
     // 6.1pt, and these are 1.4x to 4x that.
-    gaps: ["Copper", "Festival", "Market", "Curse", "Village", "Workshop", "Duchy"],
+    gaps: ["Copper", "Festival", "Market", "Curse", "Village",
+      "\u00b7 Randomizers (Base)", "Workshop", "Duchy"],
+    // ESTIMATED position. The rulebook artwork draws no label here, but the
+    // step before Workshop is 24pt against a 6.1pt norm -- four slots of
+    // unexplained space, and every photographed tray has this compartment.
+    estimatedSlots: ["\u00b7 Randomizers (Base)"],
     order: [
       "Artisan", "Bandit", "Bureaucrat", "Cellar", "Chapel", "Council Room",
       "Copper", "Festival", "Harbinger", "Laboratory", "Library", "Market",
       "Merchant", "Militia", "Mine", "Moat", "Moneylender", "Silver",
       "Poacher", "Remodel", "Sentry", "Smithy", "Throne Room", "Vassal",
-      "Curse", "Village", "Witch", "Workshop", "Duchy", "Gardens", "Province",
-      "Estate", "Gold",
+      "Curse", "Village", "Witch", "\u00b7 Randomizers (Base)", "Workshop",
+      "Duchy", "Gardens", "Province", "Estate", "Gold",
     ],
   },
 };
@@ -308,6 +374,9 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
 
   // Collapse each set's landscapes into one slot per type, and drop duplicates.
   const sorter = slotSorter(db, order);
+  // Every tray that has been photographed has a compartment for the
+  // randomizer and divider cards, so an unphotographed one is given one too.
+  const withRandomizers = (list, set) => [...list, `${COMPONENT_PREFIX}Randomizers (${set})`];
   const toSlots = (cards) => {
     const seen = new Set();
     const out = [];
@@ -352,6 +421,7 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
       if (!layout) {
         const tray = knownTray(set, owned);
         const columns = (tray && tray.columns) || DEFAULT_GEOMETRY.columns;
+        slots = withRandomizers(slots, set);
         return {
           id: set,
           name: set,
@@ -359,7 +429,7 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
           columns,
           // A measured tray knows where its first lane ends; otherwise split
           // the lanes evenly rather than inventing a capacity.
-          rows: tray && tray.rows ? tray.rows : Math.ceil(slots.length / columns),
+          rows: tray && tray.rows ? tray.rows : estimateRows(slots.length),
           measured: !!tray,
           slots,
         };
@@ -370,6 +440,7 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
       for (const slot of layout.order) {
         if (isComponentSlot(slot) && !slots.includes(slot)) slots.push(slot);
       }
+      const estimatedSlots = layout.estimatedSlots || [];
       const rank = (slot) => {
         const i = layout.order.indexOf(slot);
         return i === -1 ? layout.order.length : i;
@@ -387,6 +458,7 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
         rows: exact ? layout.rows : undefined,
         gaps: layout.gaps,
         measured: true,
+        estimatedSlots,
         // The slot sequence itself was measured, so sorting does not apply.
         sequenced: true,
         slots,

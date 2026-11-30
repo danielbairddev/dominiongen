@@ -598,3 +598,8 @@ ul.piles .sz { color: var(--dim); font-size: 12px; }
   font-style: italic;
   justify-content: center;
 }
+.tray-note {
+  margin-top: 5px; font-size: 10px; letter-spacing: .03em;
+  text-transform: uppercase; font-weight: 700; color: var(--warn);
+}
+.tray-note.known { color: var(--good); }
