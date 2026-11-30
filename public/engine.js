@@ -148,6 +148,38 @@ export function eligible(db, owned) {
   return { kingdom, landscapes };
 }
 
+// ── Mixed piles ─────────────────────────────────────────────────────────────
+
+// A pile made of several different cards. The parent carries the group's own
+// type (Clashes is a Clash, Knights is a Knight), so its members are the
+// mixed-pile cards sharing that type. The Empires and Promo split piles have
+// no such type -- their name is literally "A/B" -- so those split by name.
+const MIXED_GROUP_TYPES = new Set([
+  "Knight", "Castle", "Augur", "Clash", "Fort", "Odyssey", "Townsfolk",
+  "Wizard", "Ruins", "Loot", "Boon", "Hex", "Shelter",
+]);
+
+export function pileComponents(db, card) {
+  if (!card) return [];
+  if (card.name.includes("/")) {
+    return card.name
+      .split("/")
+      .map((n) => db.byName.get(n.trim()))
+      .filter(Boolean);
+  }
+  const group = card.types.find((t) => MIXED_GROUP_TYPES.has(t));
+  if (!group) return [];
+  return db.mixed
+    .filter((c) => c.name !== card.name && c.types.includes(group))
+    .sort((a, b) => compareCost(a, b) || a.name.localeCompare(b.name));
+}
+
+// Whether the pile is shuffled rather than stacked in a fixed order, which
+// changes what the breakdown should say about it.
+export function pileIsShuffled(card) {
+  return /[Ss]huffle/.test(card.instructions || "");
+}
+
 // ── Kingdom requirements ─────────────────────────────────────────────────────
 
 const PLUS_ACTIONS = /\+\d+ Actions?\b/;

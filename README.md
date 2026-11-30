@@ -75,6 +75,12 @@ Kingdom piles to landscapes, non-Supply piles and basics.
    actually comes up: who has +Buy? The counts come from the same predicates
    the generator uses to guarantee them.
 
+   Mixed piles are broken open here. "This pile starts with 4 copies each of
+   Battle Plan, Archer, Warlord and Territory" tells you nothing about what
+   those four do, so each one gets its own entry, in pile order — cheapest on
+   top for the Allies and split piles, and said to be shuffled for Knights,
+   Ruins, Boons and Hexes. Piles of more than five start collapsed.
+
 ## What it handles
 
 The full setup pipeline, not just the 10 names — see
@@ -133,6 +139,15 @@ rulebooks. Set symbols from the
 [Dominion Strategy Wiki](https://wiki.dominionstrategy.com/index.php/Category:Card_symbols);
 they are Rio Grande's artwork, fine for a personal tool but worth a thought
 before putting this anywhere public.
+
+## On a phone
+
+The whole thing is meant to be used standing over a box with a phone in one
+hand, so: the tab strip scrolls sideways rather than wrapping, the sticky
+toolbar collapses to a single scrollable line, and the pick list drops to one
+column of large type. The sticky offset is measured from the real header
+height rather than hardcoded — a fixed value is wrong the moment the header
+changes size, and sends the toolbar sliding behind it.
 
 ## Sharing
 

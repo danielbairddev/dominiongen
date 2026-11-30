@@ -4,6 +4,7 @@
 import {
   buildDb, generateSession, eligible, costString, pileSize,
   SET_ORDER, SETS_WITH_SECOND_EDITION, REQUIREMENTS, SHELTER_NAMES, SET_META,
+  pileComponents, pileIsShuffled,
   MIN_PLAYERS, MAX_PLAYERS,
 } from "./engine.js";
 import {
@@ -84,6 +85,7 @@ async function boot() {
   for (const b of $("#nav").children) {
     b.onclick = () => show(b.dataset.view);
   }
+  trackHeaderHeight();
   wireGenerate();
   wireKingdoms();
   wirePlay();
@@ -110,6 +112,20 @@ async function boot() {
     }
   });
   if (reseeded) toast("Box map re-seeded: each set's landscapes are now one stack");
+}
+
+// The sticky panels sit directly under the header, so they need its real
+// height -- which changes when the tab strip wraps, or the phone rotates.
+function trackHeaderHeight() {
+  const header = document.querySelector("header");
+  if (!header) return;
+  const set = () => {
+    document.documentElement.style.setProperty(
+      "--header-h", `${Math.round(header.getBoundingClientRect().height)}px`);
+  };
+  set();
+  if (window.ResizeObserver) new ResizeObserver(set).observe(header);
+  window.addEventListener("orientationchange", () => setTimeout(set, 120));
 }
 
 function show(view) {
@@ -994,6 +1010,39 @@ function renderPlayBody() {
         shown++;
         return cardEntry(p.card, marks);
       }));
+
+    // A pile made of several different cards is useless as one line: the
+    // Setup text names them but never says what they do. Break it open.
+    const seenPile = new Set();
+    for (const parent of [
+      ...k.kingdomPiles.map((p) => p.card),
+      ...k.extraPiles.map((e) => e.card),
+      ...k.setAside.map((e) => e.card),
+      ...k.basicPiles.map((p) => p.card),
+      ...k.nonSupply,
+    ]) {
+      if (seenPile.has(parent.name)) continue;
+      seenPile.add(parent.name);
+      const parts = pileComponents(db, parent).filter(keep);
+      if (!parts.length) continue;
+      shown += parts.length;
+      const shuffled = pileIsShuffled(parent);
+      const details = el("details", { className: "pile-break" });
+      details.open = parts.length <= 5;
+      details.append(
+        el("summary", {},
+          el("span", { className: "pile-name", textContent: parent.name }),
+          el("span", {
+            className: "pile-note",
+            textContent: shuffled
+              ? `${parts.length} different cards, shuffled`
+              : `${parts.length} cards, listed top of the pile first`,
+          }),
+        ),
+        el("div", { className: "entries" }, ...parts.map((c) => cardEntry(c))),
+      );
+      panel.append(details);
+    }
 
     section("Landscapes", k.landscapes.filter(keep).map((l) => {
       const assigned = k.traitAssignments.find((a) => a.trait === l.name);

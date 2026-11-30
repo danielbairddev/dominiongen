@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   buildDb, generateSession, eligible, pileSize, SET_ORDER, SUN_TOKENS,
+  pileComponents, pileIsShuffled, SHELTER_NAMES,
 } from "../public/engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
@@ -500,6 +501,70 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     !cachePath("Patrician/Emporium").split("/").pop().includes("/"));
   const slugs = new Set(db.kingdom.map((c) => cachePath(c.name)));
   eq("no two kingdom piles share a cache file", slugs.size, db.kingdom.length);
+}
+
+// ── Mixed piles ─────────────────────────────────────────────────────
+
+{
+  const parts = (n) => pileComponents(db, db.byName.get(n)).map((c) => c.name);
+
+  // The Allies piles stack cheapest on top, which is the rulebook's order.
+  eq("Clashes breaks down in pile order",
+    parts("Clashes").join(", "), "Battle Plan, Archer, Warlord, Territory");
+  eq("Augurs too",
+    parts("Augurs").join(", "), "Herb Gatherer, Acolyte, Sorceress, Sibyl");
+  eq("Wizards too",
+    parts("Wizards").join(", "), "Student, Conjurer, Sorcerer, Lich");
+  eq("each Allies pile has 4", parts("Forts").length, 4);
+  eq("Odysseys has 4", parts("Odysseys").length, 4);
+  eq("Townsfolk has 4", parts("Townsfolk").length, 4);
+
+  // Split piles have no group type; they split on the name, cheaper first.
+  eq("a split pile splits by name",
+    parts("Catapult/Rocks").join(", "), "Catapult, Rocks");
+  eq("the promo split pile too",
+    parts("Sauna/Avanto").join(", "), "Sauna, Avanto");
+  eq("Patrician/Emporium", parts("Patrician/Emporium").join(", "), "Patrician, Emporium");
+
+  eq("Knights has 10", parts("Knights").length, 10);
+  eq("Castles has 8", parts("Castles").length, 8);
+  eq("Castles run cheapest first", parts("Castles")[0], "Humble Castle");
+  eq("Ruins has 5", parts("Ruins").length, 5);
+  eq("Shelters has 3", parts("Shelters").length, 3);
+  ok("Shelters are the right three",
+    SHELTER_NAMES.every((n) => parts("Shelters").includes(n)));
+  eq("Boons has 12", parts("Boons").length, 12);
+  eq("Hexes has 12", parts("Hexes").length, 12);
+  ok("Loot has plenty", parts("Loot").length >= 15);
+
+  // An ordinary pile is not a mixed pile.
+  eq("Village has no components", parts("Village").length, 0);
+  eq("Copper has no components", parts("Copper").length, 0);
+  eq("an Event has no components", parts("Bury").length, 0);
+
+  // No component is ever its own parent, and none leaks between groups.
+  for (const n of ["Clashes", "Augurs", "Knights", "Castles", "Loot"]) {
+    ok(`${n} excludes itself`, !parts(n).includes(n));
+  }
+  ok("Clash members are not in Augurs",
+    !parts("Augurs").some((x) => parts("Clashes").includes(x)));
+
+  // Shuffled piles are described differently from stacked ones.
+  ok("Knights is shuffled", pileIsShuffled(db.byName.get("Knights")));
+  ok("Ruins is shuffled", pileIsShuffled(db.byName.get("Ruins")));
+  ok("Clashes is stacked, not shuffled", !pileIsShuffled(db.byName.get("Clashes")));
+
+  // Every mixed-pile card in the data must belong to exactly one parent, or
+  // the breakdown would silently drop cards.
+  const parents = db.all.filter((c) => pileComponents(db, c).length);
+  const owned = new Map();
+  for (const p of parents) {
+    for (const c of pileComponents(db, p)) {
+      owned.set(c.name, (owned.get(c.name) || 0) + 1);
+    }
+  }
+  const orphans = db.mixed.filter((c) => !owned.has(c.name)).map((c) => c.name);
+  eq("no mixed-pile card is orphaned", orphans.join(", "), "");
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────
