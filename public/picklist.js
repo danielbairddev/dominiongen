@@ -74,7 +74,8 @@ function knownTray(set, owned) {
 // 11: measured slot sequences for Plunder, Menagerie and Rising Sun.
 // 12: Seaside and Renaissance sequences, with their randomizer compartments.
 // 13: estimated lane splits and randomizer compartments everywhere.
-export const BOX_MAP_VERSION = 13;
+// 14: the estimated randomizer sits inside lane two, not at its foot.
+export const BOX_MAP_VERSION = 14;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -376,7 +377,15 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
   const sorter = slotSorter(db, order);
   // Every tray that has been photographed has a compartment for the
   // randomizer and divider cards, so an unphotographed one is given one too.
-  const withRandomizers = (list, set) => [...list, `${COMPONENT_PREFIX}Randomizers (${set})`];
+  // Never at the bottom, though: across the six measured trays it sits
+  // between 0.53 and 0.82 of the way down the second lane, median 0.64.
+  const RANDOMIZER_DEPTH = 0.64;
+  const withRandomizers = (list, set, rows) => {
+    const slot = `${COMPONENT_PREFIX}Randomizers (${set})`;
+    const laneTwo = Math.max(0, list.length + 1 - rows);
+    const at = Math.min(list.length, rows + Math.floor(laneTwo * RANDOMIZER_DEPTH));
+    return [...list.slice(0, at), slot, ...list.slice(at)];
+  };
   const toSlots = (cards) => {
     const seen = new Set();
     const out = [];
@@ -421,16 +430,20 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
       if (!layout) {
         const tray = knownTray(set, owned);
         const columns = (tray && tray.columns) || DEFAULT_GEOMETRY.columns;
-        slots = withRandomizers(slots, set);
+        // Work the lanes out from the card slots plus the one compartment,
+        // then place the compartment inside the second lane.
+        const rows = tray && tray.rows ? tray.rows : estimateRows(slots.length + 1);
+        const randomizer = `${COMPONENT_PREFIX}Randomizers (${set})`;
+        slots = withRandomizers(slots, set, rows);
         return {
           id: set,
           name: set,
           fill: DEFAULT_GEOMETRY.fill,
           columns,
-          // A measured tray knows where its first lane ends; otherwise split
-          // the lanes evenly rather than inventing a capacity.
-          rows: tray && tray.rows ? tray.rows : estimateRows(slots.length),
+          rows,
           measured: !!tray,
+          // Its position is derived, not seen.
+          estimatedSlots: [randomizer],
           slots,
         };
       }

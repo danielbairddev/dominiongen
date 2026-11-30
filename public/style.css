@@ -603,3 +603,5 @@ ul.piles .sz { color: var(--dim); font-size: 12px; }
   text-transform: uppercase; font-weight: 700; color: var(--warn);
 }
 .tray-note.known { color: var(--good); }
+/* A compartment whose position is derived rather than seen in a photo. */
+.cell.component.guessed .cell-name::after { content: " ?"; opacity: .7; }

@@ -894,6 +894,38 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   }
 }
 
+// ── Where an estimated randomizer compartment goes ─────────────────────
+
+{
+  // Across the six photographed trays the compartment sits between 0.53 and
+  // 0.82 of the way down the second lane. Never at the foot, which is where
+  // simply appending it put it.
+  for (const set of SET_ORDER) {
+    const ed = ["Base", "Intrigue", "Seaside", "Prosperity",
+      "Cornucopia & Guilds", "Hinterlands"].includes(set) ? 2 : 1;
+    const b = seedBoxMap(db, [{ set, edition: ed }], "per-set").boxes[0];
+    if (!b) continue;
+    const lanes = boxLanes(b);
+    const lane2 = lanes[lanes.length - 1];
+    const at = lane2.findIndex((x) => x.startsWith("\u00b7 "));
+    ok(`${set} puts the compartment in the last lane`, at !== -1);
+    if (at === -1) continue;
+    ok(`${set} does not put it at the foot`, at < lane2.length - 1,
+      `at ${at + 1} of ${lane2.length}`);
+    const depth = at / lane2.length;
+    ok(`${set} places it in the measured range`, depth >= 0.4 && depth <= 0.85,
+      `${depth.toFixed(2)}`);
+  }
+
+  // An estimated position is flagged as such; a measured one is not.
+  const allies = seedBoxMap(db, [{ set: "Allies", edition: 1 }], "per-set").boxes[0];
+  ok("an estimated compartment is flagged",
+    (allies.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+  const plunder = seedBoxMap(db, [{ set: "Plunder", edition: 1 }], "per-set").boxes[0];
+  ok("a photographed compartment is not flagged",
+    !(plunder.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+}
+
 // ── Report ───────────────────────────────────────────────────────────────────
 
 console.log(`${pass} passed, ${fails.length} failed`);

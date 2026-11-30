@@ -471,10 +471,14 @@ function renderBoxView(body) {
       if (entry) { total++; if (isDone) done++; }
       const { label, set, group, component } = slotDisplay(db, slot);
 
+      const guessed = component && (box.estimatedSlots || []).includes(slot);
       const cell = el("div", {
         className: "cell" + (entry ? " want" : "") + (isDone ? " done" : "")
-          + (component ? " component" : ""),
-        title: component ? `${label} — a tray compartment, not a pile` : slot,
+          + (component ? " component" : "") + (guessed ? " guessed" : ""),
+        title: component
+          ? `${label} — a tray compartment, not a pile`
+            + (guessed ? ". Its position here is estimated." : "")
+          : slot,
       });
       if (!component) cell.append(setBadge(set));
 
