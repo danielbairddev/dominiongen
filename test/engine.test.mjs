@@ -419,8 +419,9 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // Grouping should shrink the boxes a lot -- that is the point.
   const map = seedBoxMap(db, ALL, "per-set");
   const men = map.boxes.find((b) => b.name === "Menagerie");
+  // 30 piles, 2 landscape stacks, Horse, and the tray's randomizer slot.
   ok("Menagerie collapses its 40 landscapes into 2 stacks",
-    men.slots.length === 30 + 2 + 1, `got ${men.slots.length} slots`);
+    men.slots.length === 30 + 2 + 1 + 1, `got ${men.slots.length} slots`);
   ok("the Ways stack is a slot", men.slots.includes("Ways (Menagerie)"));
   ok("no individual Way is a slot", !men.slots.includes("Way of the Mouse"));
   ok("every slot is unique", new Set(map.boxes.flatMap((b) => b.slots)).size
@@ -723,35 +724,53 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   eq("Base 2E first lane", boxRows(boxOf("Base", 2)), 18);
   eq("Seaside 2E first lane", boxRows(boxOf("Seaside", 2)), 17);
   eq("Renaissance first lane", boxRows(boxOf("Renaissance", 1)), 16);
-  eq("Rising Sun first lane", boxRows(boxOf("Rising Sun", 1)), 16);
+  eq("Rising Sun first lane", boxRows(boxOf("Rising Sun", 1)), 17);
   for (const [set, ed] of [["Base", 2], ["Seaside", 2], ["Renaissance", 1], ["Rising Sun", 1]]) {
     ok(`${set} is marked measured`, boxOf(set, ed).measured);
   }
 
-  // Menagerie, read off a photo: 30 piles, 16 in the first lane.
+  // Menagerie, read off a photo. The Events stack ends the first lane, Horse
+  // has its own compartment part-way down the second, and Ways ends it.
   const men = boxOf("Menagerie", 1);
-  eq("Menagerie first lane", boxRows(men), 16);
+  eq("Menagerie first lane", boxRows(men), 17);
   ok("Menagerie is marked measured", men.measured);
-  const menKingdom = men.slots.filter((x) => {
+  const [menL1, menL2] = boxLanes(men);
+  eq("Menagerie has 30 piles", men.slots.filter((x) => {
     const c = db.byName.get(x);
     return c && c.purpose === "Kingdom Pile";
-  });
-  eq("Menagerie has 30 piles", menKingdom.length, 30);
-  eq("its first lane is the first 16, alphabetically",
-    men.slots.slice(0, 16).join("|"), menKingdom.slice(0, 16).join("|"));
+  }).length, 30);
+  eq("Events ends lane 1", menL1[menL1.length - 1], "Events (Menagerie)");
+  eq("Ways ends lane 2", menL2[menL2.length - 1], "Ways (Menagerie)");
+  eq("Horse follows Sanctuary", menL2[menL2.indexOf("Sanctuary") + 1], "Horse");
+  ok("Horse is not at the end", menL2.indexOf("Horse") < menL2.length - 2);
 
   // Plunder, photographed: two lanes of 20, A-L then M-W.
   const plunder = boxOf("Plunder", 1);
   eq("Plunder has two lanes", plunder.columns, 2);
   ok("Plunder is marked measured", plunder.measured);
-  eq("Plunder first lane", boxRows(plunder), 20);
+  eq("Plunder first lane", boxRows(plunder), 22);
   const plKingdom = plunder.slots.filter((x) => {
     const c = db.byName.get(x);
     return c && c.purpose === "Kingdom Pile";
   });
   eq("Plunder has 40 piles", plKingdom.length, 40);
-  eq("lane 1 is the first 20 alphabetically",
-    plunder.slots.slice(0, 20).join("|"), plKingdom.slice(0, 20).join("|"));
+  // The photo's own order: Loot and Traits sit between Fortune Hunter and
+  // Frigate, and Events between Shaman and Silver Mine. A plain sort would
+  // put all three after the kingdom cards, which is what this guards.
+  const [plL1, plL2] = boxLanes(plunder);
+  eq("Loot follows Fortune Hunter", plL1[plL1.indexOf("Fortune Hunter") + 1], "Loot");
+  eq("Traits follows Loot", plL1[plL1.indexOf("Loot") + 1], "Traits (Plunder)");
+  eq("Frigate follows Traits", plL1[plL1.indexOf("Traits (Plunder)") + 1], "Frigate");
+  eq("lane 1 still ends at Longship", plL1[plL1.length - 1], "Longship");
+  eq("Events sits mid lane 2", plL2[plL2.indexOf("Shaman") + 2], "Events (Plunder)");
+  eq("Silver Mine follows Events", plL2[plL2.indexOf("Events (Plunder)") + 1], "Silver Mine");
+  eq("lane 2 ends at Wealthy Village", plL2[plL2.length - 1], "Wealthy Village");
+  ok("none of the three is dumped at the end",
+    !["Loot", "Traits (Plunder)", "Events (Plunder)"].includes(plL2[plL2.length - 1]));
+
+  // The tray's randomizer compartment is drawn but is never a pile to pull.
+  ok("Plunder has a randomizer compartment",
+    plunder.slots.some((x) => x.startsWith("\u00b7 ")));
 
   // Every tray that has been photographed turned out to be two lanes, so the
   // default of two is evidence rather than assumption.
@@ -790,8 +809,8 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // Menagerie is the case that exposed this: 33 slots, first lane 16, so an
   // even split or a 16-row grid would both be wrong.
   const menLanes = boxLanes(boxOf("Menagerie", 1));
-  eq("Menagerie lanes", menLanes.map((l) => l.length).join("/"), "16/17");
-  eq("Plunder lanes", boxLanes(boxOf("Plunder", 1)).map((l) => l.length).join("/"), "20/23");
+  eq("Menagerie lanes", menLanes.map((l) => l.length).join("/"), "17/17");
+  eq("Plunder lanes", boxLanes(boxOf("Plunder", 1)).map((l) => l.length).join("/"), "22/22");
 }
 
 // ── A measured tray beats the sorting rule ──────────────────────────────

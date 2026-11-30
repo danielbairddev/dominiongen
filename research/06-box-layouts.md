@@ -135,6 +135,24 @@ column for the leftover. Lanes are now built explicitly and the last one
 absorbs whatever remains, which is what a tray does. Tested: every box's lanes
 hold every slot exactly once, in order, with no empty lane.
 
+### Where the stacks actually sit
+
+Getting the kingdom cards in the right lane is not enough. The Plunder photo
+shows the Loot pile and the Traits stack **in the middle of the first lane**,
+between Fortune Hunter and Frigate, and the Events stack in the middle of the
+second, between Shaman and Silver Mine. Sorting puts all three after the
+kingdom cards, which is wrong by ten positions.
+
+So a measured tray records its full slot sequence, not just where the lanes
+divide. Plunder, Menagerie and Rising Sun now carry theirs. The pattern across
+them: a big non-Supply pile takes a compartment mid-lane (Loot, Horse), and
+the landscape stacks sit at block boundaries rather than at the end.
+
+Trays also have compartments for things that are not piles at all -- the
+randomizer and divider cards, the coin tokens, the wooden cubes. Those are
+drawn, greyed and italic, so the picture matches the box, but they are never
+something to pull and never count toward the pick total.
+
 ### Drawing it like a tray, not a list
 
 Three things separate a picture of a box from a two-column list:

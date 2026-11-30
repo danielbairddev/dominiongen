@@ -588,3 +588,13 @@ ul.piles .sz { color: var(--dim); font-size: 12px; }
    cards are separate blocks in the tray, not one continuous column. */
 .cell.after-gap { margin-top: 10px; }
 .box-grid.mini .cell.after-gap { margin-top: 6px; }
+/* A tray compartment that holds something other than a pile -- the
+   randomizer cards, the coin tokens. Drawn so the box looks like the box,
+   but never something to pull. */
+.cell.component {
+  background: #14171d;
+  border-style: dashed;
+  color: #565d6b;
+  font-style: italic;
+  justify-content: center;
+}

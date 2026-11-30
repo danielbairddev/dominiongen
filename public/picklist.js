@@ -55,7 +55,8 @@ function knownTray(set, owned) {
 // 8: Menagerie measured.
 // 9: a measured slot sequence wins over the sorting rule.
 // 10: Plunder measured at two lanes, not three.
-export const BOX_MAP_VERSION = 10;
+// 11: measured slot sequences for Plunder, Menagerie and Rising Sun.
+export const BOX_MAP_VERSION = 11;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -75,6 +76,78 @@ export const LANDSCAPE_GROUPS = {
 // research/06-box-layouts.md. Anything owned but not listed is appended
 // alphabetically, and the user can rearrange it all anyway.
 export const KNOWN_LAYOUTS = {
+  // Plunder, from a photograph. The Loot pile and the Traits stack sit in the
+  // middle of the first lane, and the Events stack in the middle of the
+  // second -- not after the kingdom cards, which is where a plain sort puts
+  // them.
+  "Plunder": {
+    columns: 2,
+    fill: "column",
+    rows: 22,
+    order: [
+      "Abundance", "Buried Treasure", "Cabin Boy", "Cage", "Crew", "Crucible",
+      "Cutthroat", "Enlarge", "Figurine", "First Mate", "Flagship",
+      "Fortune Hunter", "Loot", "Traits (Plunder)", "Frigate", "Gondola",
+      "Grotto", "Harbor Village", "Jewelled Egg", "King's Cache",
+      "Landing Party", "Longship",
+      "Mapmaker", "Maroon", "Mining Road", "Pendant", "Pickaxe", "Pilgrim",
+      "Quartermaster", "Rope", "Sack of Loot", "Search", "Secluded Shrine",
+      "Shaman", "\u00b7 Randomizers (Plunder)", "Events (Plunder)", "Silver Mine", "Siren",
+      "Stowaway", "Swamp Shacks", "Taskmaster", "Tools", "Trickster",
+      "Wealthy Village",
+    ],
+    gaps: [
+      "Cabin Boy", "Cutthroat", "Flagship", "Loot", "Traits (Plunder)",
+      "Frigate", "Grotto", "Jewelled Egg", "Landing Party",
+      "Mining Road", "Quartermaster", "Secluded Shrine", "\u00b7 Randomizers (Plunder)",
+      "Events (Plunder)", "Silver Mine", "Stowaway", "Taskmaster", "Trickster",
+    ],
+  },
+
+  // Menagerie, from a photograph. Horse takes its own compartment part-way
+  // down the second lane, and the Events and Ways stacks sit at the foot of
+  // one lane each.
+  "Menagerie": {
+    columns: 2,
+    fill: "column",
+    rows: 17,
+    order: [
+      "Animal Fair", "Barge", "Black Cat", "Bounty Hunter", "Camel Train",
+      "Cardinal", "Cavalry", "Coven", "Destrier", "Displace", "Falconer",
+      "Fisherman", "Gatekeeper", "Goatherd", "Groom", "Hostelry",
+      "Events (Menagerie)",
+      "Hunting Lodge", "Kiln", "Livery", "Mastermind", "Paddock", "Sanctuary",
+      "Horse", "Scrap", "Sheepdog", "\u00b7 Randomizers (Menagerie)", "Sleigh",
+      "Snowy Village", "Stockpile", "Supplies", "Village Green", "Wayfarer",
+      "Ways (Menagerie)",
+    ],
+    gaps: [
+      "Cavalry", "Falconer", "Events (Menagerie)",
+      "Horse", "Scrap", "Sleigh", "Ways (Menagerie)",
+    ],
+  },
+
+  // Rising Sun, from a photograph cropped at the top. The Prophecies stack
+  // ends the first lane and the Events stack the second.
+  "Rising Sun": {
+    columns: 2,
+    fill: "column",
+    rows: 17,
+    order: [
+      "Alley", "Aristocrat", "Artist", "Change", "Craftsman", "Daimyo",
+      "Fishmonger", "Gold Mine", "Imperial Envoy", "Kitsune", "Litter",
+      "Mountain Shrine", "Ninja", "Poet", "Rice", "Rice Broker",
+      "Prophecies (Rising Sun)",
+      "River Shrine", "Riverboat", "Ronin", "Root Cellar", "Rustic Village",
+      "Samurai", "Snake Witch", "Tanuki", "\u00b7 Randomizers (Rising Sun)", "Tea House",
+      "Events (Rising Sun)",
+    ],
+    gaps: [
+      "Fishmonger", "Litter", "Prophecies (Rising Sun)",
+      "Snake Witch", "\u00b7 Randomizers (Rising Sun)", "Tea House", "Events (Rising Sun)",
+    ],
+  },
+
   // Dominion 2nd edition: two lanes, 18 then 15. Kingdom cards run A-M down
   // the first lane and P-W down the second; the base cards have their own
   // wider slots rather than sitting in the alphabetical run.
@@ -105,7 +178,8 @@ function knownLayout(set, owned) {
     const hit = KNOWN_LAYOUTS[`${set}/${o.edition}`];
     if (hit) return hit;
   }
-  return null;
+  // Sets with a single edition are keyed by name alone.
+  return KNOWN_LAYOUTS[set] || null;
 }
 
 // How the slots in every box are ordered. One rule for the whole collection,
@@ -185,11 +259,27 @@ const ARTIFACT_PARENTS = {
   "Treasure Chest": "Swashbuckler",
 };
 
+// A tray has compartments for things that are not card piles -- the
+// randomizer/divider cards, the coin tokens, the wooden cubes. They are drawn
+// so the picture matches the box, but they are never something to pull.
+export const COMPONENT_PREFIX = "\u00b7 ";
+export function isComponentSlot(slot) {
+  return typeof slot === "string" && slot.startsWith(COMPONENT_PREFIX);
+}
+
 const GROUP_SLOT = /^(.+) \((.+)\)$/;
 const GROUP_NAMES = new Set(Object.values(LANDSCAPE_GROUPS));
 
 // How a slot should read on screen: its short label and which set it is from.
 export function slotDisplay(db, slot) {
+  if (isComponentSlot(slot)) {
+    // Qualified by set so two boxes' compartments are different slots.
+    const bare = slot.slice(COMPONENT_PREFIX.length);
+    const q = GROUP_SLOT.exec(bare);
+    return q
+      ? { label: q[1], set: q[2], component: true }
+      : { label: bare, set: null, component: true };
+  }
   const m = GROUP_SLOT.exec(slot);
   if (m && GROUP_NAMES.has(m[1])) return { label: m[1], set: m[2], group: true };
   const card = db.byName.get(slot);
@@ -252,7 +342,7 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
   const boxes = [...bySet.entries()]
     .sort((a, b) => SET_ORDER.indexOf(a[0]) - SET_ORDER.indexOf(b[0]))
     .map(([set, cards]) => {
-      const slots = toSlots(cards);
+      let slots = toSlots(cards);
       // Where a tray's exact slot sequence has been measured, use it. That is
       // not a competing preference, it is the box: the Dominion tray really
       // does put Copper after Council Room and Silver at the foot of the
@@ -275,6 +365,11 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
         };
       }
       // Known order first, in the tray's own sequence; anything else after it.
+      // Component compartments exist only in the layout, so add any the
+      // tray has before ordering.
+      for (const slot of layout.order) {
+        if (isComponentSlot(slot) && !slots.includes(slot)) slots.push(slot);
+      }
       const rank = (slot) => {
         const i = layout.order.indexOf(slot);
         return i === -1 ? layout.order.length : i;

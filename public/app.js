@@ -9,6 +9,7 @@ import {
 } from "./engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, boxLanes, slotDisplay,
+  isComponentSlot,
   DEFAULT_GEOMETRY, BOX_MAP_VERSION, BOX_ORDERS, DEFAULT_BOX_ORDER,
 } from "./picklist.js";
 
@@ -465,16 +466,17 @@ function renderBoxView(body) {
     const breaks = groupBreaks(lanes, box);
 
     for (const slot of box.slots) {
-      const entry = wanted.get(slot);
+      const entry = isComponentSlot(slot) ? undefined : wanted.get(slot);
       const isDone = !!checks[slot];
       if (entry) { total++; if (isDone) done++; }
-      const { label, set, group } = slotDisplay(db, slot);
+      const { label, set, group, component } = slotDisplay(db, slot);
 
       const cell = el("div", {
-        className: "cell" + (entry ? " want" : "") + (isDone ? " done" : ""),
-        title: slot,
+        className: "cell" + (entry ? " want" : "") + (isDone ? " done" : "")
+          + (component ? " component" : ""),
+        title: component ? `${label} — a tray compartment, not a pile` : slot,
       });
-      cell.append(setBadge(set));
+      if (!component) cell.append(setBadge(set));
 
       if (entry) {
         const ks = [...entry.kingdoms].sort((a, b) => a - b);
@@ -1330,9 +1332,12 @@ function miniGrid(box) {
   for (const slots of lanes) {
     const lane = el("div", { className: "lane" });
     for (const slot of slots) {
-      const { label, set } = slotDisplay(db, slot);
-      lane.append(el("div", { className: "cell", title: slot },
-        setBadge(set),
+      const { label, set, component } = slotDisplay(db, slot);
+      lane.append(el("div", {
+        className: "cell" + (component ? " component" : ""),
+        title: slot,
+      },
+        component ? null : setBadge(set),
         el("span", { className: "cell-main" },
           el("span", { className: "cell-name", textContent: label }))));
     }
