@@ -931,37 +931,58 @@ function matchesFilter(card) {
 }
 
 // Dominion colours its cards by type, and that is how you scan a board: the
-// orange ones are Durations, the gold ones Treasures. Worth keeping here.
-// A card can have several types, so the most visually dominant wins -- a
-// Treasure-Duration is orange in the box, not gold.
-const TYPE_TINTS = [
-  ["Curse", "#8d6fb5"],
-  ["Night", "#4a4f6e"],
-  ["Duration", "#d98a3d"],
-  ["Reserve", "#c9a86a"],
-  ["Shelter", "#c98a7a"],
-  ["Ruins", "#8a7f6a"],
-  ["Reaction", "#6ba7e8"],
-  ["Treasure", "#d4b23a"],
-  ["Victory", "#6aa86a"],
-  ["Boon", "#d8c87a"],
-  ["Hex", "#7a5f8d"],
-  // Landscapes, which are their own colours on the table.
-  ["Prophecy", "#5f8fc4"],
-  ["Landmark", "#6aa86a"],
-  ["Project", "#d4694a"],
-  ["Way", "#4ec0c0"],
-  ["Trait", "#d87ab0"],
-  ["Ally", "#7aa85f"],
-  ["Event", "#9a9a9a"],
-  ["Action", "#b9b2a4"],
+// orange ones are Durations, the gold ones Treasures. A card carrying two
+// colours is printed split -- Stowaway is half orange, half blue -- so it is
+// striped here too.
+const TYPE_COLOURS = {
+  Curse: "#8d6fb5",
+  Night: "#3f4463",
+  Duration: "#d98a3d",
+  Reserve: "#c9a86a",
+  Shelter: "#c98a7a",
+  Ruins: "#8a7f6a",
+  Reaction: "#5f9ee0",
+  Treasure: "#d4b23a",
+  Victory: "#5f9e5f",
+  Boon: "#d8c87a",
+  Hex: "#7a5f8d",
+  // Landscapes, which have their own colours on the table.
+  Prophecy: "#5f8fc4",
+  Landmark: "#5f9e5f",
+  Project: "#d4694a",
+  Way: "#4ec0c0",
+  Trait: "#d87ab0",
+  Ally: "#7aa85f",
+  Event: "#9a9a9a",
+  Action: "#b9b2a4",
+};
+
+// The order stripes appear in, top to bottom.
+const COLOUR_ORDER = [
+  "Action", "Treasure", "Duration", "Night", "Reserve", "Reaction",
+  "Victory", "Curse", "Shelter", "Ruins", "Boon", "Hex",
+  "Event", "Landmark", "Project", "Way", "Trait", "Ally", "Prophecy",
 ];
 
-function cardTint(card) {
-  for (const [type, colour] of TYPE_TINTS) {
-    if (card.types.includes(type)) return colour;
+// These replace the plain Action colour rather than adding to it, which is
+// why Moat is simply blue while Mill really is half grey, half green.
+const REPLACES_ACTION = new Set(["Duration", "Reaction", "Night", "Reserve"]);
+
+function cardColours(card) {
+  let types = COLOUR_ORDER.filter((t) => card.types.includes(t));
+  if (types.includes("Action") && types.some((t) => REPLACES_ACTION.has(t))) {
+    types = types.filter((t) => t !== "Action");
   }
-  return "#b9b2a4";
+  const colours = types.map((t) => TYPE_COLOURS[t]).filter(Boolean);
+  return colours.length ? colours : [TYPE_COLOURS.Action];
+}
+
+// Hard-stopped bands, so two colours read as a split card and not a blur.
+function stripes(colours) {
+  if (colours.length === 1) return colours[0];
+  const step = 100 / colours.length;
+  const stops = colours.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`);
+  return `linear-gradient(to bottom, ${stops.join(", ")})`;
 }
 
 function cardEntry(card, note) {
@@ -983,7 +1004,9 @@ function cardEntry(card, note) {
     setup ? el("p", { className: "entry-setup", textContent: setup }) : null,
     note ? el("p", { className: "entry-note", textContent: note }) : null,
   );
-  entry.style.setProperty("--tint", cardTint(card));
+  const colours = cardColours(card);
+  entry.style.setProperty("--rail", stripes(colours));
+  entry.style.setProperty("--tint", colours[0]);
   return entry;
 }
 

@@ -75,6 +75,13 @@ Kingdom piles to landscapes, non-Supply piles and basics.
    actually comes up: who has +Buy? The counts come from the same predicates
    the generator uses to guarantee them.
 
+   Cards are tinted by type the way the cards themselves are coloured, so
+   scanning for "what's the Duration here" doesn't mean reading every type
+   line. A card carrying two colours is striped, because that is how it is
+   printed: Stowaway is half orange, half blue. Action is dropped when a
+   Duration, Reaction, Night or Reserve replaces it, which is why Moat is
+   simply blue while Mill really is half grey, half green.
+
    Mixed piles are broken open here. "This pile starts with 4 copies each of
    Battle Plan, Archer, Warlord and Territory" tells you nothing about what
    those four do, so each one gets its own entry, in pile order — cheapest on
