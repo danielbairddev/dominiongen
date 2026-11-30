@@ -52,7 +52,8 @@ function knownTray(set, owned) {
 // 6: Artifacts live on their owner's slot, as the tray prints them.
 // 7: per-box tray shapes; Plunder has three lanes.
 // 8: Menagerie measured.
-export const BOX_MAP_VERSION = 8;
+// 9: a measured slot sequence wins over the sorting rule.
+export const BOX_MAP_VERSION = 9;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -80,6 +81,10 @@ export const KNOWN_LAYOUTS = {
     fill: "column",
     // The first lane holds 18 and the second 15; an even split would be wrong.
     rows: 18,
+    // Slots preceded by extra space on the inlay -- the tray's compartment
+    // walls. Measured from the artwork: the median step between labels is
+    // 6.1pt, and these are 1.4x to 4x that.
+    gaps: ["Copper", "Festival", "Market", "Curse", "Village", "Workshop", "Duchy"],
     order: [
       "Artisan", "Bandit", "Bureaucrat", "Cellar", "Chapel", "Council Room",
       "Copper", "Festival", "Harbinger", "Laboratory", "Library", "Market",
@@ -114,7 +119,7 @@ function knownLayout(set, owned) {
 export const BOX_ORDERS = {
   name: {
     label: "A to Z",
-    hint: "What the 2nd edition trays do.",
+    hint: "What the modern trays do. Measured trays keep their exact slot order.",
   },
   cost: {
     label: "By cost, then A to Z",
@@ -122,7 +127,7 @@ export const BOX_ORDERS = {
   },
   inlay: {
     label: "Match the factory tray where known",
-    hint: "Only the Dominion 2nd edition tray is known; the rest fall back to A to Z.",
+    hint: "Same as A to Z today, since measured trays are already followed.",
   },
 };
 export const DEFAULT_BOX_ORDER = "name";
@@ -246,9 +251,12 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
     .sort((a, b) => SET_ORDER.indexOf(a[0]) - SET_ORDER.indexOf(b[0]))
     .map(([set, cards]) => {
       const slots = toSlots(cards);
-      // The factory layout is one of the ordering choices, not an override:
-      // mixing it with a global rule is exactly the inconsistency to avoid.
-      const layout = order === "inlay" ? knownLayout(set, owned) : null;
+      // Where a tray's exact slot sequence has been measured, use it. That is
+      // not a competing preference, it is the box: the Dominion tray really
+      // does put Copper after Council Room and Silver at the foot of the
+      // first lane, however you would otherwise sort. The one exception is
+      // sorting by cost, which is a deliberate departure from the tray.
+      const layout = order === "cost" ? null : knownLayout(set, owned);
       if (!layout) {
         const tray = knownTray(set, owned);
         const columns = (tray && tray.columns) || DEFAULT_GEOMETRY.columns;
@@ -280,6 +288,10 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
         columns: layout.columns,
         fill: layout.fill,
         rows: exact ? layout.rows : undefined,
+        gaps: layout.gaps,
+        measured: true,
+        // The slot sequence itself was measured, so sorting does not apply.
+        sequenced: true,
         slots,
       };
     });

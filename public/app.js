@@ -460,6 +460,9 @@ function renderBoxView(body) {
     grid.append(...laneEls);
     const laneOf = new Map();
     lanes.forEach((slots, i) => slots.forEach((slot) => laneOf.set(slot, laneEls[i])));
+    // A tray separates its compartments; the kingdom run, the landscape
+    // stacks and the base cards are not one continuous list.
+    const breaks = groupBreaks(lanes, box);
 
     for (const slot of box.slots) {
       const entry = wanted.get(slot);
@@ -493,8 +496,17 @@ function renderBoxView(body) {
         cell.append(el("span", { className: "cell-main" },
           el("span", { className: "cell-name", textContent: label })));
       }
+      if (breaks.has(slot)) cell.classList.add("after-gap");
       (laneOf.get(slot) || laneEls[laneEls.length - 1]).append(cell);
     }
+    // A tray's lanes are the same length; the short one just has empty
+    // compartments. Pad so the box looks like a box rather than a ragged list.
+    const deepest = Math.max(...lanes.map((l) => l.length));
+    lanes.forEach((slots, i) => {
+      for (let n = slots.length; n < deepest; n++) {
+        laneEls[i].append(el("div", { className: "cell empty" }));
+      }
+    });
 
     body.append(el("div", { className: "box-view" },
       el("h3", {},
@@ -506,6 +518,31 @@ function renderBoxView(body) {
   }
 
   return { total, done };
+}
+
+// The first slot of each kind within a lane, so the view can show a tray's
+// compartment breaks instead of one undifferentiated column.
+function groupBreaks(lanes, box) {
+  // A tray whose compartment walls were measured uses those exactly; the kind
+  // heuristic below is only a stand-in for trays nobody has measured.
+  if (box && box.gaps) return new Set(box.gaps);
+  const kindOf = (slot) => {
+    const c = db.byName.get(slot);
+    if (!c) return "landscape";
+    if (c.purpose === "Kingdom Pile") return "kingdom";
+    if (c.purpose === "Landscape") return "landscape";
+    return "shared";
+  };
+  const breaks = new Set();
+  for (const slots of lanes) {
+    let previous = null;
+    for (const slot of slots) {
+      const kind = kindOf(slot);
+      if (previous !== null && kind !== previous) breaks.add(slot);
+      previous = kind;
+    }
+  }
+  return breaks;
 }
 
 // Split the left edge of a cell into one band per kingdom that wants it.

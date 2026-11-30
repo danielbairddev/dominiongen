@@ -128,6 +128,24 @@ column for the leftover. Lanes are now built explicitly and the last one
 absorbs whatever remains, which is what a tray does. Tested: every box's lanes
 hold every slot exactly once, in order, with no empty lane.
 
+### Drawing it like a tray, not a list
+
+Three things separate a picture of a box from a two-column list:
+
+- **A measured slot sequence beats the sorting rule.** Plain A-Z bunches the
+  base cards at the end, but the tray puts Copper after Council Room and
+  Silver at the foot of the first lane, and parks Gardens with the Victory
+  cards rather than under G. Where the sequence was measured it is used, under
+  every ordering except "by cost", which is a deliberate departure from the
+  tray.
+- **Lanes are the same depth.** A tray's short lane has empty compartments,
+  it does not simply stop, so the view pads it.
+- **Compartment walls.** The Dominion inlay's labels step 6.1pt apart, and
+  seven of the steps are 1.4x to 4x that: before Copper, Festival, Market,
+  Curse, Village, Workshop and Duchy. Those are the walls, and they are drawn.
+  For unmeasured trays a stand-in rule breaks between the kingdom run, the
+  landscape stacks and the shared piles.
+
 ### What is actually known
 
 | Box | Lanes | First lane | Source |

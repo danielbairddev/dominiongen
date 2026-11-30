@@ -639,8 +639,12 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
       const c = db.byName.get(x);
       return c && c.purpose === "Kingdom Pile";
     });
-    ok(`${b.name} is A-Z`, kingdomSlots.every(
-      (v, i) => i === 0 || kingdomSlots[i - 1].localeCompare(v) <= 0));
+    // A box whose exact slot sequence was measured follows the tray, not the
+    // sort -- the Dominion tray parks Gardens with the Victory cards.
+    if (!b.sequenced) {
+      ok(`${b.name} is A-Z`, kingdomSlots.every(
+        (v, i) => i === 0 || kingdomSlots[i - 1].localeCompare(v) <= 0));
+    }
     // A measured tray uses its real split; an unmeasured one splits evenly
     // and must say it is a guess.
     if (b.measured) {
@@ -774,6 +778,31 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // even split or a 16-row grid would both be wrong.
   const menLanes = boxLanes(boxOf("Menagerie", 1));
   eq("Menagerie lanes", menLanes.map((l) => l.length).join("/"), "16/17");
+}
+
+// ── A measured tray beats the sorting rule ──────────────────────────────
+
+{
+  // Under plain A-Z the base cards would bunch at the end. The real tray puts
+  // Copper after Council Room and Silver at the foot of the first lane, so
+  // that is what the app draws.
+  const box = seedBoxMap(db, [{ set: "Base", edition: 2 }], "per-set", "name").boxes[0];
+  const [lane1, lane2] = boxLanes(box);
+  ok("Base follows its measured sequence", box.sequenced);
+  eq("lane 1 ends at Silver", lane1[lane1.length - 1], "Silver");
+  eq("lane 2 ends at Gold", lane2[lane2.length - 1], "Gold");
+  eq("Copper follows Council Room", lane1[lane1.indexOf("Council Room") + 1], "Copper");
+  eq("Curse follows Vassal", lane2[lane2.indexOf("Vassal") + 1], "Curse");
+  ok("Gardens sits with the Victory cards",
+    lane2.indexOf("Gardens") > lane2.indexOf("Workshop"));
+
+  // Sorting by cost is a deliberate departure, so it ignores the sequence.
+  const byCost = seedBoxMap(db, [{ set: "Base", edition: 2 }], "per-set", "cost").boxes[0];
+  ok("by cost does not follow the tray", !byCost.sequenced);
+
+  // An unmeasured box still just sorts.
+  const intrigue = seedBoxMap(db, [{ set: "Intrigue", edition: 2 }], "per-set", "name").boxes[0];
+  ok("Intrigue has no measured sequence", !intrigue.sequenced);
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────
