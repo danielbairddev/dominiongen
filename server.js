@@ -1,0 +1,151 @@
+// Tiny static server for the kingdom builder, plus a caching proxy for card
+// art. No dependencies.
+import http from "node:http";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import {
+  ART_CACHE, FETCH_GAP_MS, artFileName, wikiUrls, cachePath, download,
+} from "./lib/art.mjs";
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(ROOT, "public");
+const PORT = Number(process.env.PORT || 8099);
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".ico": "image/x-icon",
+};
+
+// ── Card art ────────────────────────────────────────────────────────────────
+//
+// Paths and fetching live in lib/art.mjs, shared with bin/warm-art.mjs.
+// Being a good guest about it:
+//   - a card is fetched at most once, ever, then served from disk
+//   - only cards that actually turn up in a kingdom are fetched at all
+//   - one request at a time, spaced out, with an honest User-Agent
+//   - misses are remembered, so a card with no art is not asked for twice
+//
+// The allowlist is the card database itself, so this cannot be used to fetch
+// anything else.
+
+let allowedCards = new Set();
+const misses = new Set();
+let queue = Promise.resolve();
+let lastFetch = 0;
+
+async function loadAllowlist() {
+  try {
+    const cards = JSON.parse(await readFile(path.join(PUBLIC, "data", "cards.json"), "utf8"));
+    allowedCards = new Set(cards.map((c) => c.name));
+    console.log(`Card art proxy armed for ${allowedCards.size} card names`);
+  } catch (err) {
+    console.error("Could not load card data; art proxy disabled.", err.message);
+  }
+  // Cards the warm run already found to have no art.
+  try {
+    const known = JSON.parse(await readFile(path.join(ROOT, "cache", "art-misses.json"), "utf8"));
+    for (const name of Object.keys(known)) misses.add(name);
+    if (misses.size) console.log(`${misses.size} cards known to have no art`);
+  } catch { /* no warm run yet */ }
+}
+
+// One at a time, spaced out.
+function enqueue(task) {
+  const run = queue.then(async () => {
+    const wait = Math.max(0, FETCH_GAP_MS - (Date.now() - lastFetch));
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      return await task();
+    } finally {
+      lastFetch = Date.now();
+    }
+  });
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function getArt(cardName) {
+  if (!allowedCards.has(cardName) || misses.has(cardName)) return null;
+  const file = cachePath(cardName);
+  try {
+    return await readFile(file);
+  } catch { /* not cached yet */ }
+
+  return enqueue(async () => {
+    try {
+      return await readFile(file); // another request may have just cached it
+    } catch { /* still not cached */ }
+    let lastError = "unknown";
+    for (const url of wikiUrls(artFileName(cardName))) {
+      try {
+        const body = await download(url);
+        await mkdir(ART_CACHE, { recursive: true });
+        await writeFile(file, body);
+        console.log(`cached art: ${cardName} (${body.length}b)`);
+        return body;
+      } catch (err) {
+        lastError = err.message;
+      }
+    }
+    misses.add(cardName);
+    console.log(`no art for ${cardName}: ${lastError}`);
+    return null;
+  });
+}
+
+// ── Server ──────────────────────────────────────────────────────────────────
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://x");
+
+  if (url.pathname === "/healthz") {
+    res.writeHead(200, { "content-type": "text/plain" });
+    return res.end("ok");
+  }
+
+  if (url.pathname.startsWith("/art/")) {
+    const name = decodeURIComponent(url.pathname.slice("/art/".length));
+    const body = await getArt(name);
+    if (!body) {
+      res.writeHead(404, { "content-type": "text/plain" });
+      return res.end("no art");
+    }
+    res.writeHead(200, {
+      "content-type": "image/jpeg",
+      "cache-control": "public, max-age=31536000, immutable",
+    });
+    return res.end(body);
+  }
+
+  let rel = decodeURIComponent(url.pathname);
+  if (rel === "/" || rel === "") rel = "/index.html";
+
+  // Resolve inside PUBLIC only.
+  const file = path.join(PUBLIC, path.normalize(rel));
+  if (!file.startsWith(PUBLIC + path.sep)) {
+    res.writeHead(403);
+    return res.end("Forbidden");
+  }
+
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, {
+      "content-type": TYPES[path.extname(file)] || "application/octet-stream",
+      "cache-control": "no-cache",
+    });
+    res.end(body);
+  } catch {
+    res.writeHead(404, { "content-type": "text/plain" });
+    res.end("Not found");
+  }
+}).listen(PORT, async () => {
+  await loadAllowlist();
+  console.log(`Dominion Kingdom Builder on http://localhost:${PORT}`);
+});

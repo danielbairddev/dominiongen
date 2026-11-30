@@ -1,0 +1,512 @@
+// Engine tests, checked against research/01-kingdom-rules.md.
+// Run with: npm test
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import {
+  buildDb, generateSession, eligible, pileSize, SET_ORDER, SUN_TOKENS,
+} from "../public/engine.js";
+import {
+  seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
+  LANDSCAPE_GROUPS, DEFAULT_GEOMETRY,
+} from "../public/picklist.js";
+import { artFileName, wikiUrls, cachePath } from "../lib/art.mjs";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const db = buildDb(JSON.parse(readFileSync(path.join(ROOT, "public/data/cards.json"), "utf8")));
+
+const ALL = SET_ORDER.flatMap((s) => [{ set: s, edition: 1 }, { set: s, edition: 2 }]);
+
+let pass = 0;
+const fails = [];
+function ok(label, cond, detail = "") {
+  if (cond) { pass++; return; }
+  fails.push(`${label}${detail ? ` — ${detail}` : ""}`);
+}
+function eq(label, got, want) {
+  ok(label, got === want, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+}
+
+// ── Data integrity ───────────────────────────────────────────────────────────
+
+eq("498 kingdom piles", db.kingdom.length, 498);
+eq("193 landscapes", db.landscape.length, 193);
+eq("12 basic cards", db.basic.length, 12);
+ok("every card has a purpose", db.all.every((c) => c.purpose));
+ok("every card has a cost object", db.all.every((c) => c.cost && typeof c.cost === "object"));
+ok("no duplicate names", new Set(db.all.map((c) => c.name)).size === db.all.length);
+
+const pool = eligible(db, ALL);
+eq("all kingdom piles selectable", pool.kingdom.length, 498);
+eq("155 selectable landscapes", pool.landscapes.length, 155);
+ok("Ally is never selectable", !pool.landscapes.some((c) => c.types.includes("Ally")));
+ok("Prophecy is never selectable", !pool.landscapes.some((c) => c.types.includes("Prophecy")));
+
+// ── Pile sizes (rules doc section 2) ─────────────────────────────────────────
+
+const size = (n, p) => pileSize(db.byName.get(n), p);
+eq("Estate 2p", size("Estate", 2), 8);
+eq("Estate 4p", size("Estate", 4), 12);
+eq("Province 2p", size("Province", 2), 8);
+eq("Province 4p", size("Province", 4), 12);
+eq("Province 5p", size("Province", 5), 15);
+eq("Province 6p", size("Province", 6), 18);
+eq("Curse 2p", size("Curse", 2), 10);
+eq("Curse 3p", size("Curse", 3), 20);
+eq("Curse 4p", size("Curse", 4), 30);
+eq("Ruins 4p", size("Ruins", 4), 30);
+eq("Gardens 2p (Victory kingdom)", size("Gardens", 2), 8);
+eq("Gardens 3p", size("Gardens", 3), 12);
+eq("Castles 2p", size("Castles", 2), 8);
+eq("Castles 4p", size("Castles", 4), 12);
+eq("Copper 2p", size("Copper", 2), 46);
+eq("Copper 4p", size("Copper", 4), 32);
+eq("Silver", size("Silver", 4), 40);
+eq("Gold", size("Gold", 4), 30);
+eq("Platinum always 12", size("Platinum", 2), 12);
+eq("Colony 2p", size("Colony", 2), 8);
+eq("Colony 4p", size("Colony", 4), 12);
+eq("Port is 12", size("Port", 4), 12);
+eq("Rats is 20", size("Rats", 4), 20);
+eq("Knights is 10", size("Knights", 4), 10);
+eq("Augurs is 16", size("Augurs", 4), 16);
+eq("Patrician/Emporium is 10", size("Patrician/Emporium", 4), 10);
+eq("Sauna/Avanto is 10", size("Sauna/Avanto", 4), 10);
+eq("Loot is 30", size("Loot", 4), 30);
+eq("Shelters has no pile size", size("Shelters", 4), null);
+eq("standard kingdom pile is 10", size("Village", 4), 10);
+
+// ── Basic structure of a generated game ──────────────────────────────────────
+
+{
+  const g = generateSession(db, { owned: [{ set: "Base", edition: 2 }], kingdoms: [{ players: 2 }], seed: 42 }).kingdoms[0];
+  eq("10 kingdom piles", g.kingdomPiles.length, 10);
+  eq("7 base piles", g.basicPiles.length, 7);
+  ok("every pile has a size", g.kingdomPiles.every((p) => p.size > 0));
+  eq("starting deck", g.startingDeck, "7 Copper + 3 Estate");
+  ok("no landscapes from Base alone", g.landscapes.length === 0);
+}
+
+// ── Conditional setup (rules doc section 3) ──────────────────────────────────
+
+// Sweep many seeds with everything owned and assert the invariants hold.
+let sawBane = 0, sawAlly = 0, sawProphecy = 0, sawTrait = 0, sawColony = 0, sawShelters = 0;
+let sawPotion = 0, sawRuins = 0, sawHeirloom = 0, sawArmy = 0;
+const N = 400;
+for (let s = 0; s < N; s++) {
+  const session = generateSession(db, { owned: ALL, kingdoms: [{ players: 4 }], seed: s, maxLandscapes: 2 });
+  const g = session.kingdoms[0];
+  const names = new Set(g.kingdomPiles.map((p) => p.card.name));
+  const types = new Set(g.kingdomPiles.flatMap((p) => p.card.types));
+
+  ok("max 2 landscapes", g.landscapes.length <= 2, `seed ${s} had ${g.landscapes.length}`);
+
+  // Young Witch -> a Bane pile costing $2-$3, in the Supply.
+  if (names.has("Young Witch")) {
+    const bane = g.extraPiles.find((e) => e.mark === "Bane");
+    ok("Young Witch adds a Bane", !!bane, `seed ${s}`);
+    if (bane) {
+      sawBane++;
+      ok("Bane costs $2-$3", [2, 3].includes(bane.card.cost.coins), `seed ${s}: ${bane.card.name}`);
+      ok("Bane is in the Supply", bane.inSupply);
+    }
+  }
+  // Liaison -> exactly one Ally, and a Favors mat.
+  if ([...types].includes("Liaison")) {
+    sawAlly++;
+    ok("Liaison deals an Ally", !!g.ally, `seed ${s}`);
+    ok("Liaison needs the Favors mat", g.materials.includes("Favors mat"), `seed ${s}`);
+  } else {
+    ok("no Ally without a Liaison", !g.ally, `seed ${s}`);
+  }
+  // Omen -> exactly one Prophecy, with the right number of Sun tokens.
+  if ([...types].includes("Omen")) {
+    sawProphecy++;
+    ok("Omen deals a Prophecy", !!g.prophecy, `seed ${s}`);
+    eq2("Sun tokens for 4p", g.sunTokens, SUN_TOKENS[4], s);
+  } else {
+    ok("no Prophecy without an Omen", !g.prophecy, `seed ${s}`);
+  }
+  // Approaching Army adds an Attack pile.
+  if (g.prophecy && g.prophecy.name === "Approaching Army") {
+    sawArmy++;
+    const extra = g.extraPiles.find((e) => e.mark === "Approaching Army");
+    ok("Approaching Army adds a pile", !!extra, `seed ${s}`);
+    if (extra) ok("…and it is an Attack", extra.card.types.includes("Attack"), `seed ${s}`);
+  }
+  // Traits sit on an Action or Treasure pile, at most one per pile.
+  const traits = g.landscapes.filter((l) => l.types.includes("Trait"));
+  if (traits.length) {
+    sawTrait++;
+    eq2("every Trait is assigned", g.traitAssignments.length, traits.length, s);
+    const piles = g.traitAssignments.map((a) => a.pile);
+    ok("no two Traits on one pile", new Set(piles).size === piles.length, `seed ${s}`);
+    for (const a of g.traitAssignments) {
+      const target = g.kingdomPiles.find((p) => p.card.name === a.pile);
+      ok("Trait pile is an Action or Treasure",
+        target && (target.card.types.includes("Action") || target.card.types.includes("Treasure")),
+        `seed ${s}: ${a.trait} on ${a.pile}`);
+    }
+  }
+  // Potion is in the Supply exactly when something costs a Potion.
+  const needsPotion = g.kingdomPiles.some((p) => p.card.cost.potion);
+  const hasPotion = g.basicPiles.some((p) => p.card.name === "Potion");
+  ok("Potion iff a Potion cost", needsPotion === hasPotion, `seed ${s}`);
+  if (hasPotion) sawPotion++;
+  // Ruins are in the Supply exactly when a Looter is.
+  const needsRuins = [...types].includes("Looter");
+  const hasRuins = g.basicPiles.some((p) => p.card.name === "Ruins");
+  ok("Ruins iff a Looter", needsRuins === hasRuins, `seed ${s}`);
+  if (hasRuins) sawRuins++;
+  // Colony and Shelters only ever come from their own set being present.
+  if (g.useColony) {
+    sawColony++;
+    ok("Colony needs a Prosperity pile",
+      g.kingdomPiles.some((p) => p.card.set === "Prosperity"), `seed ${s}`);
+    ok("Platinum and Colony are used together",
+      g.basicPiles.some((p) => p.card.name === "Platinum") &&
+      g.basicPiles.some((p) => p.card.name === "Colony"), `seed ${s}`);
+  }
+  if (g.useShelters) {
+    sawShelters++;
+    ok("Shelters needs a Dark Ages pile",
+      g.kingdomPiles.some((p) => p.card.set === "Dark Ages"), `seed ${s}`);
+    ok("Shelters replace Estates", g.startingDeck.includes("Hovel"), `seed ${s}`);
+  }
+  if (g.heirlooms.length) {
+    sawHeirloom++;
+    const copper = g.basicPiles.find((p) => p.card.name === "Copper");
+    eq2("Heirlooms shrink the Copper pile draw", copper.size, 60 - (7 - g.heirlooms.length) * 4, s);
+  }
+  ok("no warnings on a full collection", session.warnings.length === 0,
+    `seed ${s}: ${session.warnings.join("; ")}`);
+}
+
+function eq2(label, got, want, seed) {
+  ok(label, got === want, `seed ${seed}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+}
+
+// The sweep is only meaningful if it actually exercised these paths.
+ok("sweep saw a Bane", sawBane > 0);
+ok("sweep saw an Ally", sawAlly > 0);
+ok("sweep saw a Prophecy", sawProphecy > 0);
+ok("sweep saw a Trait", sawTrait > 0);
+ok("sweep saw Colony", sawColony > 0);
+ok("sweep saw Shelters", sawShelters > 0);
+ok("sweep saw Potion", sawPotion > 0);
+ok("sweep saw Ruins", sawRuins > 0);
+ok("sweep saw Heirlooms", sawHeirloom > 0);
+ok("Colony stays uncommon", sawColony < N / 2, `${sawColony}/${N}`);
+ok("Shelters stay uncommon", sawShelters < N / 2, `${sawShelters}/${N}`);
+
+// ── Multi-kingdom ────────────────────────────────────────────────────────────
+
+{
+  const s = generateSession(db, {
+    owned: ALL, seed: 7,
+    kingdoms: [{ players: 4 }, { players: 2 }, { players: 4 }],
+  });
+  ok("unique piles is the default", s.uniquePiles === true);
+  eq("three kingdoms", s.kingdoms.length, 3);
+  const all = s.kingdoms.flatMap((k) => k.kingdomPiles.map((p) => p.card.name));
+  eq("no pile shared between tables", new Set(all).size, all.length);
+  const ls = s.kingdoms.flatMap((k) => k.landscapes.map((l) => l.name));
+  eq("no landscape shared", new Set(ls).size, ls.length);
+  eq("player counts respected", s.kingdoms.map((k) => k.players).join(","), "4,2,4");
+}
+
+{
+  // With uniqueness off, piles may repeat across a batch -- but landscapes are
+  // single cards, so they must not, whatever the setting.
+  const s = generateSession(db, {
+    owned: [{ set: "Base", edition: 2 }], uniquePiles: false, seed: 11,
+    kingdoms: [{ players: 4 }, { players: 4 }],
+  });
+  ok("uniquePiles off is recorded", s.uniquePiles === false);
+  const ls = s.kingdoms.flatMap((k) => k.landscapes.map((l) => l.name));
+  eq("landscapes never repeat even with uniqueness off", new Set(ls).size, ls.length);
+  // Base 2E has only 26 piles, so two 10-card kingdoms must overlap somewhere.
+  const all = s.kingdoms.flatMap((k) => k.kingdomPiles.map((p) => p.card.name));
+  ok("piles may repeat when uniqueness is off", new Set(all).size < all.length);
+}
+
+// Too small a collection for simultaneous play should fail loudly.
+{
+  let threw = false;
+  try {
+    generateSession(db, {
+      owned: [{ set: "Base", edition: 2 }],
+      kingdoms: [{ players: 4 }, { players: 4 }, { players: 4 }, { players: 4 }], seed: 1,
+    });
+  } catch { threw = true; }
+  ok("not enough piles throws", threw);
+}
+
+// ── Determinism and pinning ──────────────────────────────────────────────────
+
+{
+  const a = generateSession(db, { owned: ALL, seed: 123, kingdoms: [{ players: 3 }] });
+  const b = generateSession(db, { owned: ALL, seed: 123, kingdoms: [{ players: 3 }] });
+  eq("same seed, same kingdom",
+    a.kingdoms[0].board.kingdom.join(","), b.kingdoms[0].board.kingdom.join(","));
+  ok("different seeds differ",
+    generateSession(db, { owned: ALL, seed: 124, kingdoms: [{ players: 3 }] })
+      .kingdoms[0].board.kingdom.join(",") !== a.kingdoms[0].board.kingdom.join(","));
+
+  // A pinned board is reproduced exactly, which is what re-rolling one pile relies on.
+  const pinned = a.kingdoms[0].board.kingdom.map((n) => db.byName.get(n));
+  const c = generateSession(db, {
+    owned: ALL, seed: 999,
+    kingdoms: [{ players: 3, board: { kingdom: pinned, landscapes: [] } }],
+  });
+  eq("pinned board is honoured", c.kingdoms[0].board.kingdom.join(","), a.kingdoms[0].board.kingdom.join(","));
+}
+
+// ── Requirements ─────────────────────────────────────────────────────────────
+
+for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Card", "+Action"]]) {
+  const s = generateSession(db, { owned: ALL, seed: 5, kingdoms: [{ players: 4 }], required: req });
+  ok(`requirements met: ${req.join("+")}`, s.warnings.length === 0, s.warnings.join("; "));
+}
+
+// ── Bans ─────────────────────────────────────────────────────────────────────
+
+{
+  const banned = ["Possession", "Rebuild", "Village"];
+  for (let s = 0; s < 40; s++) {
+    const g = generateSession(db, { owned: ALL, seed: s, kingdoms: [{ players: 4 }], bans: banned }).kingdoms[0];
+    const names = g.kingdomPiles.map((p) => p.card.name);
+    ok("bans respected", !names.some((n) => banned.includes(n)), `seed ${s}`);
+  }
+}
+
+// ── Pick list ────────────────────────────────────────────────────────────────
+
+{
+  const session = generateSession(db, {
+    owned: ALL, seed: 7,
+    kingdoms: [{ players: 4 }, { players: 2 }],
+  });
+  const boxMap = seedBoxMap(db, ALL, "per-set");
+  eq("one box per set", boxMap.boxes.length, 17);
+  const pl = buildPickList(db, session, boxMap);
+
+  ok("nothing unplaced with a full box map", pl.unplaced.length === 0,
+    pl.unplaced.map((r) => r.name).join(", "));
+  ok("pick list has rows", pl.totalPiles > 20);
+
+  // Rows must be in physical slot order within each box.
+  for (const box of pl.boxes) {
+    const slots = box.rows.map((r) => r.slot);
+    ok(`slot order in ${box.name}`, slots.every((v, i) => i === 0 || slots[i - 1] <= v));
+  }
+  // Every kingdom pile of every kingdom must appear, tagged with that kingdom.
+  for (const k of session.kingdoms) {
+    for (const p of k.kingdomPiles) {
+      const row = pl.boxes.flatMap((b) => b.rows).find((r) => r.name === p.card.name);
+      ok(`${p.card.name} is on the pick list`, !!row);
+      if (row) ok(`${p.card.name} tagged K${k.index}`, row.kingdoms.includes(k.index));
+    }
+  }
+  // Base cards are listed separately, with the per-table split.
+  const copper = pl.baseCards.find((r) => r.name === "Copper");
+  ok("Copper in base cards", !!copper);
+  eq("Copper counted for both tables", copper.perKingdom.length, 2);
+
+  const alpha = buildPickList(db, session, seedBoxMap(db, ALL, "alphabetical"));
+  eq("A-Z map is one box", alpha.boxes.length, 1);
+  const n = alpha.boxes[0].rows.map((r) => r.name);
+  ok("A-Z rows are alphabetical", n.every((v, i) => i === 0 || n[i - 1].localeCompare(v) <= 0));
+}
+
+// A sparse box map pushes the rest to unplaced rather than losing them.
+{
+  const session = generateSession(db, { owned: ALL, seed: 3, kingdoms: [{ players: 4 }] });
+  const pl = buildPickList(db, session, { style: "manual", boxes: [{ id: "x", name: "Only box", slots: ["Village"] }] });
+  ok("unplaced piles are reported", pl.unplaced.length > 0);
+  const placed = pl.boxes.flatMap((b) => b.rows.length);
+  ok("placed + unplaced accounts for everything",
+    (placed.reduce((a, b) => a + b, 0) + pl.unplaced.length) === pl.totalPiles);
+}
+
+// ── Box geometry and the box view ────────────────────────────────────────────
+
+{
+  const map = seedBoxMap(db, ALL, "per-set");
+  ok("seeded boxes carry geometry",
+    map.boxes.every((b) => b.columns === DEFAULT_GEOMETRY.columns && b.fill === DEFAULT_GEOMETRY.fill));
+
+  const box = { columns: 2, fill: "column", slots: Array.from({ length: 35 }, (_, i) => `c${i}`) };
+  eq("35 slots over 2 lanes is 18 rows", boxRows(box), 18);
+  eq("3 lanes is 12 rows", boxRows({ ...box, columns: 3 }), 12);
+  eq("1 lane is 35 rows", boxRows({ ...box, columns: 1 }), 35);
+  eq("empty box still has a row", boxRows({ columns: 2, slots: [] }), 1);
+  eq("missing columns falls back", boxRows({ slots: ["a", "b", "c"] }), 2);
+
+  const session = generateSession(db, {
+    owned: ALL, seed: 7,
+    kingdoms: [{ players: 4 }, { players: 2 }],
+  });
+
+  const plain = collectWanted(db, session);
+  const withBasics = collectWanted(db, session, { includeBasics: true });
+  ok("basics excluded by default", !plain.has("Copper"));
+  ok("basics included on request", withBasics.has("Copper"));
+  ok("basics are tagged with every table that needs them",
+    withBasics.get("Copper").kingdoms.size === 2);
+  ok("kingdom piles survive includeBasics", withBasics.size > plain.size);
+
+  // Every wanted pile must sit in some box, or the box view cannot show it.
+  const slots = new Set(map.boxes.flatMap((b) => b.slots));
+  for (const name of withBasics.keys()) {
+    ok(`${name} has a slot in the seeded map`, slots.has(name));
+  }
+  // Kingdom numbers drive the colour bands, so they must be sorted and sane.
+  for (const [name, entry] of withBasics) {
+    const ks = [...entry.kingdoms];
+    ok(`${name} kingdoms are valid`, ks.every((k) => k >= 1 && k <= session.kingdoms.length));
+  }
+}
+
+// ── Landscape slots are stacks, not one slot per card ────────────────────
+
+{
+  eq("a kingdom pile is its own slot", slotFor(db.byName.get("Village")), "Village");
+  eq("a basic card is its own slot", slotFor(db.byName.get("Copper")), "Copper");
+  eq("a Way lands in its set's Ways stack",
+    slotFor(db.byName.get("Way of the Mouse")), "Ways (Menagerie)");
+  eq("an Event lands in its set's Events stack",
+    slotFor(db.byName.get("Bury")), "Events (Plunder)");
+  eq("an Ally lands in the Allies stack",
+    slotFor(db.byName.get("City-state")), "Allies (Allies)");
+
+  // Five sets have Events; they must not collapse into one shared slot.
+  const eventSlots = new Set(
+    db.landscape.filter((c) => c.types.includes("Event")).map(slotFor));
+  ok("each set keeps its own Events stack", eventSlots.size > 1, [...eventSlots].join(", "));
+
+  const d = slotDisplay(db, "Ways (Menagerie)");
+  eq("group slot reads as its short label", d.label, "Ways");
+  eq("group slot knows its set", d.set, "Menagerie");
+  ok("group slot is flagged", d.group);
+  const d2 = slotDisplay(db, "Village");
+  eq("a card slot reads as the card", d2.label, "Village");
+  eq("a card slot knows its set", d2.set, "Base");
+  ok("a card slot is not a group", !d2.group);
+
+  // Grouping should shrink the boxes a lot -- that is the point.
+  const map = seedBoxMap(db, ALL, "per-set");
+  const men = map.boxes.find((b) => b.name === "Menagerie");
+  ok("Menagerie collapses its 40 landscapes into 2 stacks",
+    men.slots.length === 30 + 2 + 1, `got ${men.slots.length} slots`);
+  ok("the Ways stack is a slot", men.slots.includes("Ways (Menagerie)"));
+  ok("no individual Way is a slot", !men.slots.includes("Way of the Mouse"));
+  ok("every slot is unique", new Set(map.boxes.flatMap((b) => b.slots)).size
+    === map.boxes.flatMap((b) => b.slots).length);
+
+  // A wanted landscape must light up its stack and name the card to pull.
+  const session = generateSession(db, {
+    owned: ALL, seed: 7, kingdoms: [{ players: 4 }, { players: 2 }],
+  });
+  const wanted = collectWanted(db, session, { includeBasics: true });
+  for (const game of session.kingdoms) {
+    for (const l of game.landscapes) {
+      const slot = slotFor(l);
+      ok(`${l.name} lights up ${slot}`, wanted.has(slot));
+      ok(`${slot} names ${l.name} to pull`, wanted.get(slot).cards.has(l.name));
+    }
+  }
+  // Every slot the session wants must exist in the seeded map, or the box view
+  // cannot show it.
+  const slots = new Set(map.boxes.flatMap((b) => b.slots));
+  for (const key of wanted.keys()) ok(`${key} has a slot`, slots.has(key));
+}
+
+// ── Shipped box layouts ────────────────────────────────────────────
+
+{
+  // Base 2E matches the inlay reconstructed in research/06-box-layouts.md.
+  const box = seedBoxMap(db, [{ set: "Base", edition: 2 }], "per-set").boxes[0];
+  eq("Base 2E has 33 slots", box.slots.length, 33);
+  eq("Base 2E is two lanes", box.columns, 2);
+  eq("Base 2E lane 1 holds 18", boxRows(box), 18);
+  eq("Base 2E lane 2 holds 15", box.slots.length - boxRows(box), 15);
+  eq("lane 1 starts at Artisan", box.slots[0], "Artisan");
+  eq("lane 1 ends at Silver", box.slots[17], "Silver");
+  eq("lane 2 starts at Poacher", box.slots[18], "Poacher");
+  eq("lane 2 ends at Gold", box.slots[32], "Gold");
+  eq("Copper sits after Council Room", box.slots[6], "Copper");
+  eq("Curse sits after Vassal", box.slots[24], "Curse");
+  ok("Base 2E is not plain alphabetical",
+    !box.slots.every((v, i) => i === 0 || box.slots[i - 1].localeCompare(v) <= 0));
+
+  // Owning both editions means more piles than the tray was cut for, so the
+  // fixed lane split must NOT be claimed.
+  const both = seedBoxMap(db, [{ set: "Base", edition: 1 }, { set: "Base", edition: 2 }], "per-set").boxes[0];
+  ok("both editions give more than 33 piles", both.slots.length > 33);
+  eq("an over-full box splits evenly instead", boxRows(both), Math.ceil(both.slots.length / 2));
+  eq("the known order still leads", both.slots[0], "Artisan");
+
+  // Unverified sets fall back to two alphabetical lanes.
+  const seaside = seedBoxMap(db, [{ set: "Seaside", edition: 2 }], "per-set").boxes[0];
+  eq("an unverified box is two lanes", seaside.columns, 2);
+  ok("an unverified box is alphabetical",
+    seaside.slots.every((v, i) => i === 0 || seaside.slots[i - 1].localeCompare(v) <= 0));
+
+  // The list view must walk the boxes in the order the box view draws them,
+  // or the two views disagree about where to go next.
+  const ALL_MAP = seedBoxMap(db, ALL, "per-set");
+  const session = generateSession(db, {
+    owned: ALL, seed: 7, kingdoms: [{ players: 4 }, { players: 4 }],
+  });
+  const pl = buildPickList(db, session, ALL_MAP);
+  for (const listed of pl.boxes) {
+    const src = ALL_MAP.boxes.find((b) => b.name === listed.name);
+    const expected = src.slots.filter((slot) => listed.rows.some((r) => r.slotKey === slot));
+    eq(`list order matches box order in ${listed.name}`,
+      listed.rows.map((r) => r.slotKey).join("|"), expected.join("|"));
+  }
+}
+
+// ── Card art paths ─────────────────────────────────────────────────
+
+{
+  // A wrong path would silently 404 every card, so pin the scheme. The two
+  // hex digits are the start of the MD5 of the filename -- these were checked
+  // against the live wiki.
+  eq("spaces become underscores", artFileName("Young Witch"), "Young_WitchArt.jpg");
+  eq("a plain name", artFileName("Village"), "VillageArt.jpg");
+  eq("a split pile uses its first half",
+    artFileName("Patrician/Emporium"), "PatricianArt.jpg");
+  eq("another split pile", artFileName("Sauna/Avanto"), "SaunaArt.jpg");
+
+  const [thumb, full] = wikiUrls("VillageArt.jpg");
+  eq("thumbnail url",
+    thumb, "https://wiki.dominionstrategy.com/images/thumb/e/e6/VillageArt.jpg/320px-VillageArt.jpg");
+  eq("full-size fallback",
+    full, "https://wiki.dominionstrategy.com/images/e/e6/VillageArt.jpg");
+  eq("two candidates, thumbnail first", wikiUrls("VillageArt.jpg").length, 2);
+
+  // Known-good hashes from the set icons, which were fetched successfully.
+  ok("hash dir matches a known file",
+    wikiUrls("Alchemy_icon.png")[1].endsWith("/images/6/6a/Alchemy_icon.png"));
+  ok("and another",
+    wikiUrls("Dominion_icon.png")[1].endsWith("/images/b/b0/Dominion_icon.png"));
+
+  // Cache names must be filesystem-safe, and must not collide.
+  ok("cache path is slugged", cachePath("Young Witch").endsWith("young-witch.jpg"));
+  ok("a slash never reaches the filename",
+    !cachePath("Patrician/Emporium").split("/").pop().includes("/"));
+  const slugs = new Set(db.kingdom.map((c) => cachePath(c.name)));
+  eq("no two kingdom piles share a cache file", slugs.size, db.kingdom.length);
+}
+
+// ── Report ───────────────────────────────────────────────────────────────────
+
+console.log(`${pass} passed, ${fails.length} failed`);
+if (fails.length) {
+  for (const f of fails.slice(0, 40)) console.log("  FAIL " + f);
+  if (fails.length > 40) console.log(`  …and ${fails.length - 40} more`);
+  process.exit(1);
+}

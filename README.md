@@ -1,0 +1,208 @@
+# Dominion Kingdom Builder
+
+A tool for building **several Dominion kingdoms at once** and physically pulling
+the cards fast.
+
+## Thesis
+
+Existing randomizers all stop at "here are 10 card names". The slow part isn't
+choosing the kingdom — it's walking the boxes and finding the cards. So the two
+things that actually matter:
+
+1. **Per-kingdom breakdown** — each table sees only the kingdom it's setting up.
+2. **Multi-kingdom at once** — generate N kingdoms in one pass, then show where
+   every pile physically sits, colour-coded by which kingdom (K1, K2, …) it
+   goes to.
+
+One walk down the boxes instead of N walks.
+
+The **box view** draws each box from above as a grid of slots in physical order
+and lights up the ones to pull. You're looking at a picture of your own box with
+the answers highlighted, not reading names off a list and then hunting for them.
+Slots you don't need stay dim and in place, so you can count along the lane. A
+pile two tables both want gets a split colour band. Tap a slot to tick it off.
+There's a plain ordered **list** view too, on the same toggle.
+
+Every slot carries its **set symbol** — the real one printed on the card — so a
+mixed box is still readable. Landscapes are stored the way they actually sit in
+the box: one stack per type, so the slot says "Ways" and names the one to pull
+out of it, rather than giving all 20 Ways a slot of their own.
+
+The Base box layout is not a guess: it was reconstructed from the official
+Organizing Inlay artwork in the rulebook. Two lanes, 18 slots then 15. See
+[research/06-box-layouts.md](research/06-box-layouts.md).
+
+## Running it
+
+```bash
+npm start
+```
+
+Then open <http://localhost:8099>. No dependencies, no build step. All state
+lives in `localStorage`, and the rules engine runs client-side, so it works
+offline on a phone at the table.
+
+```bash
+npm test
+```
+
+Assertions checking the engine against the rules spec.
+
+```bash
+npm run warm-art
+```
+
+Pre-fetches the card artwork so nobody waits at the table. Resumable: it skips
+anything already cached, so a stopped run picks up where it left off and a
+re-run after a new expansion only fetches what's new. `-- --all` widens it from
+Kingdom piles to landscapes, non-Supply piles and basics.
+
+## How to use it
+
+1. **Collection** — tick the expansions you own, and which edition. Once.
+2. **Boxes** — seed a box map from your collection, then fix it to match how your
+   cards actually sit: rename and reorder boxes, set how many lanes each one has
+   and whether piles run down the lanes or across, and move a pile between boxes.
+   Once. This is the shape the box view draws.
+3. **Generate** — how many kingdoms, players per kingdom, all-at-once vs.
+   one-after-another, landscape count, any guarantees.
+4. **Pick list** — box view or list, whichever you prefer. Ticks survive a
+   refresh. Teardown mode reuses the same thing for putting cards away.
+5. **Kingdoms** — the card each table takes away, as real card artwork or as a
+   plain list, on a toggle. **Copy link** shares the exact kingdoms.
+6. **Play** — every card's rules text in one place, for reading mid-game.
+   Search by name or wording, and the filter row answers the question that
+   actually comes up: who has +Buy? The counts come from the same predicates
+   the generator uses to guarantee them.
+
+## What it handles
+
+The full setup pipeline, not just the 10 names — see
+[research/01-kingdom-rules.md](research/01-kingdom-rules.md):
+
+- Pile sizes by player count, including the 5–6 player Province counts, split
+  piles, Knights, Castles, Ruins and Loot.
+- Platinum/Colony and Shelters as the proportional coin flips the rulebooks
+  specify, not "on if any Prosperity card appears".
+- Bane (Young Witch), Ferryman, Approaching Army, Way of the Mouse, Riverboat.
+- Exactly one Ally if a Liaison is in the Supply, exactly one Prophecy if an
+  Omen is, with the right Sun token count.
+- Traits on a random Action/Treasure pile, never two on one pile. Obelisk.
+- Every non-Supply pile a card drags in — Spoils, Madman, Mercenary, Travellers,
+  Boons, Hexes, Zombies, Imps, Wish, Prizes, Rewards, Horse, Loot.
+- Heirlooms, Potion, Ruins, mats and tokens, and the verbatim `Setup:` lines.
+- **No pile used twice**, on by default — two tables at once physically can't
+  share a pile, so they never get dealt one. Turn it off to let piles repeat
+  across a batch played one after another. Base cards they do share, and the
+  pick list shows the per-table split so you know how to divide them.
+
+Ally/Prophecy and extra piles are resolved to a fixed point, because a Bane can
+itself be a Liaison or an Omen.
+
+## Layout
+
+```
+server.js            static server + /healthz + the card-art proxy
+public/
+  index.html
+  app.js             UI and state
+  engine.js          Board -> Game, the 9 setup steps
+  picklist.js        (kingdoms, box map) -> ordered pick list
+  data/cards.json    855 cards, 17 sets, through Rising Sun
+  icons/             the 17 set symbols
+cache/art/           card art, fetched once and kept
+test/engine.test.mjs
+deploy/              deploy.sh + systemd unit
+research/            how all of this was worked out
+```
+
+## Research
+
+| Doc | What's in it |
+| --- | --- |
+| [research/01-kingdom-rules.md](research/01-kingdom-rules.md) | The full rules spec: pile sizes, conditional setup, landscapes |
+| [research/02-card-data.md](research/02-card-data.md) | Where the card data came from; schema; licensing |
+| [research/03-box-mapping.md](research/03-box-mapping.md) | The box-map / pick-list problem — the novel part |
+| [research/04-prior-art.md](research/04-prior-art.md) | Existing randomizers and what they all miss |
+| [research/05-app-design.md](research/05-app-design.md) | Data model, screens, deploy |
+| [research/06-box-layouts.md](research/06-box-layouts.md) | What a Dominion box looks like inside, and how that was established |
+
+Card data derived from [sgraaf/dominion-setup](https://github.com/sgraaf/dominion-setup).
+Rules and the Base box layout taken from the official Rio Grande Games
+rulebooks. Set symbols from the
+[Dominion Strategy Wiki](https://wiki.dominionstrategy.com/index.php/Category:Card_symbols);
+they are Rio Grande's artwork, fine for a personal tool but worth a thought
+before putting this anywhere public.
+
+## Sharing
+
+**Copy link** on the Kingdoms screen puts the whole setup in the URL. The link
+carries the kingdoms themselves — the ten piles, the landscapes, the Bane, the
+Ally, which pile a Trait landed on, Colony and Shelters — not the seed.
+
+A seed would be the obvious thing to share and it would be wrong: a seed only
+reproduces a draw against the same collection, so a friend who owns fewer sets
+would see something different, or nothing. Pinned boards reproduce exactly for
+anyone, whatever they own. Opening a link re-derives everything that follows
+from those choices, so a shared Vampire still brings its Bat along.
+
+Links also work pasted into a tab that already has the app open, and
+generating something new clears the hash so you don't share a stale link.
+
+## Card art
+
+The Kingdoms screen shows the real artwork, on a toggle with the plain list.
+The wiki's file paths are derivable -- `/images/<a>/<ab>/<Name>Art.jpg`, where
+`<ab>` is the first two hex digits of the MD5 of the filename -- so no lookup
+call is ever needed, and `/art/<card>` in [server.js](server.js) fetches and
+caches it.
+
+It tries to be a good guest about it:
+
+- a card is fetched **at most once, ever**, then served from `cache/art/`
+- one request at a time, spaced 600 ms, with an honest User-Agent
+- it asks the thumbnailer for a 320px copy, about 20 KB instead of 300 KB
+- misses are remembered, so a card with no art isn't asked for twice
+- the card database is the allowlist, so the proxy can't fetch anything else
+- the warmed cache **ships with the deploy**, so the wiki sees one request per
+  card from one machine, ever — the server never fetches anything itself
+- 745 cards are cached. The 9 without art are parent piles and States (Boons,
+  Hexes, Ruins, Shelters, Loot, and the four Miserable/Envious States), which
+  have no single card to show
+
+A card with no art falls back to a hatched tile with the name and cost, which
+is all you need to find it in a box. Cards known to have none are listed in
+`cache/art-misses.json` and never requested again.
+
+The artwork is Rio Grande's. Fine for a personal tool; worth a thought before
+putting this anywhere public.
+
+## Deploy
+
+```bash
+npm run deploy
+```
+
+Same pattern as the other projects on the box — rsync over ssh, systemd unit,
+health check. Host `root@206.189.177.24`, app dir `/opt/dominion-kingdom-builder`,
+service `dominion`, **port 8099** (guitar holds 8098). The script refuses to
+start if something else already owns the port; override with
+`PORT=<port> npm run deploy`.
+
+```bash
+ssh root@206.189.177.24 'systemctl status dominion --no-pager | head -5'
+```
+
+## Still open
+
+- Per-expansion quotas, likes/dislikes, session history.
+- **Only the Base 2nd edition box matches the real tray.** Its order and its
+  18/15 lane split come from the official inlay. Every other box is two
+  alphabetical lanes — a placeholder, not the real order, because those
+  rulebooks don't reproduce their inlay. Rearranging them to match your actual
+  boxes is the main thing left to do, and the Boxes tab is where you do it.
+  If your cards live in consolidated big boxes, seed the A–Z map instead and
+  set the lane count to match.
+- Slot order within a box is edited by moving piles between boxes and sorting
+  A–Z. If your boxes aren't alphabetical, drag-to-reorder is the next thing to
+  build.

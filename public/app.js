@@ -1,0 +1,1257 @@
+// UI. State lives in localStorage so the collection and box map are set up
+// once and the pick list survives a refresh mid-setup.
+
+import {
+  buildDb, generateSession, eligible, costString, pileSize,
+  SET_ORDER, SETS_WITH_SECOND_EDITION, REQUIREMENTS, SHELTER_NAMES, SET_META,
+  MIN_PLAYERS, MAX_PLAYERS,
+} from "./engine.js";
+import {
+  seedBoxMap, buildPickList, collectWanted, boxRows, slotDisplay,
+  DEFAULT_GEOMETRY, BOX_MAP_VERSION,
+} from "./picklist.js";
+
+const STORE_KEY = "dkb.v1";
+const $ = (sel) => document.querySelector(sel);
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const k of kids.flat()) if (k != null) n.append(k);
+  return n;
+};
+const esc = (s) => String(s);
+
+let db = null;
+
+const state = {
+  view: "generate",
+  owned: [{ set: "Base", edition: 2 }],
+  boxMap: null,
+  opts: {
+    numKingdoms: 2,
+    // One count for every table -- in practice a group splits evenly.
+    players: 4,
+    uniquePiles: true,
+    maxLandscapes: 2,
+    sortOrder: "cost",
+    required: [],
+  },
+  // what generated the current session, so it can be re-derived
+  pins: null,
+  seed: null,
+  session: null,
+  checks: {},
+  teardown: false,
+  pickView: "box",
+  kingdomView: "art",
+  playQuery: "",
+  playFilter: null,
+};
+
+// ── Persistence ──────────────────────────────────────────────────────────────
+
+function save() {
+  const { view, session, ...rest } = state;
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(rest));
+  } catch { /* quota or private mode; the app still works for this visit */ }
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) Object.assign(state, JSON.parse(raw));
+  } catch { /* corrupt store; fall back to defaults */ }
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+
+async function boot() {
+  load();
+  const res = await fetch("data/cards.json");
+  db = buildDb(await res.json());
+
+  // A box map built before the slot vocabulary changed cannot match the
+  // current slots, so re-seed it in the style the person had chosen.
+  let reseeded = false;
+  if (!state.boxMap) {
+    state.boxMap = seedBoxMap(db, state.owned, "per-set");
+  } else if (state.boxMap.version !== BOX_MAP_VERSION) {
+    state.boxMap = seedBoxMap(db, state.owned, state.boxMap.style || "per-set");
+    reseeded = true;
+    save();
+  }
+
+  for (const b of $("#nav").children) {
+    b.onclick = () => show(b.dataset.view);
+  }
+  wireGenerate();
+  wireKingdoms();
+  wirePlay();
+  wireCollection();
+  wireBoxes();
+  wirePickList();
+
+  // Re-derive the session the page was last showing. Generation is
+  // deterministic, so the seed is enough -- a refresh mid-setup keeps both the
+  // pick list and the ticks.
+  const shared = loadShared();
+  if (!shared && state.seed != null) {
+    try { regenerate({ reuse: true }); } catch { state.session = null; }
+  }
+  show(shared ? "kingdoms" : state.session ? "picklist" : "generate");
+  if (shared) toast("Opened a shared set of kingdoms");
+
+  // Pasting a link into a tab that already has the app open only changes the
+  // hash, which does not reload the page -- so handle it here too.
+  window.addEventListener("hashchange", () => {
+    if (loadShared()) {
+      show("kingdoms");
+      toast("Opened a shared set of kingdoms");
+    }
+  });
+  if (reseeded) toast("Box map re-seeded: each set's landscapes are now one stack");
+}
+
+function show(view) {
+  state.view = view;
+  for (const b of $("#nav").children) b.classList.toggle("on", b.dataset.view === view);
+  for (const name of ["generate", "picklist", "kingdoms", "play", "collection", "boxes"]) {
+    $(`#view-${name}`).hidden = name !== view;
+  }
+  if (view === "generate") renderGenerate();
+  if (view === "picklist") renderPickList();
+  if (view === "kingdoms") renderKingdoms();
+  if (view === "play") renderPlay();
+  if (view === "collection") renderCollection();
+  if (view === "boxes") renderBoxes();
+}
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+// ── Generate ─────────────────────────────────────────────────────────────────
+
+function wireGenerate() {
+  $("#reqBoxes").append(...Object.keys(REQUIREMENTS).map((name) =>
+    el("label", { className: "inline" },
+      Object.assign(el("input", { type: "checkbox", value: name }), {
+        checked: state.opts.required.includes(name),
+        onchange: (e) => {
+          const set = new Set(state.opts.required);
+          e.target.checked ? set.add(name) : set.delete(name);
+          state.opts.required = [...set];
+          save();
+        },
+      }),
+      el("span", { textContent: name }),
+    )));
+
+  $("#numKingdoms").onchange = (e) => {
+    const n = Math.max(1, Math.min(8, Number(e.target.value) || 1));
+    e.target.value = n;
+    state.opts.numKingdoms = n;
+    save();
+    renderGenerate();
+  };
+  $("#players").onchange = (e) => {
+    const p = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Number(e.target.value) || 4));
+    e.target.value = p;
+    state.opts.players = p;
+    save();
+  };
+  $("#uniquePiles").onchange = (e) => {
+    state.opts.uniquePiles = e.target.checked;
+    save();
+    renderGenerate();
+  };
+  $("#maxLandscapes").onchange = (e) => { state.opts.maxLandscapes = Number(e.target.value); save(); };
+  $("#sortOrder").onchange = (e) => { state.opts.sortOrder = e.target.value; save(); };
+  $("#btnGenerate").onclick = () => {
+    const raw = $("#seed").value.trim();
+    state.seed = raw === "" ? null : (Number(raw) >>> 0);
+    state.pins = null;
+    try {
+      regenerate();
+      if (window.location.hash) history.replaceState(null, "", window.location.pathname);
+      show("picklist");
+    } catch (err) {
+      toast(err.message);
+    }
+  };
+}
+
+function renderGenerate() {
+  $("#numKingdoms").value = state.opts.numKingdoms;
+  $("#maxLandscapes").value = state.opts.maxLandscapes;
+  $("#sortOrder").value = state.opts.sortOrder;
+  $("#uniquePiles").checked = state.opts.uniquePiles !== false;
+  $("#players").value = playerCount();
+
+  const pool = eligible(db, state.owned);
+  const need = state.opts.numKingdoms * 10;
+  const hint = $("#poolHint");
+  hint.textContent =
+    `${pool.kingdom.length} kingdom piles and ${pool.landscapes.length} landscapes available` +
+    ` from ${state.owned.length} set${state.owned.length === 1 ? "" : "s"}.` +
+    (state.opts.uniquePiles !== false && state.opts.numKingdoms > 1
+      ? ` ${state.opts.numKingdoms} kingdoms with no repeats need ${need}.`
+      : "");
+  hint.style.color =
+    (state.opts.uniquePiles !== false && pool.kingdom.length < need) ? "var(--bad)" : "";
+}
+
+// Tolerates the per-kingdom array that older saved state used.
+function playerCount() {
+  const p = state.opts.players;
+  const n = Array.isArray(p) ? p[0] : p;
+  return Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Number(n) || 4));
+}
+
+// Build the kingdom specs, pinning any kingdom the user has locked in.
+function kingdomSpecs() {
+  return Array.from({ length: state.opts.numKingdoms }, (_, i) => {
+    const spec = { players: playerCount() };
+    const pin = state.pins && state.pins[i];
+    if (pin) {
+      const card = (n) => (n ? db.byName.get(n) || db.bySlug.get(n) || null : null);
+      const cards = (names) => (names || []).map(card).filter(Boolean);
+      const extraPiles = {};
+      for (const [mark, name] of Object.entries(pin.extraPiles || {})) {
+        const c = card(name);
+        if (c) extraPiles[mark] = c;
+      }
+      spec.board = {
+        kingdom: cards(pin.kingdom),
+        landscapes: cards(pin.landscapes),
+        ally: card(pin.ally),
+        prophecy: card(pin.prophecy),
+        extraPiles,
+        traits: pin.traits || {},
+        obelisk: pin.obelisk || null,
+        druidBoons: cards(pin.druidBoons),
+        useColony: pin.useColony ?? null,
+        useShelters: pin.useShelters ?? null,
+      };
+    }
+    return spec;
+  });
+}
+
+function regenerate({ reuse = false } = {}) {
+  const seed = reuse && state.seed != null ? state.seed : (state.seed ?? undefined);
+  state.session = generateSession(db, {
+    owned: state.owned,
+    kingdoms: kingdomSpecs(),
+    uniquePiles: state.opts.uniquePiles,
+    maxLandscapes: state.opts.maxLandscapes,
+    sortOrder: state.opts.sortOrder,
+    required: state.opts.required,
+    seed,
+  });
+  state.seed = state.session.seed;
+  save();
+}
+
+// Everything that was chosen for one kingdom, by name. Feeding this back in
+// reproduces the kingdom exactly -- not just the ten piles, but the Bane, the
+// Ally, which pile a Trait landed on, Colony and Shelters. A seed alone would
+// not, because it only reproduces the draw for the same collection.
+function boardOf(k) {
+  const extraPiles = {};
+  for (const e of [...k.extraPiles, ...k.setAside]) extraPiles[e.mark] = e.card.name;
+  const traits = {};
+  for (const a of k.traitAssignments) traits[a.trait] = a.pile;
+  return {
+    kingdom: k.board.kingdom.slice(),
+    landscapes: k.board.landscapes.slice(),
+    ally: k.ally ? k.ally.name : null,
+    prophecy: k.prophecy ? k.prophecy.name : null,
+    extraPiles,
+    traits,
+    obelisk: k.obelisk || null,
+    druidBoons: k.druidBoons.map((c) => c.name),
+    useColony: k.useColony,
+    useShelters: k.useShelters,
+  };
+}
+
+// Lock every kingdom in place except the one being changed.
+function pinAll({ except = -1, swap = null } = {}) {
+  state.pins = state.session.kingdoms.map((k, i) => {
+    if (i === except && !swap) return null;
+    const pin = boardOf(k);
+    if (i === except && swap) {
+      pin.kingdom = pin.kingdom.map((n) => (n === swap.from ? swap.to : n));
+      // The swapped-in pile may not support what was pinned around it.
+      pin.extraPiles = {};
+      pin.traits = {};
+      pin.obelisk = null;
+    }
+    return pin;
+  });
+}
+
+function rerollKingdom(i) {
+  pinAll({ except: i });
+  state.seed = null;
+  try { regenerate(); } catch (e) { return toast(e.message); }
+  render();
+}
+
+function rerollPile(i, name) {
+  const used = new Set(
+    state.opts.uniquePiles !== false
+      ? state.session.kingdoms.flatMap((k) => k.board.kingdom)
+      : state.session.kingdoms[i].board.kingdom,
+  );
+  const pool = eligible(db, state.owned).kingdom.filter((c) => !used.has(c.name));
+  if (!pool.length) return toast("No unused pile available to swap in.");
+  const replacement = pool[Math.floor(Math.random() * pool.length)];
+  pinAll({ except: i, swap: { from: name, to: replacement.name } });
+  state.seed = null;
+  try { regenerate(); } catch (e) { return toast(e.message); }
+  toast(`${name} → ${replacement.name}`);
+  render();
+}
+
+function render() {
+  show(state.view);
+}
+
+// ── Shareable links ─────────────────────────────────────────────────────────
+//
+// The link carries the kingdoms themselves, not the seed. A seed only
+// reproduces a draw against the same collection, so a seed link would show
+// your friend something different -- or nothing, if they own less than you.
+// Pinned boards reproduce exactly for anyone.
+
+const SHARE_VERSION = 1;
+
+function encodeShare(obj) {
+  const json = JSON.stringify(obj);
+  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json)));
+  return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeShare(code) {
+  const b64 = code.replace(/-/g, "+").replace(/_/g, "/");
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function shareLink() {
+  if (!state.session) return null;
+  const payload = {
+    v: SHARE_VERSION,
+    p: playerCount(),
+    k: state.session.kingdoms.map(boardOf),
+  };
+  const url = new URL(window.location.href);
+  url.hash = `g=${encodeShare(payload)}`;
+  url.search = "";
+  return url.toString();
+}
+
+// Returns true if a shared game was loaded.
+function loadShared() {
+  const hash = window.location.hash.replace(/^#/, "");
+  if (!hash.startsWith("g=")) return false;
+  try {
+    const payload = decodeShare(hash.slice(2));
+    if (!payload || !Array.isArray(payload.k) || !payload.k.length) return false;
+    state.opts.numKingdoms = payload.k.length;
+    state.opts.players = payload.p || 4;
+    state.pins = payload.k;
+    regenerate();
+    return true;
+  } catch (err) {
+    console.warn("Could not read that shared link:", err.message);
+    return false;
+  }
+}
+
+async function copyShareLink(button) {
+  const link = shareLink();
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+    button.textContent = "Copied";
+    setTimeout(() => { button.textContent = "Copy link"; }, 1800);
+    return;
+  } catch { /* the clipboard API needs https, and this is http over an IP */ }
+  // Show it instead of using prompt(), which would freeze the page.
+  showShareBox(link);
+}
+
+function showShareBox(link) {
+  let box = $("#shareBox");
+  if (!box) {
+    box = el("input", { id: "shareBox", type: "text", readOnly: true });
+    box.onclick = () => box.select();
+    $("#btnShare").after(box);
+  }
+  box.value = link;
+  box.hidden = false;
+  box.select();
+  toast("Select and copy the link");
+}
+
+// ── Pick list ────────────────────────────────────────────────────────────────
+
+function wirePickList() {
+  $("#btnClearChecks").onclick = () => {
+    state.checks[state.seed] = {};
+    save();
+    renderPickList();
+  };
+  $("#btnPrint").onclick = () => window.print();
+  $("#teardown").onchange = (e) => { state.teardown = e.target.checked; renderPickList(); };
+  $("#segBox").onclick = () => { state.pickView = "box"; save(); renderPickList(); };
+  $("#segList").onclick = () => { state.pickView = "list"; save(); renderPickList(); };
+}
+
+// Toggle a pile between pulled and not, from either view.
+function togglePile(name, on) {
+  checksFor()[name] = on;
+  save();
+  renderPickList();
+}
+
+// ── Box view: the tray from above, with the piles you want lit up ────────────
+
+function renderBoxView(body) {
+  const wanted = collectWanted(db, state.session, { includeBasics: true });
+  const checks = checksFor();
+  let total = 0;
+  let done = 0;
+
+  for (const box of state.boxMap.boxes) {
+    if (!box.slots.length) continue;
+    const hits = box.slots.filter((n) => wanted.has(n));
+    if (state.teardown && !hits.some((n) => checks[n])) continue;
+
+    const grid = el("div", { className: "box-grid" });
+    const cols = Math.max(1, box.columns || DEFAULT_GEOMETRY.columns);
+    const fill = box.fill || DEFAULT_GEOMETRY.fill;
+    if (fill === "column") {
+      grid.style.gridAutoFlow = "column";
+      grid.style.gridTemplateRows = `repeat(${boxRows(box)}, auto)`;
+    } else {
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    }
+
+    for (const slot of box.slots) {
+      const entry = wanted.get(slot);
+      const isDone = !!checks[slot];
+      if (entry) { total++; if (isDone) done++; }
+      const { label, set, group } = slotDisplay(db, slot);
+
+      const cell = el("div", {
+        className: "cell" + (entry ? " want" : "") + (isDone ? " done" : ""),
+        title: slot,
+      });
+      cell.append(setBadge(set));
+
+      if (entry) {
+        const ks = [...entry.kingdoms].sort((a, b) => a - b);
+        // A colour band per kingdom down the left edge of the cell.
+        cell.style.setProperty("--bands", bandGradient(ks));
+        // For a landscape stack, name the cards to pull out of it.
+        const cards = [...entry.cards].sort((a, b) => a.localeCompare(b));
+        const pull = group || cards.length > 1 || cards[0] !== label
+          ? cards.join(", ") : "";
+        cell.append(
+          el("span", { className: "cell-main" },
+            el("span", { className: "cell-name", textContent: label }),
+            pull ? el("span", { className: "cell-pull", textContent: pull }) : null,
+          ),
+          el("span", { className: "cell-ks" }, ...ks.map(kchip)),
+        );
+        cell.onclick = () => togglePile(slot, !checks[slot]);
+      } else {
+        cell.append(el("span", { className: "cell-main" },
+          el("span", { className: "cell-name", textContent: label })));
+      }
+      grid.append(cell);
+    }
+
+    body.append(el("div", { className: "box-view" },
+      el("h3", {},
+        el("span", { textContent: box.name }),
+        el("span", { className: "muted", textContent: `${hits.length} of ${box.slots.length} slots` }),
+      ),
+      grid,
+    ));
+  }
+
+  return { total, done };
+}
+
+// Split the left edge of a cell into one band per kingdom that wants it.
+function bandGradient(kingdoms) {
+  const colors = kingdoms.map((n) => `var(--k${((n - 1) % 6) + 1})`);
+  if (colors.length === 1) return colors[0];
+  const step = 100 / colors.length;
+  const stops = colors.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`);
+  return `linear-gradient(${stops.join(", ")})`;
+}
+
+function checksFor() {
+  if (!state.checks[state.seed]) state.checks[state.seed] = {};
+  return state.checks[state.seed];
+}
+
+function kchip(n) {
+  return el("span", { className: `kchip k${((n - 1) % 6) + 1}`, textContent: `K${n}` });
+}
+
+// The set symbol printed on the card, so a slot is identifiable the same way
+// the card in your hand is. Falls back to the set's short code if the image
+// will not load.
+function setBadge(set) {
+  const meta = SET_META[set];
+  const badge = el("span", { className: "setbadge", title: set || "unknown set" });
+  if (!meta) {
+    badge.textContent = "?";
+    return badge;
+  }
+  badge.style.setProperty("--set", meta.color);
+  const img = el("img", { src: meta.icon, alt: "", loading: "lazy" });
+  img.onerror = () => {
+    img.remove();
+    badge.textContent = meta.code;
+    badge.classList.add("code");
+  };
+  badge.append(img);
+  return badge;
+}
+
+function renderPickList() {
+  const body = $("#pickBody");
+  body.textContent = "";
+  if (!state.session) {
+    $("#pickHeader").hidden = true;
+    body.append(el("div", { className: "panel" },
+      el("p", { textContent: "Nothing generated yet." }),
+      el("div", { className: "actions" },
+        el("button", { className: "primary", textContent: "Go to Generate", onclick: () => show("generate") })),
+    ));
+    return;
+  }
+  $("#pickHeader").hidden = false;
+  $("#teardown").checked = state.teardown;
+  $("#segBox").classList.toggle("on", state.pickView === "box");
+  $("#segList").classList.toggle("on", state.pickView === "list");
+
+  const pl = buildPickList(db, state.session, state.boxMap);
+  const checks = checksFor();
+
+  if (state.session.warnings.length) {
+    body.append(el("div", { className: "banner warn" },
+      el("h4", { textContent: "Worth knowing" }),
+      el("ul", {}, ...state.session.warnings.map((w) => el("li", { textContent: w }))),
+    ));
+  }
+
+  let total = 0;
+  let done = 0;
+
+  if (state.pickView === "box") {
+    ({ total, done } = renderBoxView(body));
+    if (pl.unplaced.length) {
+      body.append(el("div", { className: "banner warn" },
+        el("h4", { textContent: "Not in any box" }),
+        el("p", { textContent: pl.unplaced.map((r) => r.name).join(", ") }),
+      ));
+    }
+    appendBaseCardTable(body, pl, { tickable: false });
+    setProgress(total, done);
+    return;
+  }
+
+  const groups = [...pl.boxes];
+  if (pl.unplaced.length) {
+    groups.push({ name: "Not in your box map", rows: pl.unplaced, unplaced: true });
+  }
+
+  for (const box of groups) {
+    const rows = state.teardown ? box.rows.filter((r) => checks[r.slotKey]) : box.rows;
+    if (!rows.length) continue;
+    const group = el("div", { className: "box-group" });
+    group.append(el("h3", {},
+      el("span", { textContent: box.name }),
+      el("span", { className: "muted", textContent: `${rows.length} pile${rows.length === 1 ? "" : "s"}` }),
+      box.unplaced
+        ? el("span", { className: "muted", textContent: "— add these to a box so they get sorted next time" })
+        : null,
+    ));
+
+    for (const r of box.rows) {
+      if (state.teardown && !checks[r.slotKey]) continue;
+      total++;
+      const isDone = !!checks[r.slotKey];
+      if (isDone) done++;
+      const cb = el("input", { type: "checkbox" });
+      cb.checked = isDone;
+      const row = el("label", { className: "pick" + (isDone ? " done" : "") },
+        cb,
+        setBadge(r.set),
+        el("div", { className: "pick-main" },
+          el("div", {},
+            el("span", { className: "pick-name", textContent: r.name }),
+            r.cost ? el("span", { className: "pick-cost", textContent: costString(r.cost) }) : null,
+            r.cards.length
+              ? el("span", { className: "pick-pull", textContent: r.cards.join(", ") })
+              : null,
+          ),
+          r.notes.length ? el("div", { className: "pick-note", textContent: r.notes.join(" · ") }) : null,
+        ),
+        el("div", { className: "pick-ks" }, ...r.kingdoms.map(kchip)),
+      );
+      cb.onchange = () => {
+        checks[r.slotKey] = cb.checked;
+        save();
+        renderPickList();
+      };
+      group.append(row);
+    }
+    body.append(group);
+  }
+
+  // Base cards are piles you pull too, so they count toward progress here the
+  // same way their slots do in the box view.
+  const base = appendBaseCardTable(body, pl, { tickable: true });
+  setProgress(total + base.total, done + base.done);
+}
+
+function setProgress(total, done) {
+  $("#pickProgress").textContent = state.teardown
+    ? `${total} pile${total === 1 ? "" : "s"} to put away`
+    : `${done} of ${total} pulled`;
+  $("#progressBar").style.width = total ? `${(done / total) * 100}%` : "0";
+}
+
+// Base cards: shared across every table, so they get their own table.
+function appendBaseCardTable(body, pl, { tickable = false } = {}) {
+  const checks = checksFor();
+  let total = 0;
+  let done = 0;
+
+  if (pl.baseCards.length) {
+    const t = el("table", { className: "base" });
+    const multi = state.session.kingdoms.length > 1;
+    t.append(el("thead", {}, el("tr", {},
+      ...(tickable ? [el("th", { textContent: "" })] : []),
+      el("th", { className: "nm", textContent: "Base cards" }),
+      ...(multi ? state.session.kingdoms.map((k) => el("th", { textContent: `K${k.index}` })) : []),
+      el("th", { textContent: "Total" }),
+    )));
+    const tb = el("tbody");
+    for (const r of pl.baseCards) {
+      const isDone = !!checks[r.name];
+      let tick = null;
+      if (tickable) {
+        if (state.teardown && !isDone) continue;
+        total++;
+        if (isDone) done++;
+        const cb = el("input", { type: "checkbox" });
+        cb.checked = isDone;
+        cb.onchange = () => togglePile(r.name, cb.checked);
+        tick = el("td", { className: "tick" }, cb);
+      }
+      tb.append(el("tr", { className: tickable && isDone ? "done" : "" },
+        ...(tick ? [tick] : []),
+        el("td", { className: "nm", textContent: r.name }),
+        ...(multi ? state.session.kingdoms.map((k) => {
+          const hit = r.perKingdom.find((p) => p.kingdom === k.index);
+          return el("td", { textContent: hit ? String(hit.count) : "—" });
+        }) : []),
+        el("td", { textContent: String(r.total) }),
+      ));
+    }
+    t.append(tb);
+    body.append(el("div", { className: "panel" },
+      el("h2", { textContent: "Base cards" }),
+      t,
+      el("p", {
+        className: "hint",
+        textContent: "Counts include the cards that go into starting decks."
+          + (multi ? " Split your base cards between the tables along these columns." : ""),
+      }),
+    ));
+  }
+  return { total, done };
+}
+
+// ── Kingdom cards ────────────────────────────────────────────────────────────
+
+function wireKingdoms() {
+  $("#segArt").onclick = () => { state.kingdomView = "art"; save(); renderKingdoms(); };
+  $("#segText").onclick = () => { state.kingdomView = "text"; save(); renderKingdoms(); };
+  $("#btnPrintKingdoms").onclick = () => window.print();
+  $("#btnShare").onclick = (e) => copyShareLink(e.currentTarget);
+}
+
+// A card tile: the real artwork from the wiki, served through this app's
+// caching proxy, with the name and cost always legible underneath. If a card
+// has no art -- split piles, mostly -- the tile is just the caption.
+const LANDSCAPE_TYPE_SET = new Set(
+  ["Event", "Landmark", "Project", "Way", "Trait", "Ally", "Prophecy"]);
+
+// A Way, Landmark, Trait, Ally or Prophecy has no cost, so the tile shows what
+// kind of thing it is instead -- "$0" would be a lie.
+function priceLabel(card) {
+  const c = card.cost || {};
+  if (c.coins != null || c.potion || c.debt) return costString(c);
+  const kind = card.types.find((t) => LANDSCAPE_TYPE_SET.has(t));
+  return kind || "";
+}
+
+function artTile(card, size, marks = []) {
+  const tile = el("div", { className: "art-tile" });
+  const frame = el("div", { className: "art-frame" });
+  const img = el("img", {
+    src: `art/${encodeURIComponent(card.name)}`,
+    alt: "",
+    loading: "lazy",
+  });
+  img.onerror = () => { frame.classList.add("noart"); img.remove(); };
+  frame.append(img);
+  // Built through el(), which drops nulls -- the native append() would turn
+  // a null child into the literal text "null".
+  tile.append(el("div", { className: "art-body" },
+    frame,
+    el("div", { className: "art-cap", title: card.name },
+      el("span", {
+        className: "art-cost" + (priceLabel(card).startsWith("$") ? "" : " kind"),
+        textContent: priceLabel(card),
+      }),
+      el("span", { className: "art-name", textContent: card.name }),
+      size ? el("span", { className: "art-size", textContent: `×${size}` }) : null,
+    ),
+    marks.length ? el("div", { className: "art-mark", textContent: marks.join(", ") }) : null,
+  ));
+  return tile;
+}
+
+// The Victory and Curse counts are the ones worth checking when you set a
+// table up -- they change with player count and they run out. A Treasure pile
+// almost never does, so money goes last.
+const BASE_DISPLAY_ORDER = [
+  "Estate", "Duchy", "Province", "Colony",
+  "Curse", "Ruins", "Shelters",
+  "Copper", "Silver", "Gold", "Platinum", "Potion",
+];
+
+function baseCardsForDisplay(basicPiles) {
+  const rank = (name) => {
+    const i = BASE_DISPLAY_ORDER.indexOf(name);
+    return i === -1 ? BASE_DISPLAY_ORDER.length : i;
+  };
+  return basicPiles.slice().sort((a, b) => rank(a.card.name) - rank(b.card.name));
+}
+
+function renderKingdoms() {
+  const body = $("#kingdomBody");
+  body.textContent = "";
+  $("#segArt").classList.toggle("on", state.kingdomView === "art");
+  $("#segText").classList.toggle("on", state.kingdomView !== "art");
+  if (!state.session) {
+    body.append(el("div", { className: "panel" }, el("p", { textContent: "Nothing generated yet." })));
+    return;
+  }
+
+  for (const k of state.session.kingdoms) {
+    const card = el("div", { className: "kingdom" });
+    card.append(el("header", {},
+      kchip(k.index),
+      el("h3", { textContent: `Kingdom ${k.index}` }),
+      el("span", { className: "sets", textContent: `${k.players} players · ${k.sets.join(", ")}` }),
+      el("span", { className: "grow" }),
+      el("button", {
+        className: "tiny", textContent: "Re-roll kingdom",
+        onclick: () => rerollKingdom(k.index - 1),
+      }),
+    ));
+
+    if (state.kingdomView === "art") {
+      const grid = el("div", { className: "art-grid" });
+      for (const p of k.kingdomPiles) {
+        const tile = artTile(p.card, p.size, p.marks);
+        tile.append(el("button", {
+          className: "tiny art-swap", textContent: "↻", title: `Swap ${p.card.name}`,
+          onclick: () => rerollPile(k.index - 1, p.card.name),
+        }));
+        grid.append(tile);
+      }
+      card.append(grid);
+    } else {
+      const piles = el("ul", { className: "piles" });
+      for (const p of k.kingdomPiles) {
+        piles.append(el("li", {},
+          el("span", { className: "cost", textContent: costString(p.card.cost) }),
+          el("span", { className: "nm", textContent: p.card.name }),
+          el("span", { className: "sz", textContent: `×${p.size}` }),
+          p.marks.length ? el("span", { className: "mk", textContent: p.marks.join(", ") }) : null,
+          el("button", {
+            className: "tiny", textContent: "↻", title: `Swap ${p.card.name}`,
+            onclick: (e) => { e.preventDefault(); rerollPile(k.index - 1, p.card.name); },
+          }),
+        ));
+      }
+      card.append(piles);
+    }
+
+    const kv = (heading, node) => node && card.append(el("div", { className: "kv" },
+      el("h4", { textContent: heading }), node));
+
+    const tags = (items) => el("div", { className: "tags" },
+      ...items.map((t) => el("span", { className: "tag", textContent: t })));
+
+    const art = state.kingdomView === "art";
+    // In art mode these get tiles too, not just text labels.
+    const artRow = (cards, markFor = () => []) => el("div", { className: "art-grid" },
+      ...cards.map((c) => artTile(c, null, markFor(c))));
+
+    const landscapeMark = (l) => {
+      const assigned = k.traitAssignments.find((a) => a.trait === l.name);
+      return assigned ? [`goes on ${assigned.pile}`] : [];
+    };
+    if (k.landscapes.length) {
+      kv("Landscapes", art
+        ? artRow(k.landscapes, landscapeMark)
+        : tags(k.landscapes.map((l) => {
+            const kind = l.types.find((t) => LANDSCAPE_TYPE_SET.has(t));
+            const assigned = k.traitAssignments.find((a) => a.trait === l.name);
+            return `${l.name} (${kind})${assigned ? ` → ${assigned.pile}` : ""}`;
+          })));
+    }
+    if (k.ally) {
+      kv("Ally", art ? artRow([k.ally]) : el("p", { textContent: k.ally.name }));
+    }
+    if (k.prophecy) {
+      const sun = `${k.sunTokens} Sun tokens for ${k.players} players`;
+      kv("Prophecy", art
+        ? artRow([k.prophecy], () => [sun])
+        : el("p", { textContent: `${k.prophecy.name} — ${sun}` }));
+    }
+    if (k.obelisk) kv("Obelisk", el("p", { textContent: `names ${k.obelisk}` }));
+    if (k.extraPiles.length) {
+      kv("Extra piles", tags(k.extraPiles.map(
+        (e) => `${e.card.name} — ${e.mark}${e.inSupply ? "" : " (not in the Supply)"}`)));
+    }
+    if (k.setAside.length) {
+      kv("Set aside", tags(k.setAside.map((e) => `${e.card.name} — ${e.mark}`)));
+    }
+    if (k.nonSupply.length) {
+      kv("Non-Supply piles", art
+        ? artRow(k.nonSupply)
+        : tags(k.nonSupply.map((c) => c.name)));
+    }
+    if (k.druidBoons.length) kv("Druid boons", tags(k.druidBoons.map((c) => c.name)));
+    if (k.blackMarket.length) {
+      kv("Black Market deck", el("p", { textContent: k.blackMarket.map((c) => c.name).join(", ") }));
+    }
+
+    kv("Base cards", tags(baseCardsForDisplay(k.basicPiles).map(
+      (p) => p.card.name === "Shelters" ? "Shelters" : `${p.card.name} ×${p.size}`)));
+    kv("Starting deck", el("p", {
+      textContent: k.startingDeck + (k.heirlooms.length
+        ? ` (Heirlooms: ${k.heirlooms.map((h) => `${h.heirloom.name} from ${h.from}`).join(", ")})`
+        : ""),
+    }));
+    if (k.materials.length) kv("Mats and tokens", tags(k.materials));
+    if (k.setup.length) {
+      kv("Setup", el("ul", {}, ...k.setup.map(
+        (s) => el("li", { textContent: `${s.label}: ${s.text}` }))));
+    }
+    body.append(card);
+  }
+
+  body.append(el("div", { className: "panel" },
+    el("p", { className: "hint", textContent: `Seed ${state.session.seed} — reuse it to get these kingdoms back.` })));
+}
+
+// ── Play: every card's text in one place ────────────────────────────────────
+//
+// What you want mid-game is not a picture, it is the wording. This is the
+// whole supply as readable text, plus the question that actually comes up at
+// the table -- "who has +Buy?" -- as a row of filters over the same rules the
+// generator uses to guarantee them.
+
+function wirePlay() {
+  $("#playSearch").oninput = (e) => {
+    state.playQuery = e.target.value.trim().toLowerCase();
+    renderPlayBody();
+  };
+}
+
+// The rules text, split from the trailing "Setup:" line.
+function splitInstructions(text) {
+  const parts = (text || "").split(/\n-{3,}\n/);
+  const main = (parts[0] || "").trim();
+  const rest = parts.slice(1).join("\n").trim();
+  return [main, rest];
+}
+
+function matchesQuery(card) {
+  if (!state.playQuery) return true;
+  const q = state.playQuery;
+  return card.name.toLowerCase().includes(q)
+    || (card.instructions || "").toLowerCase().includes(q)
+    || card.types.some((t) => t.toLowerCase().includes(q));
+}
+
+function matchesFilter(card) {
+  if (!state.playFilter) return true;
+  const test = REQUIREMENTS[state.playFilter];
+  return test ? test(card) : true;
+}
+
+function cardEntry(card, note) {
+  const [text, setup] = splitInstructions(card.instructions);
+  const dim = !matchesFilter(card);
+  // Built through el(), which drops nulls; native append() would write the
+  // literal text "null" for every section a card happens not to have.
+  return el("div", { className: "entry" + (dim ? " dim" : "") },
+    el("div", { className: "entry-head" },
+      setBadge(card.set),
+      el("span", {
+        className: "entry-cost" + (priceLabel(card).startsWith("$") ? "" : " kind"),
+        textContent: priceLabel(card),
+      }),
+      el("span", { className: "entry-name", textContent: card.name }),
+      el("span", { className: "entry-types", textContent: card.types.join(" · ") }),
+    ),
+    text ? el("p", { className: "entry-text", textContent: text }) : null,
+    setup ? el("p", { className: "entry-setup", textContent: setup }) : null,
+    note ? el("p", { className: "entry-note", textContent: note }) : null,
+  );
+}
+
+function renderPlay() {
+  $("#playSearch").value = state.playQuery;
+  const bar = $("#playFilters");
+  bar.textContent = "";
+  if (state.session) {
+    for (const name of Object.keys(REQUIREMENTS)) {
+      const on = state.playFilter === name;
+      const count = state.session.kingdoms
+        .flatMap((k) => k.kingdomPiles.map((p) => p.card))
+        .filter(REQUIREMENTS[name]).length;
+      bar.append(el("button", {
+        className: "glance-chip" + (on ? " on" : "") + (count ? "" : " none"),
+        textContent: `${name} ${count}`,
+        title: count ? `${count} piles` : "nothing in these kingdoms does this",
+        onclick: () => {
+          state.playFilter = on ? null : name;
+          renderPlay();
+        },
+      }));
+    }
+  }
+  renderPlayBody();
+}
+
+function renderPlayBody() {
+  const body = $("#playBody");
+  body.textContent = "";
+  if (!state.session) {
+    body.append(el("div", { className: "panel" },
+      el("p", { textContent: "Nothing generated yet." })));
+    return;
+  }
+
+  let shown = 0;
+  for (const k of state.session.kingdoms) {
+    const panel = el("div", { className: "kingdom" });
+    panel.append(el("header", {},
+      kchip(k.index),
+      el("h3", { textContent: `Kingdom ${k.index}` }),
+      el("span", { className: "sets", textContent: `${k.players} players` }),
+    ));
+
+    const section = (heading, entries) => {
+      const kept = entries.filter(Boolean);
+      if (!kept.length) return;
+      panel.append(
+        el("h4", { className: "play-head", textContent: heading }),
+        el("div", { className: "entries" }, ...kept),
+      );
+    };
+
+    const keep = (card) => matchesQuery(card);
+
+    section("Supply", k.kingdomPiles
+      .filter((p) => keep(p.card))
+      .map((p) => {
+        const marks = p.marks.length ? p.marks.join(", ") : null;
+        shown++;
+        return cardEntry(p.card, marks);
+      }));
+
+    section("Landscapes", k.landscapes.filter(keep).map((l) => {
+      const assigned = k.traitAssignments.find((a) => a.trait === l.name);
+      shown++;
+      return cardEntry(l, assigned ? `On ${assigned.pile}.` : null);
+    }));
+
+    if (k.ally && keep(k.ally)) { shown++; section("Ally", [cardEntry(k.ally)]); }
+    if (k.prophecy && keep(k.prophecy)) {
+      shown++;
+      section("Prophecy", [cardEntry(k.prophecy,
+        `Starts with ${k.sunTokens} Sun tokens; nothing happens until the last one is gone.`)]);
+    }
+
+    section("Extra piles", k.extraPiles
+      .filter((e) => keep(e.card))
+      .map((e) => {
+        shown++;
+        return cardEntry(e.card, `${e.mark}${e.inSupply ? "" : " — not in the Supply"}`);
+      }));
+
+    section("Set aside", k.setAside.filter((e) => keep(e.card)).map((e) => {
+      shown++;
+      return cardEntry(e.card, `Set aside for ${e.trigger}.`);
+    }));
+
+    section("Non-Supply", k.nonSupply.filter(keep).map((c) => {
+      shown++;
+      return cardEntry(c);
+    }));
+
+    section("Druid boons", k.druidBoons.filter(keep).map((c) => {
+      shown++;
+      return cardEntry(c);
+    }));
+
+    // Only show a kingdom that still has something in it after filtering.
+    if (panel.querySelector(".entry")) body.append(panel);
+  }
+
+  if (!shown) {
+    body.append(el("div", { className: "panel" },
+      el("p", { textContent: `Nothing matches “${state.playQuery}”.` })));
+  }
+}
+
+// ── Collection ───────────────────────────────────────────────────────────────
+
+function wireCollection() {
+  $("#btnAllSets").onclick = () => {
+    state.owned = SET_ORDER.map((s) => ({
+      set: s, edition: SETS_WITH_SECOND_EDITION.has(s) ? 2 : 1,
+    }));
+    afterCollectionChange();
+  };
+  $("#btnNoSets").onclick = () => { state.owned = []; afterCollectionChange(); };
+}
+
+function afterCollectionChange() {
+  state.boxMap = seedBoxMap(db, state.owned, state.boxMap?.style || "per-set");
+  save();
+  renderCollection();
+}
+
+function owns(set, edition) {
+  return state.owned.some((o) => o.set === set && o.edition === edition);
+}
+
+function setOwn(set, edition, on) {
+  state.owned = state.owned.filter((o) => !(o.set === set && o.edition === edition));
+  if (on) state.owned.push({ set, edition });
+  afterCollectionChange();
+}
+
+function renderCollection() {
+  const list = $("#setList");
+  list.textContent = "";
+  for (const set of SET_ORDER) {
+    const twoEd = SETS_WITH_SECOND_EDITION.has(set);
+    const any = twoEd ? (owns(set, 1) || owns(set, 2)) : owns(set, 1);
+    const count = db.kingdom.filter(
+      (c) => c.set === set && state.owned.some((o) => o.set === set && c.editions.includes(o.edition)),
+    ).length;
+
+    const row = el("div", { className: "set-row" + (any ? " on" : "") });
+    if (twoEd) {
+      row.append(
+        el("div", { className: "set-title" },
+          setBadge(set),
+          el("span", { className: "nm", textContent: set })),
+        el("div", { className: "eds" },
+          ...[1, 2].map((ed) => el("label", {},
+            Object.assign(el("input", { type: "checkbox" }), {
+              checked: owns(set, ed),
+              onchange: (e) => setOwn(set, ed, e.target.checked),
+            }),
+            el("span", { textContent: ed === 1 ? "1st edition" : "2nd edition" }),
+          )),
+        ),
+        el("div", { className: "cnt", textContent: any ? `${count} kingdom piles` : "" }),
+      );
+    } else {
+      row.append(
+        el("label", { className: "inline set-title" },
+          Object.assign(el("input", { type: "checkbox" }), {
+            checked: owns(set, 1),
+            onchange: (e) => setOwn(set, 1, e.target.checked),
+          }),
+          setBadge(set),
+          el("span", { className: "nm", textContent: set }),
+        ),
+        el("div", { className: "cnt", textContent: any ? `${count} kingdom piles` : "" }),
+      );
+    }
+    list.append(row);
+  }
+}
+
+// ── Boxes ────────────────────────────────────────────────────────────────────
+
+function wireBoxes() {
+  $("#btnSeedPerSet").onclick = () => {
+    state.boxMap = seedBoxMap(db, state.owned, "per-set");
+    save(); renderBoxes(); toast("Seeded one box per expansion");
+  };
+  $("#btnSeedAlpha").onclick = () => {
+    state.boxMap = seedBoxMap(db, state.owned, "alphabetical");
+    save(); renderBoxes(); toast("Seeded a single A–Z box");
+  };
+  $("#btnAddBox").onclick = () => {
+    state.boxMap.boxes.push({ id: `box${Date.now()}`, name: "New box", ...DEFAULT_GEOMETRY, slots: [] });
+    save(); renderBoxes();
+  };
+  $("#slotSearch").oninput = renderSlotSearch;
+}
+
+function renderSlotSearch() {
+  const q = $("#slotSearch").value.trim().toLowerCase();
+  const out = $("#slotSearchResults");
+  out.textContent = "";
+  if (q.length < 2) return;
+
+  const hits = [];
+  state.boxMap.boxes.forEach((box, bi) => {
+    box.slots.forEach((name, si) => {
+      if (name.toLowerCase().includes(q)) hits.push({ name, box, bi, si });
+    });
+  });
+  for (const h of hits.slice(0, 30)) {
+    const move = el("select", {});
+    move.append(el("option", { value: "", textContent: "move to…" }));
+    state.boxMap.boxes.forEach((b, i) => {
+      if (i !== h.bi) move.append(el("option", { value: String(i), textContent: b.name }));
+    });
+    move.onchange = () => {
+      const to = Number(move.value);
+      if (Number.isNaN(to)) return;
+      h.box.slots.splice(h.si, 1);
+      const target = state.boxMap.boxes[to];
+      target.slots.push(h.name);
+      target.slots.sort((a, b) => a.localeCompare(b));
+      save(); renderSlotSearch(); renderBoxes();
+      toast(`${h.name} → ${target.name}`);
+    };
+    out.append(el("div", { className: "found" },
+      el("strong", { textContent: h.name }),
+      el("span", { className: "where", textContent: `${h.box.name}, slot ${h.si + 1}` }),
+      move,
+    ));
+  }
+  if (!hits.length) out.append(el("p", { className: "hint", textContent: "Not in any box." }));
+}
+
+// A scaled-down version of the tray, so the shape you are setting is visible.
+function miniGrid(box) {
+  const grid = el("div", { className: "box-grid mini" });
+  const cols = Math.max(1, box.columns || DEFAULT_GEOMETRY.columns);
+  if ((box.fill || DEFAULT_GEOMETRY.fill) === "column") {
+    grid.style.gridAutoFlow = "column";
+    grid.style.gridTemplateRows = `repeat(${boxRows(box)}, auto)`;
+  } else {
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  }
+  for (const slot of box.slots) {
+    const { label, set } = slotDisplay(db, slot);
+    grid.append(el("div", { className: "cell", title: slot },
+      setBadge(set),
+      el("span", { className: "cell-main" },
+        el("span", { className: "cell-name", textContent: label }))));
+  }
+  return grid;
+}
+
+function renderBoxes() {
+  const body = $("#boxBody");
+  body.textContent = "";
+  state.boxMap.boxes.forEach((box, i) => {
+    const row = el("div", { className: "box-edit" });
+    const nameInput = el("input", { type: "text", value: box.name });
+    nameInput.onchange = () => { box.name = nameInput.value || "Box"; save(); };
+
+    const moveBox = (delta) => {
+      const j = i + delta;
+      if (j < 0 || j >= state.boxMap.boxes.length) return;
+      const [b] = state.boxMap.boxes.splice(i, 1);
+      state.boxMap.boxes.splice(j, 0, b);
+      save(); renderBoxes();
+    };
+
+    const colsInput = el("input", {
+      type: "number", min: "1", max: "12",
+      value: String(box.columns || DEFAULT_GEOMETRY.columns),
+    });
+    colsInput.onchange = () => {
+      box.columns = Math.max(1, Math.min(12, Number(colsInput.value) || DEFAULT_GEOMETRY.columns));
+      colsInput.value = String(box.columns);
+      save(); renderBoxes();
+    };
+
+    const fillSelect = el("select");
+    fillSelect.append(
+      el("option", { value: "column", textContent: "fill down each lane" }),
+      el("option", { value: "row", textContent: "fill across each row" }),
+    );
+    fillSelect.value = box.fill || DEFAULT_GEOMETRY.fill;
+    fillSelect.onchange = () => { box.fill = fillSelect.value; save(); renderBoxes(); };
+
+    row.append(
+      el("div", { className: "row" },
+        nameInput,
+        el("button", { className: "tiny", textContent: "↑", title: "Move up", onclick: () => moveBox(-1) }),
+        el("button", { className: "tiny", textContent: "↓", title: "Move down", onclick: () => moveBox(1) }),
+        el("label", { className: "inline" }, el("span", { textContent: "lanes" }), colsInput),
+        fillSelect,
+        el("span", { className: "grow" }),
+        el("button", {
+          className: "tiny", textContent: "A–Z", title: "Sort slots alphabetically",
+          onclick: () => { box.slots.sort((a, b) => a.localeCompare(b)); save(); renderBoxes(); },
+        }),
+        el("button", {
+          className: "tiny", textContent: "Remove box",
+          onclick: () => {
+            state.boxMap.boxes.splice(i, 1);
+            save(); renderBoxes();
+            toast(`Removed ${box.name}. Its piles are now unplaced.`);
+          },
+        }),
+      ),
+      el("div", { className: "slots", textContent: `${box.slots.length} slots, laid out as ${box.columns || DEFAULT_GEOMETRY.columns} × ${boxRows(box)}` }),
+      miniGrid(box),
+    );
+    body.append(row);
+  });
+
+  if (!state.boxMap.boxes.length) {
+    body.append(el("div", { className: "panel" },
+      el("p", { textContent: "No boxes yet. Seed one from your collection above." })));
+  }
+}
+
+boot();

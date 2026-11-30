@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dominion Kingdom Builder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>Dominion Kingdom Builder</h1>
+  <nav id="nav">
+    <button data-view="generate" class="on">Generate</button>
+    <button data-view="picklist">Pick list</button>
+    <button data-view="kingdoms">Kingdoms</button>
+    <button data-view="play">Play</button>
+    <button data-view="collection">Collection</button>
+    <button data-view="boxes">Boxes</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ── Generate ─────────────────────────────────────────────────────────── -->
+<section id="view-generate">
+  <div class="panel">
+    <h2>How many kingdoms?</h2>
+    <div class="row">
+      <label>Kingdoms <input type="number" id="numKingdoms" min="1" max="8" value="2"></label>
+      <label>Players at each table
+        <input type="number" id="players" min="2" max="6" value="4">
+      </label>
+    </div>
+
+    <label class="mode">
+      <input type="checkbox" id="uniquePiles" checked>
+      <span><strong>Never use the same pile twice</strong> — no card appears in
+      two of these kingdoms. Required if the tables are playing at the same
+      time, since a pile can't be in two places.</span>
+    </label>
+  </div>
+
+  <div class="panel">
+    <h2>Options</h2>
+    <div class="row">
+      <label>Landscapes
+        <select id="maxLandscapes">
+          <option value="0">none</option>
+          <option value="1">up to 1</option>
+          <option value="2" selected>up to 2 (recommended)</option>
+          <option value="3">up to 3</option>
+        </select>
+      </label>
+      <label>Sort piles by
+        <select id="sortOrder">
+          <option value="cost" selected>cost</option>
+          <option value="name">name</option>
+          <option value="set">set</option>
+        </select>
+      </label>
+      <label>Seed <input type="text" id="seed" placeholder="random" size="10"></label>
+    </div>
+    <div class="reqs">
+      <span class="reqs-label">Guarantee at least one card with:</span>
+      <span id="reqBoxes"></span>
+    </div>
+    <p class="hint" id="poolHint"></p>
+    <div class="actions">
+      <button id="btnGenerate" class="primary big">Generate</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── Pick list ────────────────────────────────────────────────────────── -->
+<section id="view-picklist" hidden>
+  <div id="pickHeader" class="panel sticky">
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="row between">
+      <span id="pickProgress" class="counter"></span>
+      <span class="seg">
+        <button id="segBox" class="on">Box view</button><button id="segList">List</button>
+      </span>
+      <span class="grow"></span>
+      <label class="inline"><input type="checkbox" id="teardown"> Teardown mode</label>
+      <button id="btnClearChecks">Reset ticks</button>
+      <button id="btnPrint">Print</button>
+    </div>
+  </div>
+  <div id="pickBody"></div>
+</section>
+
+<!-- ── Kingdoms ─────────────────────────────────────────────────────────── -->
+<section id="view-kingdoms" hidden>
+  <div class="panel sticky">
+    <div class="row between">
+      <span class="seg">
+        <button id="segArt" class="on">Card art</button><button id="segText">List</button>
+      </span>
+      <span class="grow"></span>
+      <button id="btnShare">Copy link</button>
+      <button id="btnPrintKingdoms">Print</button>
+    </div>
+  </div>
+  <div id="kingdomBody"></div>
+</section>
+
+<!-- ── Play ────────────────────────────────────────────────────────────── -->
+<section id="view-play" hidden>
+  <div class="panel sticky">
+    <div class="row between">
+      <input type="search" id="playSearch" placeholder="Find a card by name or text…" autocomplete="off">
+    </div>
+    <div class="glance" id="playFilters"></div>
+  </div>
+  <div id="playBody"></div>
+</section>
+
+<!-- ── Collection ───────────────────────────────────────────────────────── -->
+<section id="view-collection" hidden>
+  <div class="panel">
+    <h2>What do you own?</h2>
+    <p class="hint">Six sets have a second edition that swapped some cards out.
+      Pick the one on your shelf — or both, if you kept the old cards.</p>
+    <div class="actions">
+      <button id="btnAllSets">Select all</button>
+      <button id="btnNoSets">Clear</button>
+    </div>
+    <div id="setList" class="set-list"></div>
+  </div>
+</section>
+
+<!-- ── Boxes ────────────────────────────────────────────────────────────── -->
+<section id="view-boxes" hidden>
+  <div class="panel">
+    <h2>Your boxes</h2>
+    <p class="hint">The pick list follows this order, top to bottom. Seed it from
+      your collection, then fix it to match how your cards actually sit.</p>
+    <div class="actions">
+      <button id="btnSeedPerSet">Seed: one box per expansion</button>
+      <button id="btnSeedAlpha">Seed: one A–Z box</button>
+      <button id="btnAddBox">Add empty box</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Find a pile</h2>
+    <div class="row">
+      <input type="search" id="slotSearch" placeholder="Card name…" autocomplete="off">
+    </div>
+    <div id="slotSearchResults"></div>
+  </div>
+  <div id="boxBody"></div>
+</section>
+
+</main>
+
+<div id="toast" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

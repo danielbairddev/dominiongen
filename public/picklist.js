@@ -1,0 +1,320 @@
+// Box map and pick list.
+//
+// A box map is the user's own storage: an ordered list of boxes, each an
+// ordered list of slots. The pick list walks that order once and says, for
+// every pile to pull, which kingdom(s) it goes to -- so you make one pass
+// through the boxes instead of one pass per kingdom.
+
+import { SET_ORDER, STARTING_COPPER, STARTING_ESTATES } from "./engine.js";
+
+// Purposes that correspond to something you physically pick up. Mixed-pile
+// cards (the individual Knights, Augurs, split-pile halves) live inside their
+// parent pile, so they are not slots of their own.
+const GRABBABLE = new Set(["Kingdom Pile", "Landscape", "Basic", "Non-Supply", "Status"]);
+
+// A Dominion tray is two long lanes of upright piles running front to back, so
+// a top-down view defaults to two columns filled down one lane then the other.
+// Both are per-box settings, because storage is nobody's business but yours.
+export const DEFAULT_GEOMETRY = { columns: 2, fill: "column" };
+
+// Bumped whenever the slot vocabulary changes, so a stored box map built
+// against the old rules is re-seeded instead of silently failing to match.
+// 2: landscapes collapsed into one stack per type per set.
+// 3: the Base box follows the real inlay order rather than plain A-Z.
+export const BOX_MAP_VERSION = 3;
+
+// Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
+// the box as a single stack. So a landscape's slot is its type's pile, and the
+// slot says which card to pull out of it.
+export const LANDSCAPE_GROUPS = {
+  Event: "Events",
+  Landmark: "Landmarks",
+  Project: "Projects",
+  Way: "Ways",
+  Trait: "Traits",
+  Ally: "Allies",
+  Prophecy: "Prophecies",
+};
+
+// Layouts read off the official Organizing Inlay artwork in the rulebooks, so
+// the default box matches the tray the cards actually ship in. See
+// research/06-box-layouts.md. Anything owned but not listed is appended
+// alphabetically, and the user can rearrange it all anyway.
+export const KNOWN_LAYOUTS = {
+  // Dominion 2nd edition: two lanes, 18 then 15. Kingdom cards run A-M down
+  // the first lane and P-W down the second; the base cards have their own
+  // wider slots rather than sitting in the alphabetical run.
+  "Base/2": {
+    columns: 2,
+    fill: "column",
+    // The first lane holds 18 and the second 15; an even split would be wrong.
+    rows: 18,
+    order: [
+      "Artisan", "Bandit", "Bureaucrat", "Cellar", "Chapel", "Council Room",
+      "Copper", "Festival", "Harbinger", "Laboratory", "Library", "Market",
+      "Merchant", "Militia", "Mine", "Moat", "Moneylender", "Silver",
+      "Poacher", "Remodel", "Sentry", "Smithy", "Throne Room", "Vassal",
+      "Curse", "Village", "Witch", "Workshop", "Duchy", "Gardens", "Province",
+      "Estate", "Gold",
+    ],
+  },
+};
+
+// The layout to use for a set, given the editions owned of it.
+function knownLayout(set, owned) {
+  for (const o of owned) {
+    if (o.set !== set) continue;
+    const hit = KNOWN_LAYOUTS[`${set}/${o.edition}`];
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// The box slot a card lives in. Everything but a landscape is its own slot.
+// A landscape's slot is qualified by its set, because five expansions have
+// Events and they are different stacks sitting in different boxes.
+export function slotFor(card) {
+  if (card && card.purpose === "Landscape") {
+    for (const t of card.types) {
+      if (LANDSCAPE_GROUPS[t]) return `${LANDSCAPE_GROUPS[t]} (${card.set})`;
+    }
+  }
+  return card ? card.name : null;
+}
+
+const GROUP_SLOT = /^(.+) \((.+)\)$/;
+const GROUP_NAMES = new Set(Object.values(LANDSCAPE_GROUPS));
+
+// How a slot should read on screen: its short label and which set it is from.
+export function slotDisplay(db, slot) {
+  const m = GROUP_SLOT.exec(slot);
+  if (m && GROUP_NAMES.has(m[1])) return { label: m[1], set: m[2], group: true };
+  const card = db.byName.get(slot);
+  return { label: slot, set: card ? card.set : null, group: false };
+}
+
+const SETUP_LINE = /Setup: ([\s\S]*)$/;
+
+// Stacking / shuffling notes worth repeating on the pick list, because they
+// have to happen while the cards are in your hand.
+function handlingNote(card) {
+  if (!card) return null;
+  const m = card.instructions && card.instructions.match(SETUP_LINE);
+  if (!m) return null;
+  const text = m[1].trim().replace(/\s+/g, " ");
+  if (/starts the game with|Sort the Castle|Shuffle the/i.test(text)) return text;
+  return null;
+}
+
+export function seedBoxMap(db, owned, style = "per-set") {
+  const grabbable = db.all.filter(
+    (c) => GRABBABLE.has(c.purpose) &&
+      owned.some((o) => o.set === c.set && c.editions.includes(o.edition)),
+  );
+  const byName = (a, b) => a.name.localeCompare(b.name);
+
+  // Collapse each set's landscapes into one slot per type, and drop duplicates.
+  const toSlots = (cards) => {
+    const seen = new Set();
+    const out = [];
+    for (const c of cards.slice().sort(byName)) {
+      const slot = slotFor(c);
+      if (seen.has(slot)) continue;
+      seen.add(slot);
+      out.push(slot);
+    }
+    return out.sort((a, b) => a.localeCompare(b));
+  };
+
+  if (style === "alphabetical") {
+    return {
+      style,
+      version: BOX_MAP_VERSION,
+      boxes: [{
+        id: "all",
+        name: "Collection (A-Z)",
+        ...DEFAULT_GEOMETRY,
+        slots: toSlots(grabbable),
+      }],
+    };
+  }
+
+  const bySet = new Map();
+  for (const c of grabbable) {
+    if (!bySet.has(c.set)) bySet.set(c.set, []);
+    bySet.get(c.set).push(c);
+  }
+  const boxes = [...bySet.entries()]
+    .sort((a, b) => SET_ORDER.indexOf(a[0]) - SET_ORDER.indexOf(b[0]))
+    .map(([set, cards]) => {
+      const layout = knownLayout(set, owned);
+      const slots = toSlots(cards);
+      if (!layout) return { id: set, name: set, ...DEFAULT_GEOMETRY, slots };
+      // Known order first, in the tray's own sequence; anything else after it.
+      const rank = (slot) => {
+        const i = layout.order.indexOf(slot);
+        return i === -1 ? layout.order.length : i;
+      };
+      slots.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+      // The fixed lane split only describes the real tray. Owning cards it was
+      // never cut for -- both editions, say -- means more piles than slots, so
+      // fall back to an even split rather than claiming a shape that is wrong.
+      const exact = slots.length === layout.order.length;
+      return {
+        id: set,
+        name: set,
+        columns: layout.columns,
+        fill: layout.fill,
+        rows: exact ? layout.rows : undefined,
+        slots,
+      };
+    });
+  return { style, version: BOX_MAP_VERSION, boxes };
+}
+
+// How many rows the box's grid has. An explicit `rows` wins, because a real
+// tray's lanes are not always the same length; otherwise split evenly.
+export function boxRows(box) {
+  if (box.rows) return Math.max(1, box.rows);
+  const cols = Math.max(1, box.columns || DEFAULT_GEOMETRY.columns);
+  return Math.max(1, Math.ceil(box.slots.length / cols));
+}
+
+// Where a card sits in the box map: [boxIndex, slotIndex], or null.
+function locate(boxMap, name) {
+  for (let b = 0; b < boxMap.boxes.length; b++) {
+    const s = boxMap.boxes[b].slots.indexOf(name);
+    if (s !== -1) return [b, s];
+  }
+  return null;
+}
+
+// Everything one kingdom needs you to physically fetch, other than base cards.
+function itemsFor(game) {
+  const items = [];
+  const add = (name, note) => items.push({ name, note: note || null });
+
+  for (const pile of game.kingdomPiles) {
+    const marks = pile.marks.filter((m) => m !== "Obelisk");
+    add(pile.card.name, marks.length ? marks.join(", ") : null);
+  }
+  for (const e of game.extraPiles) {
+    if (!e.inSupply) add(e.card.name, `${e.mark} pile (${e.trigger}) - not in the Supply`);
+  }
+  for (const e of game.setAside) {
+    add(e.card.name, `set aside 1 card for ${e.trigger}`);
+  }
+  // The slot label already says Events / Ways / Traits, so the type is not
+  // worth repeating; the card name carries the information.
+  for (const l of game.landscapes) {
+    const assigned = game.traitAssignments.find((a) => a.trait === l.name);
+    add(l.name, assigned ? `goes on ${assigned.pile}` : null);
+  }
+  if (game.ally) add(game.ally.name, null);
+  if (game.prophecy) add(game.prophecy.name, `${game.sunTokens} Sun tokens`);
+  for (const c of game.nonSupply) add(c.name, "non-Supply");
+  for (const h of game.heirlooms) add(h.heirloom.name, `Heirloom (${h.from})`);
+  if (game.useShelters) add("Shelters", "replaces starting Estates");
+  for (const b of game.druidBoons) add(b.name, "Druid boon");
+  return items;
+}
+
+// Every pile the session needs, keyed by the BOX SLOT it comes out of:
+// slot -> { kingdoms, notes, cards }. For a kingdom pile the slot is the card
+// itself; for a landscape it is that type's stack, and `cards` names the ones
+// to pull out of it.
+// `includeBasics` adds Copper, Estate, Potion and friends, which the list view
+// keeps in its own table but the box view wants to light up in place.
+export function collectWanted(db, session, { includeBasics = false } = {}) {
+  const wanted = new Map();
+  const want = (cardName, kingdom, note) => {
+    const card = db.byName.get(cardName);
+    const slot = slotFor(card) || cardName;
+    if (!wanted.has(slot)) {
+      wanted.set(slot, { kingdoms: new Set(), notes: new Set(), cards: new Set() });
+    }
+    const e = wanted.get(slot);
+    e.kingdoms.add(kingdom);
+    e.cards.add(cardName);
+    if (note) e.notes.add(note);
+    const handling = handlingNote(card);
+    if (handling) e.notes.add(handling);
+  };
+
+  for (const game of session.kingdoms) {
+    for (const item of itemsFor(game)) want(item.name, game.index, item.note);
+    if (includeBasics) {
+      for (const p of game.basicPiles) {
+        want(p.card.name, game.index, p.size ? `×${p.size}` : null);
+      }
+    }
+  }
+  return wanted;
+}
+
+export function buildPickList(db, session, boxMap) {
+  const wanted = collectWanted(db, session);
+  const boxes = boxMap.boxes.map((box) => ({ name: box.name, rows: [] }));
+  const unplaced = [];
+
+  for (const [slot, entry] of wanted) {
+    const card = db.byName.get(slot);
+    const where = locate(boxMap, slot);
+    const { label, set, group } = slotDisplay(db, slot);
+    const cards = [...entry.cards].sort((a, b) => a.localeCompare(b));
+    const row = {
+      name: label,
+      slotKey: slot,
+      // For a landscape stack, which cards to pull out of it.
+      cards: group || cards.length > 1 || cards[0] !== label ? cards : [],
+      cost: card ? card.cost : null,
+      set,
+      kingdoms: [...entry.kingdoms].sort((a, b) => a - b),
+      notes: [...entry.notes],
+      slot: where ? where[1] : -1,
+    };
+    if (where) boxes[where[0]].rows.push(row);
+    else unplaced.push(row);
+  }
+
+  for (const box of boxes) box.rows.sort((a, b) => a.slot - b.slot);
+  unplaced.sort((a, b) => a.name.localeCompare(b.name));
+
+  return {
+    boxes: boxes.filter((b) => b.rows.length),
+    unplaced,
+    baseCards: baseCardDemand(db, session),
+    totalPiles: wanted.size,
+  };
+}
+
+// Base cards are shared by every table, so they get their own section with the
+// count each kingdom needs and the total to pull.
+const BASE_CARD_ORDER = ["Copper", "Silver", "Gold", "Estate", "Duchy", "Province", "Curse",
+  "Potion", "Platinum", "Colony", "Ruins"];
+
+function baseCardDemand(db, session) {
+  const rows = new Map();
+  for (const game of session.kingdoms) {
+    for (const { card, size } of game.basicPiles) {
+      if (card.name === "Shelters") continue;
+      const starting = card.name === "Copper"
+        ? (STARTING_COPPER - game.heirlooms.length) * game.players
+        : card.name === "Estate" && !game.useShelters
+        ? STARTING_ESTATES * game.players
+        : 0;
+      if (!rows.has(card.name)) {
+        rows.set(card.name, { name: card.name, perKingdom: [], total: 0 });
+      }
+      const row = rows.get(card.name);
+      const need = (size || 0) + starting;
+      row.perKingdom.push({ kingdom: game.index, count: need });
+      row.total += need;
+    }
+  }
+  const rank = (name) => {
+    const i = BASE_CARD_ORDER.indexOf(name);
+    return i === -1 ? BASE_CARD_ORDER.length : i;
+  };
+  return [...rows.values()].sort((a, b) => rank(a.name) - rank(b.name));
+}

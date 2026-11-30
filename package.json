@@ -1,0 +1,13 @@
+{
+  "name": "dominion-kingdom-builder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Generate several Dominion kingdoms at once, with a box-ordered pick list",
+  "scripts": {
+    "start": "node server.js",
+    "deploy": "bash deploy/deploy.sh",
+    "test": "node test/engine.test.mjs",
+    "warm-art": "node bin/warm-art.mjs"
+  }
+}
