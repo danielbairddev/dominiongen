@@ -11,6 +11,7 @@ import {
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
   LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, KNOWN_TRAYS, BOX_ORDERS, DEFAULT_BOX_ORDER,
+  boxLanes,
 } from "../public/picklist.js";
 import { artFileName, wikiUrls, cachePath } from "../lib/art.mjs";
 
@@ -723,6 +724,18 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     ok(`${set} is marked measured`, boxOf(set, ed).measured);
   }
 
+  // Menagerie, read off a photo: 30 piles, 16 in the first lane.
+  const men = boxOf("Menagerie", 1);
+  eq("Menagerie first lane", boxRows(men), 16);
+  ok("Menagerie is marked measured", men.measured);
+  const menKingdom = men.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  });
+  eq("Menagerie has 30 piles", menKingdom.length, 30);
+  eq("its first lane is the first 16, alphabetically",
+    men.slots.slice(0, 16).join("|"), menKingdom.slice(0, 16).join("|"));
+
   // Plunder is three lanes, which is why tray shape cannot be a constant.
   const plunder = boxOf("Plunder", 1);
   eq("Plunder has three lanes", plunder.columns, 3);
@@ -740,12 +753,27 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     eq(`${set} splits evenly`, boxRows(b), Math.ceil(b.slots.length / 2));
   }
 
-  // A measured tray must still hold every slot it is given.
-  for (const [set, ed] of [["Base", 2], ["Seaside", 2], ["Renaissance", 1], ["Rising Sun", 1], ["Plunder", 1]]) {
+  // Lanes must account for every slot exactly once -- no slot lost off the
+  // end, none drawn twice, and no phantom extra lane. A measured tray's lanes
+  // are uneven, so this cannot be left to an even split.
+  for (const set of SET_ORDER) {
+    const ed = ["Base", "Intrigue", "Seaside", "Prosperity",
+      "Cornucopia & Guilds", "Hinterlands"].includes(set) ? 2 : 1;
     const b = boxOf(set, ed);
-    ok(`${set} lanes cover every slot`, boxRows(b) * b.columns >= b.slots.length);
-    ok(`${set} first lane is not empty`, boxRows(b) > 0);
+    if (!b) continue;
+    const lanes = boxLanes(b);
+    eq(`${set} uses its lane count`, lanes.length, b.columns);
+    eq(`${set} lanes hold every slot`,
+      lanes.reduce((n, l) => n + l.length, 0), b.slots.length);
+    eq(`${set} lanes in order`, lanes.flat().join("|"), b.slots.join("|"));
+    ok(`${set} has no empty lane`, lanes.every((l) => l.length > 0));
+    eq(`${set} first lane matches boxRows`, lanes[0].length, boxRows(b));
   }
+
+  // Menagerie is the case that exposed this: 33 slots, first lane 16, so an
+  // even split or a 16-row grid would both be wrong.
+  const menLanes = boxLanes(boxOf("Menagerie", 1));
+  eq("Menagerie lanes", menLanes.map((l) => l.length).join("/"), "16/17");
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────

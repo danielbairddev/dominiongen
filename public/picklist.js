@@ -30,6 +30,7 @@ export const KNOWN_TRAYS = {
   "Seaside/2": { columns: 2, rows: 17 },
   "Renaissance": { columns: 2, rows: 16 },
   "Rising Sun": { columns: 2, rows: 16 },
+  "Menagerie": { columns: 2, rows: 16 },
   "Plunder": { columns: 3 },
 };
 
@@ -50,7 +51,8 @@ function knownTray(set, owned) {
 // 5: lane capacity of 17, measured off real trays.
 // 6: Artifacts live on their owner's slot, as the tray prints them.
 // 7: per-box tray shapes; Plunder has three lanes.
-export const BOX_MAP_VERSION = 7;
+// 8: Menagerie measured.
+export const BOX_MAP_VERSION = 8;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -284,12 +286,43 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
   return { style, order, version: BOX_MAP_VERSION, boxes };
 }
 
-// How many rows the box's grid has. An explicit `rows` wins, because a real
-// tray's lanes are not always the same length; otherwise split evenly.
+// How many slots the box's first lane holds. An explicit `rows` wins, because
+// a real tray's lanes are not always the same length; otherwise split evenly.
 export function boxRows(box) {
   if (box.rows) return Math.max(1, box.rows);
   const cols = Math.max(1, box.columns || DEFAULT_GEOMETRY.columns);
   return Math.max(1, Math.ceil(box.slots.length / cols));
+}
+
+// The box's slots split into its lanes, as they sit in the tray.
+//
+// Lanes are built explicitly rather than left to CSS grid, because a measured
+// tray's lanes are uneven -- Menagerie's first holds 16 of 33 -- and a grid
+// told to use 16 rows would quietly start a third column for the leftovers.
+// The last lane absorbs whatever remains, which is what a real tray does.
+export function boxLanes(box) {
+  const cols = Math.max(1, box.columns || DEFAULT_GEOMETRY.columns);
+  const slots = box.slots || [];
+  if (cols === 1) return [slots.slice()];
+
+  const lanes = [];
+  let at = 0;
+  if (box.rows) {
+    lanes.push(slots.slice(0, box.rows));
+    at = box.rows;
+  }
+  const remainingLanes = cols - lanes.length;
+  if (remainingLanes > 0) {
+    const left = Math.max(0, slots.length - at);
+    const per = Math.ceil(left / remainingLanes);
+    for (let i = 0; i < remainingLanes; i++) {
+      // The final lane takes everything still unplaced.
+      const end = i === remainingLanes - 1 ? slots.length : Math.min(slots.length, at + per);
+      lanes.push(slots.slice(at, end));
+      at = end;
+    }
+  }
+  return lanes;
 }
 
 // Where a card sits in the box map: [boxIndex, slotIndex], or null.

@@ -572,3 +572,7 @@ ul.piles .sz { color: var(--dim); font-size: 12px; }
   color: var(--warn); border: 1px solid var(--warn);
 }
 .tray-tag.measured { color: var(--good); border-color: var(--good); }
+/* Lanes are their own columns so they can be different lengths, the way a
+   real tray's are. */
+.box-grid > .lane { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.box-grid.mini > .lane { gap: 2px; }

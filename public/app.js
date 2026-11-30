@@ -8,7 +8,7 @@ import {
   MIN_PLAYERS, MAX_PLAYERS,
 } from "./engine.js";
 import {
-  seedBoxMap, buildPickList, collectWanted, boxRows, slotDisplay,
+  seedBoxMap, buildPickList, collectWanted, boxRows, boxLanes, slotDisplay,
   DEFAULT_GEOMETRY, BOX_MAP_VERSION, BOX_ORDERS, DEFAULT_BOX_ORDER,
 } from "./picklist.js";
 
@@ -452,15 +452,14 @@ function renderBoxView(body) {
     const hits = box.slots.filter((n) => wanted.has(n));
     if (state.teardown && !hits.some((n) => checks[n])) continue;
 
+    // One element per lane, because a real tray's lanes are uneven.
+    const lanes = boxLanes(box);
     const grid = el("div", { className: "box-grid" });
-    const cols = Math.max(1, box.columns || DEFAULT_GEOMETRY.columns);
-    const fill = box.fill || DEFAULT_GEOMETRY.fill;
-    if (fill === "column") {
-      grid.style.gridAutoFlow = "column";
-      grid.style.gridTemplateRows = `repeat(${boxRows(box)}, auto)`;
-    } else {
-      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-    }
+    grid.style.gridTemplateColumns = `repeat(${lanes.length}, minmax(0, 1fr))`;
+    const laneEls = lanes.map(() => el("div", { className: "lane" }));
+    grid.append(...laneEls);
+    const laneOf = new Map();
+    lanes.forEach((slots, i) => slots.forEach((slot) => laneOf.set(slot, laneEls[i])));
 
     for (const slot of box.slots) {
       const entry = wanted.get(slot);
@@ -494,7 +493,7 @@ function renderBoxView(body) {
         cell.append(el("span", { className: "cell-main" },
           el("span", { className: "cell-name", textContent: label })));
       }
-      grid.append(cell);
+      (laneOf.get(slot) || laneEls[laneEls.length - 1]).append(cell);
     }
 
     body.append(el("div", { className: "box-view" },
@@ -1288,20 +1287,19 @@ function renderSlotSearch() {
 
 // A scaled-down version of the tray, so the shape you are setting is visible.
 function miniGrid(box) {
+  const lanes = boxLanes(box);
   const grid = el("div", { className: "box-grid mini" });
-  const cols = Math.max(1, box.columns || DEFAULT_GEOMETRY.columns);
-  if ((box.fill || DEFAULT_GEOMETRY.fill) === "column") {
-    grid.style.gridAutoFlow = "column";
-    grid.style.gridTemplateRows = `repeat(${boxRows(box)}, auto)`;
-  } else {
-    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-  }
-  for (const slot of box.slots) {
-    const { label, set } = slotDisplay(db, slot);
-    grid.append(el("div", { className: "cell", title: slot },
-      setBadge(set),
-      el("span", { className: "cell-main" },
-        el("span", { className: "cell-name", textContent: label }))));
+  grid.style.gridTemplateColumns = `repeat(${lanes.length}, minmax(0, 1fr))`;
+  for (const slots of lanes) {
+    const lane = el("div", { className: "lane" });
+    for (const slot of slots) {
+      const { label, set } = slotDisplay(db, slot);
+      lane.append(el("div", { className: "cell", title: slot },
+        setBadge(set),
+        el("span", { className: "cell-main" },
+          el("span", { className: "cell-name", textContent: label }))));
+    }
+    grid.append(lane);
   }
   return grid;
 }
@@ -1371,8 +1369,8 @@ function renderBoxes() {
       ),
       el("div", { className: "slots" },
         el("span", {
-          textContent: `${box.slots.length} slots, laid out as `
-            + `${box.columns || DEFAULT_GEOMETRY.columns} × ${boxRows(box)}`,
+          textContent: `${box.slots.length} slots in lanes of `
+            + boxLanes(box).map((l) => l.length).join(" + "),
         }),
         el("span", {
           className: "tray-tag" + (box.measured ? " measured" : ""),

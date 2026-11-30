@@ -114,6 +114,20 @@ those four boxes. Tray shape is now per box, and a box whose shape nobody has
 checked is labelled **a guess** in the UI rather than drawn as though it were
 known.
 
+### A fifth tray: Menagerie
+
+All 30 piles, alphabetical, first lane 16. It also shows where a big
+**non-Supply** pile goes: **Horse** has its own slot part-way down the second
+lane, not its alphabetical place -- the same treatment the base cards get,
+because 30 Horses need a deep compartment. **EVENTS** and **WAYS** are
+labelled at the foot of one lane each.
+
+Menagerie is also the box that exposed a real bug. It has 33 slots with a
+first lane of 16, so a CSS grid told to use 16 rows quietly started a *third*
+column for the leftover. Lanes are now built explicitly and the last one
+absorbs whatever remains, which is what a tray does. Tested: every box's lanes
+hold every slot exactly once, in order, with no empty lane.
+
 ### What is actually known
 
 | Box | Lanes | First lane | Source |
@@ -122,12 +136,13 @@ known.
 | Seaside 2E | 2 | 17 | photo of the tray |
 | Renaissance | 2 | 16 | photo of the tray |
 | Rising Sun | 2 | 16 | photo of the tray |
+| Menagerie | 2 | 16 | photo of the tray |
 | Plunder | 3 | unknown | reported by the owner |
 | everything else | assumed 2 | even split | **nothing** |
 
-The first lanes of the measured two-lane trays hold 18, 17, 16 and 16 cards,
-so there is no constant to derive; each was measured. Unmeasured boxes split
-evenly, which is a neutral guess rather than a confident wrong answer.
+The first lanes of the measured two-lane trays hold 18, 17, 16, 16 and 16
+cards, so there is no constant to derive; each was measured. Unmeasured boxes
+split evenly, which is a neutral guess rather than a confident wrong answer.
 
 ## First edition trays order differently
 
