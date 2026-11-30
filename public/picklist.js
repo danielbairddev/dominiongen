@@ -17,12 +17,30 @@ const GRABBABLE = new Set(["Kingdom Pile", "Landscape", "Basic", "Non-Supply", "
 // Both are per-box settings, because storage is nobody's business but yours.
 export const DEFAULT_GEOMETRY = { columns: 2, fill: "column" };
 
-// How many piles the first lane of a tray holds before the second starts.
-// Measured, not assumed: the Seaside 2nd edition tray splits its 27 piles
-// 17/10, and the Dominion 2nd edition tray splits 33 slots 18/15. An even
-// split would put Seaside at 14/13, which is wrong by three. 17 is the
-// closer default, and it is a per-box setting for anyone whose tray differs.
-export const LANE_CAPACITY = 17;
+// Trays whose shape has actually been seen, rather than assumed. `rows` is
+// how many slots the first lane holds before the next one starts; leaving it
+// out means the lanes are split evenly.
+//
+// Everything here came from a photograph of a real tray, except Plunder's
+// lane count, which the owner reported. Nothing else is known, so every other
+// box is an even split across two lanes and says so in the UI -- a guess that
+// announces itself beats a guess that looks authoritative.
+export const KNOWN_TRAYS = {
+  "Base/2": { columns: 2, rows: 18 },
+  "Seaside/2": { columns: 2, rows: 17 },
+  "Renaissance": { columns: 2, rows: 16 },
+  "Rising Sun": { columns: 2, rows: 16 },
+  "Plunder": { columns: 3 },
+};
+
+function knownTray(set, owned) {
+  for (const o of owned) {
+    if (o.set !== set) continue;
+    const hit = KNOWN_TRAYS[`${set}/${o.edition}`];
+    if (hit) return hit;
+  }
+  return KNOWN_TRAYS[set] || null;
+}
 
 // Bumped whenever the slot vocabulary changes, so a stored box map built
 // against the old rules is re-seeded instead of silently failing to match.
@@ -31,7 +49,8 @@ export const LANE_CAPACITY = 17;
 // 4: one ordering rule applies to every box.
 // 5: lane capacity of 17, measured off real trays.
 // 6: Artifacts live on their owner's slot, as the tray prints them.
-export const BOX_MAP_VERSION = 6;
+// 7: per-box tray shapes; Plunder has three lanes.
+export const BOX_MAP_VERSION = 7;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -229,11 +248,17 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
       // mixing it with a global rule is exactly the inconsistency to avoid.
       const layout = order === "inlay" ? knownLayout(set, owned) : null;
       if (!layout) {
+        const tray = knownTray(set, owned);
+        const columns = (tray && tray.columns) || DEFAULT_GEOMETRY.columns;
         return {
           id: set,
           name: set,
-          ...DEFAULT_GEOMETRY,
-          rows: Math.min(LANE_CAPACITY, slots.length),
+          fill: DEFAULT_GEOMETRY.fill,
+          columns,
+          // A measured tray knows where its first lane ends; otherwise split
+          // the lanes evenly rather than inventing a capacity.
+          rows: tray && tray.rows ? tray.rows : Math.ceil(slots.length / columns),
+          measured: !!tray,
           slots,
         };
       }

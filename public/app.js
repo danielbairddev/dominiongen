@@ -76,6 +76,7 @@ async function boot() {
   let reseeded = false;
   if (!state.boxMap) {
     state.boxMap = seedBoxMap(db, state.owned, "per-set");
+    save();
   } else if (state.boxMap.version !== BOX_MAP_VERSION) {
     state.boxMap = seedBoxMap(db, state.owned, state.boxMap.style || "per-set", boxOrder());
     reseeded = true;
@@ -929,12 +930,46 @@ function matchesFilter(card) {
   return test ? test(card) : true;
 }
 
+// Dominion colours its cards by type, and that is how you scan a board: the
+// orange ones are Durations, the gold ones Treasures. Worth keeping here.
+// A card can have several types, so the most visually dominant wins -- a
+// Treasure-Duration is orange in the box, not gold.
+const TYPE_TINTS = [
+  ["Curse", "#8d6fb5"],
+  ["Night", "#4a4f6e"],
+  ["Duration", "#d98a3d"],
+  ["Reserve", "#c9a86a"],
+  ["Shelter", "#c98a7a"],
+  ["Ruins", "#8a7f6a"],
+  ["Reaction", "#6ba7e8"],
+  ["Treasure", "#d4b23a"],
+  ["Victory", "#6aa86a"],
+  ["Boon", "#d8c87a"],
+  ["Hex", "#7a5f8d"],
+  // Landscapes, which are their own colours on the table.
+  ["Prophecy", "#5f8fc4"],
+  ["Landmark", "#6aa86a"],
+  ["Project", "#d4694a"],
+  ["Way", "#4ec0c0"],
+  ["Trait", "#d87ab0"],
+  ["Ally", "#7aa85f"],
+  ["Event", "#9a9a9a"],
+  ["Action", "#b9b2a4"],
+];
+
+function cardTint(card) {
+  for (const [type, colour] of TYPE_TINTS) {
+    if (card.types.includes(type)) return colour;
+  }
+  return "#b9b2a4";
+}
+
 function cardEntry(card, note) {
   const [text, setup] = splitInstructions(card.instructions);
   const dim = !matchesFilter(card);
   // Built through el(), which drops nulls; native append() would write the
   // literal text "null" for every section a card happens not to have.
-  return el("div", { className: "entry" + (dim ? " dim" : "") },
+  const entry = el("div", { className: "entry" + (dim ? " dim" : "") },
     el("div", { className: "entry-head" },
       setBadge(card.set),
       el("span", {
@@ -948,6 +983,8 @@ function cardEntry(card, note) {
     setup ? el("p", { className: "entry-setup", textContent: setup }) : null,
     note ? el("p", { className: "entry-note", textContent: note }) : null,
   );
+  entry.style.setProperty("--tint", cardTint(card));
+  return entry;
 }
 
 function renderPlay() {
@@ -1274,6 +1311,7 @@ function renderBoxes() {
       value: String(box.columns || DEFAULT_GEOMETRY.columns),
     });
     colsInput.onchange = () => {
+      box.measured = true;   // the owner just told us what it looks like
       box.columns = Math.max(1, Math.min(12, Number(colsInput.value) || DEFAULT_GEOMETRY.columns));
       colsInput.value = String(box.columns);
       save(); renderBoxes();
@@ -1308,7 +1346,19 @@ function renderBoxes() {
           },
         }),
       ),
-      el("div", { className: "slots", textContent: `${box.slots.length} slots, laid out as ${box.columns || DEFAULT_GEOMETRY.columns} × ${boxRows(box)}` }),
+      el("div", { className: "slots" },
+        el("span", {
+          textContent: `${box.slots.length} slots, laid out as `
+            + `${box.columns || DEFAULT_GEOMETRY.columns} × ${boxRows(box)}`,
+        }),
+        el("span", {
+          className: "tray-tag" + (box.measured ? " measured" : ""),
+          textContent: box.measured ? "measured" : "a guess",
+          title: box.measured
+            ? "This shape came from a photo of a real tray."
+            : "Nobody has checked this tray. Set the lanes to match yours and it stops being a guess.",
+        }),
+      ),
       miniGrid(box),
     );
     body.append(row);

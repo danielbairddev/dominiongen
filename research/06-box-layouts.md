@@ -92,6 +92,43 @@ Coin Tokens and Wooden Cubes. Counting only cards, the three measured trays
 hold 18, 17 and 16 in their first lane, which is why 17 is a default rather
 than a law, and why it is editable per box.
 
+## A fourth tray: Rising Sun, and the end of "two lanes"
+
+A photo of a **Rising Sun** tray, cropped at the top. The 21 readable labels
+are alphabetical and the four missing ones -- Alley, Aristocrat, River Shrine,
+Riverboat -- are exactly the four that the crop would hide: two before Artist
+at the head of the first lane, two before Ronin at the head of the second.
+Every visible label falls in the right lane in the right order, so the reading
+is consistent rather than merely possible. Costs run 8, 4, 3, 6, 2, 5 ... so
+again not cost ordered. It also has its own labelled **PROPHECIES** and
+**EVENTS** slots, which is the landscape-stack grouping confirmed on a tray.
+
+A useful aside: Artist, Daimyo and Mountain Shrine print their cost in a red
+circle rather than a gold one, and the card data has all three as debt costs.
+The tray distinguishes debt from coins, and so does the app.
+
+Then the owner reported that **Plunder has three lanes**. That retires the
+assumption this document was built on. Four trays in a row being two lanes
+made "two lanes" look like a property of Dominion trays; it is a property of
+those four boxes. Tray shape is now per box, and a box whose shape nobody has
+checked is labelled **a guess** in the UI rather than drawn as though it were
+known.
+
+### What is actually known
+
+| Box | Lanes | First lane | Source |
+| --- | --- | --- | --- |
+| Dominion 2E | 2 | 18 | rulebook inlay artwork |
+| Seaside 2E | 2 | 17 | photo of the tray |
+| Renaissance | 2 | 16 | photo of the tray |
+| Rising Sun | 2 | 16 | photo of the tray |
+| Plunder | 3 | unknown | reported by the owner |
+| everything else | assumed 2 | even split | **nothing** |
+
+The first lanes of the measured two-lane trays hold 18, 17, 16 and 16 cards,
+so there is no constant to derive; each was measured. Unmeasured boxes split
+evenly, which is a neutral guess rather than a confident wrong answer.
+
 ## First edition trays order differently
 
 A photo of German **1st edition** Dominion, Intrigue and Seaside inlays shows

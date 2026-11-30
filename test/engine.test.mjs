@@ -10,7 +10,7 @@ import {
 } from "../public/engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
-  LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, LANE_CAPACITY, BOX_ORDERS, DEFAULT_BOX_ORDER,
+  LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, KNOWN_TRAYS, BOX_ORDERS, DEFAULT_BOX_ORDER,
 } from "../public/picklist.js";
 import { artFileName, wikiUrls, cachePath } from "../lib/art.mjs";
 
@@ -350,8 +350,12 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 
 {
   const map = seedBoxMap(db, ALL, "per-set");
+  // Every box carries a fill direction and a lane count -- two by default,
+  // but three where a tray is known to have three.
   ok("seeded boxes carry geometry",
-    map.boxes.every((b) => b.columns === DEFAULT_GEOMETRY.columns && b.fill === DEFAULT_GEOMETRY.fill));
+    map.boxes.every((b) => b.columns >= 2 && b.fill === DEFAULT_GEOMETRY.fill));
+  ok("most boxes are two lanes",
+    map.boxes.filter((b) => b.columns === 2).length >= map.boxes.length - 1);
 
   const box = { columns: 2, fill: "column", slots: Array.from({ length: 35 }, (_, i) => `c${i}`) };
   eq("35 slots over 2 lanes is 18 rows", boxRows(box), 18);
@@ -611,7 +615,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
       .map((n) => db.byName.get(n).cost.coins);
     return costs.some((c, i) => i && costs[i - 1] > c);
   })());
-  eq("lane capacity is the measured 17", LANE_CAPACITY, 17);
+  ok("Seaside 2E is a measured tray", box.measured);
 
   // The default rule is A-Z, and it is what produced the match above.
   eq("A-Z is the default", DEFAULT_BOX_ORDER, "name");
@@ -636,8 +640,13 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     });
     ok(`${b.name} is A-Z`, kingdomSlots.every(
       (v, i) => i === 0 || kingdomSlots[i - 1].localeCompare(v) <= 0));
-    ok(`${b.name} splits at the lane capacity`,
-      boxRows(b) === Math.min(LANE_CAPACITY, b.slots.length));
+    // A measured tray uses its real split; an unmeasured one splits evenly
+    // and must say it is a guess.
+    if (b.measured) {
+      ok(`${b.name} is flagged as measured`, !!KNOWN_TRAYS[b.id] || !!KNOWN_TRAYS[`${b.id}/2`]);
+    } else {
+      eq(`${b.name} splits evenly`, boxRows(b), Math.ceil(b.slots.length / b.columns));
+    }
   }
 }
 
@@ -697,6 +706,46 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   ok("and the Lantern", bg.cards.has("Lantern"));
   ok("Treasurer names the Key", wanted.get("Treasurer").cards.has("Key"));
   ok("no stray Horn slot", !wanted.has("Horn"));
+}
+
+// ── Tray shapes ────────────────────────────────────────────────────
+
+{
+  const boxOf = (set, edition = 2) =>
+    seedBoxMap(db, [{ set, edition }], "per-set").boxes[0];
+
+  // The four trays that have been seen keep their measured split.
+  eq("Base 2E first lane", boxRows(boxOf("Base", 2)), 18);
+  eq("Seaside 2E first lane", boxRows(boxOf("Seaside", 2)), 17);
+  eq("Renaissance first lane", boxRows(boxOf("Renaissance", 1)), 16);
+  eq("Rising Sun first lane", boxRows(boxOf("Rising Sun", 1)), 16);
+  for (const [set, ed] of [["Base", 2], ["Seaside", 2], ["Renaissance", 1], ["Rising Sun", 1]]) {
+    ok(`${set} is marked measured`, boxOf(set, ed).measured);
+  }
+
+  // Plunder is three lanes, which is why tray shape cannot be a constant.
+  const plunder = boxOf("Plunder", 1);
+  eq("Plunder has three lanes", plunder.columns, 3);
+  ok("Plunder is marked measured", plunder.measured);
+  eq("Plunder splits evenly across three",
+    boxRows(plunder), Math.ceil(plunder.slots.length / 3));
+
+  // Everything else is an honest even split over two lanes, flagged as a guess.
+  const unmeasured = [["Intrigue", 2], ["Alchemy", 1], ["Prosperity", 2],
+    ["Dark Ages", 1], ["Nocturne", 1], ["Allies", 1]];
+  for (const [set, ed] of unmeasured) {
+    const b = boxOf(set, ed);
+    eq(`${set} defaults to two lanes`, b.columns, 2);
+    ok(`${set} is not claimed as measured`, !b.measured);
+    eq(`${set} splits evenly`, boxRows(b), Math.ceil(b.slots.length / 2));
+  }
+
+  // A measured tray must still hold every slot it is given.
+  for (const [set, ed] of [["Base", 2], ["Seaside", 2], ["Renaissance", 1], ["Rising Sun", 1], ["Plunder", 1]]) {
+    const b = boxOf(set, ed);
+    ok(`${set} lanes cover every slot`, boxRows(b) * b.columns >= b.slots.length);
+    ok(`${set} first lane is not empty`, boxRows(b) > 0);
+  }
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────
