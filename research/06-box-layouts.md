@@ -107,12 +107,19 @@ A useful aside: Artist, Daimyo and Mountain Shrine print their cost in a red
 circle rather than a gold one, and the card data has all three as debt costs.
 The tray distinguishes debt from coins, and so does the app.
 
-Then the owner reported that **Plunder has three lanes**. That retires the
-assumption this document was built on. Four trays in a row being two lanes
-made "two lanes" look like a property of Dominion trays; it is a property of
-those four boxes. Tray shape is now per box, and a box whose shape nobody has
-checked is labelled **a guess** in the UI rather than drawn as though it were
-known.
+Then the owner reported that **Plunder has three lanes**, and the assumption
+this document was built on looked retired. A later photograph of the Plunder
+tray settled it: it is **two lanes of 20**, A-L on the left and M-W on the
+right, all 40 piles alphabetical. What the tray does have is several
+compartment *blocks* down its length, with Loot and the Traits and Events
+stacks between them -- which is probably what was being counted.
+
+So two lanes survives, and on better evidence than before: six photographed
+trays, all two lanes. What genuinely varies is where the first lane ends --
+18, 17, 16, 16, 16 and 20 -- which is why each was measured rather than
+derived. The scare was still worth it: tray shape is per box now, and a box
+nobody has checked is labelled **a guess** in the UI rather than drawn as
+though it were known.
 
 ### A fifth tray: Menagerie
 
@@ -155,12 +162,20 @@ Three things separate a picture of a box from a two-column list:
 | Renaissance | 2 | 16 | photo of the tray |
 | Rising Sun | 2 | 16 | photo of the tray |
 | Menagerie | 2 | 16 | photo of the tray |
-| Plunder | 3 | unknown | reported by the owner |
+| Plunder | 2 | 20 | photo of the tray |
 | everything else | assumed 2 | even split | **nothing** |
 
-The first lanes of the measured two-lane trays hold 18, 17, 16, 16 and 16
-cards, so there is no constant to derive; each was measured. Unmeasured boxes
-split evenly, which is a neutral guess rather than a confident wrong answer.
+Every photographed tray is two lanes, so two is a supported default. The first
+lanes hold 18, 17, 16, 16, 16 and 20 cards, so there is no constant to derive;
+each was measured. Unmeasured boxes split evenly, which is a neutral guess
+rather than a confident wrong answer.
+
+A pattern worth noting across Menagerie and Plunder: a big **non-Supply** pile
+gets its own compartment mid-tray rather than an alphabetical place -- Horse
+in one, Loot in the other -- the same treatment the base cards get, because
+30 Horses and 30 Loot need a deep slot. The landscape stacks are labelled at
+block boundaries: TRAITS and EVENTS in Plunder, EVENTS and WAYS in Menagerie,
+PROPHECIES and EVENTS in Rising Sun.
 
 ## First edition trays order differently
 

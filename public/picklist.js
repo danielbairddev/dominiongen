@@ -21,9 +21,10 @@ export const DEFAULT_GEOMETRY = { columns: 2, fill: "column" };
 // how many slots the first lane holds before the next one starts; leaving it
 // out means the lanes are split evenly.
 //
-// Everything here came from a photograph of a real tray, except Plunder's
-// lane count, which the owner reported. Nothing else is known, so every other
-// box is an even split across two lanes and says so in the UI -- a guess that
+// Everything here came from a photograph of a real tray. All six are two
+// lanes, so two is a well-supported default rather than an assumption; what
+// varies is where the first lane ends, which is why each was measured. Boxes
+// nobody has photographed split evenly and say so in the UI -- a guess that
 // announces itself beats a guess that looks authoritative.
 export const KNOWN_TRAYS = {
   "Base/2": { columns: 2, rows: 18 },
@@ -31,7 +32,7 @@ export const KNOWN_TRAYS = {
   "Renaissance": { columns: 2, rows: 16 },
   "Rising Sun": { columns: 2, rows: 16 },
   "Menagerie": { columns: 2, rows: 16 },
-  "Plunder": { columns: 3 },
+  "Plunder": { columns: 2, rows: 20 },
 };
 
 function knownTray(set, owned) {
@@ -53,7 +54,8 @@ function knownTray(set, owned) {
 // 7: per-box tray shapes; Plunder has three lanes.
 // 8: Menagerie measured.
 // 9: a measured slot sequence wins over the sorting rule.
-export const BOX_MAP_VERSION = 9;
+// 10: Plunder measured at two lanes, not three.
+export const BOX_MAP_VERSION = 10;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the

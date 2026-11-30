@@ -740,12 +740,25 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   eq("its first lane is the first 16, alphabetically",
     men.slots.slice(0, 16).join("|"), menKingdom.slice(0, 16).join("|"));
 
-  // Plunder is three lanes, which is why tray shape cannot be a constant.
+  // Plunder, photographed: two lanes of 20, A-L then M-W.
   const plunder = boxOf("Plunder", 1);
-  eq("Plunder has three lanes", plunder.columns, 3);
+  eq("Plunder has two lanes", plunder.columns, 2);
   ok("Plunder is marked measured", plunder.measured);
-  eq("Plunder splits evenly across three",
-    boxRows(plunder), Math.ceil(plunder.slots.length / 3));
+  eq("Plunder first lane", boxRows(plunder), 20);
+  const plKingdom = plunder.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  });
+  eq("Plunder has 40 piles", plKingdom.length, 40);
+  eq("lane 1 is the first 20 alphabetically",
+    plunder.slots.slice(0, 20).join("|"), plKingdom.slice(0, 20).join("|"));
+
+  // Every tray that has been photographed turned out to be two lanes, so the
+  // default of two is evidence rather than assumption.
+  for (const [set, ed] of [["Base", 2], ["Seaside", 2], ["Renaissance", 1],
+    ["Rising Sun", 1], ["Menagerie", 1], ["Plunder", 1]]) {
+    eq(`${set} is two lanes`, boxOf(set, ed).columns, 2);
+  }
 
   // Everything else is an honest even split over two lanes, flagged as a guess.
   const unmeasured = [["Intrigue", 2], ["Alchemy", 1], ["Prosperity", 2],
@@ -778,6 +791,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // even split or a 16-row grid would both be wrong.
   const menLanes = boxLanes(boxOf("Menagerie", 1));
   eq("Menagerie lanes", menLanes.map((l) => l.length).join("/"), "16/17");
+  eq("Plunder lanes", boxLanes(boxOf("Plunder", 1)).map((l) => l.length).join("/"), "20/23");
 }
 
 // ── A measured tray beats the sorting rule ──────────────────────────────
