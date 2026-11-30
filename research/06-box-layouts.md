@@ -74,6 +74,24 @@ could not. All 27 of its piles are labelled, and reading them off:
 
 That is now a regression test: the app reproduces this tray slot for slot.
 
+## A third tray: Renaissance
+
+A photo of a real **Renaissance** tray: all 25 piles, strictly alphabetical,
+costs running 3, 2, 3, 2, 3, 4 ... so again not cost ordered.
+
+It also shows something the other trays could not: **Artifacts are printed on
+their owner's label**. "Border Guard / Horn/Lantern" is one slot, not three,
+and likewise Flag Bearer/Flag, Treasurer/Key, Swashbuckler/Treasure Chest.
+That is where the cards physically live, so the box map now folds an Artifact
+onto its owner's slot and the pick list names which one to pull. Heirlooms may
+well work the same way in the Nocturne tray, but there is no photo of that, so
+they are left alone.
+
+The lane split is 16 cards / 9, with the first lane also holding slots for
+Coin Tokens and Wooden Cubes. Counting only cards, the three measured trays
+hold 18, 17 and 16 in their first lane, which is why 17 is a default rather
+than a law, and why it is editable per box.
+
 ## First edition trays order differently
 
 A photo of German **1st edition** Dominion, Intrigue and Seaside inlays shows
@@ -81,12 +99,16 @@ a different rule: **by cost, then alphabetically within each cost**. All 24
 base-game cards fit that sequence exactly, every cost group alphabetical,
 flowing $2-$4 down the first lane and $5-$6 down the second.
 
-Two readings of the same expansion that differ in both edition *and*
-language is not enough to attribute the difference -- which is why the English
-Seaside 2E photo mattered. It matches English Base 2E (alphabetical) and not
-German 1E (by cost), so the split is by edition, not language. What a
-translation changes is the *sequence*, since alphabetical order differs per
-language; the *rule* survives translation.
+Two readings that differ in both edition *and* language cannot say which
+mattered, which is why the English photos were needed. What a translation
+changes is the *sequence*, since alphabetical order differs per language; a
+*rule* survives translation.
+
+The tempting conclusion -- 1st edition sorts by cost, 2nd edition by name --
+is wrong. **Renaissance has only ever had one edition and sorts by name.** So
+the division is not edition but era: the original 2008-09 printings sorted by
+cost, and everything modern sorts alphabetically. Three English trays now
+agree on alphabetical: Dominion 2E, Seaside 2E and Renaissance.
 
 Both conventions are offered as orderings in the app, and neither is invented.
 

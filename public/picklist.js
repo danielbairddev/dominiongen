@@ -30,7 +30,8 @@ export const LANE_CAPACITY = 17;
 // 3: the Base box follows the real inlay order rather than plain A-Z.
 // 4: one ordering rule applies to every box.
 // 5: lane capacity of 17, measured off real trays.
-export const BOX_MAP_VERSION = 5;
+// 6: Artifacts live on their owner's slot, as the tray prints them.
+export const BOX_MAP_VERSION = 6;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -136,6 +137,7 @@ function slotSorter(db, order) {
 // A landscape's slot is qualified by its set, because five expansions have
 // Events and they are different stacks sitting in different boxes.
 export function slotFor(card) {
+  if (card && ARTIFACT_PARENTS[card.name]) return ARTIFACT_PARENTS[card.name];
   if (card && card.purpose === "Landscape") {
     for (const t of card.types) {
       if (LANDSCAPE_GROUPS[t]) return `${LANDSCAPE_GROUPS[t]} (${card.set})`;
@@ -143,6 +145,17 @@ export function slotFor(card) {
   }
   return card ? card.name : null;
 }
+
+// The Renaissance tray prints each Artifact on its owner's label -- "Border
+// Guard / Horn/Lantern" is one slot, not three -- because that is where the
+// card physically lives. Read off a photograph of the tray.
+const ARTIFACT_PARENTS = {
+  "Flag": "Flag Bearer",
+  "Horn": "Border Guard",
+  "Lantern": "Border Guard",
+  "Key": "Treasurer",
+  "Treasure Chest": "Swashbuckler",
+};
 
 const GROUP_SLOT = /^(.+) \((.+)\)$/;
 const GROUP_NAMES = new Set(Object.values(LANDSCAPE_GROUPS));

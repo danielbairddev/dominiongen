@@ -641,6 +641,64 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   }
 }
 
+// ── Renaissance tray, and Artifacts ─────────────────────────────────
+
+{
+  // Read off a photograph of a real Renaissance tray. Renaissance has only
+  // ever had one edition and is still alphabetical, which is why the rule is
+  // not "1st edition sorts by cost" -- it is that the modern printings sort
+  // by name.
+  const ORDER = [
+    "Acting Troupe", "Border Guard", "Cargo Ship", "Ducat", "Experiment",
+    "Flag Bearer", "Hideout", "Improve", "Inventor", "Lackeys",
+    "Mountain Village", "Old Witch", "Patron", "Priest", "Recruiter",
+    "Research", "Scepter", "Scholar", "Sculptor", "Seer", "Silk Merchant",
+    "Spices", "Swashbuckler", "Treasurer", "Villain",
+  ];
+  const box = seedBoxMap(db, [{ set: "Renaissance", edition: 1 }], "per-set").boxes[0];
+  const kingdom = box.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  });
+  eq("all 25 Renaissance piles", kingdom.length, 25);
+  eq("in the tray's order", kingdom.join("|"), ORDER.join("|"));
+  const costs = ORDER.map((n) => db.byName.get(n).cost.coins);
+  ok("the tray is not cost ordered", costs.some((c, i) => i && costs[i - 1] > c));
+
+  // Artifacts are printed on their owner's label, so they are not slots.
+  const artifacts = {
+    Flag: "Flag Bearer",
+    Horn: "Border Guard",
+    Lantern: "Border Guard",
+    Key: "Treasurer",
+    "Treasure Chest": "Swashbuckler",
+  };
+  for (const [artifact, owner] of Object.entries(artifacts)) {
+    eq(`${artifact} sits on ${owner}`, slotFor(db.byName.get(artifact)), owner);
+    ok(`${artifact} is not a slot of its own`, !box.slots.includes(artifact));
+  }
+  ok("both Border Guard artifacts share one slot",
+    slotFor(db.byName.get("Horn")) === slotFor(db.byName.get("Lantern")));
+
+  // And a kingdom using one must still say which Artifact to pull.
+  const session = generateSession(db, {
+    owned: ALL, seed: 1,
+    kingdoms: [{ players: 4, board: {
+      kingdom: ["Border Guard", "Treasurer", "Village", "Market", "Smithy",
+        "Militia", "Moat", "Cellar", "Laboratory", "Festival"]
+        .map((n) => db.byName.get(n)),
+      landscapes: [],
+    } }],
+  });
+  const wanted = collectWanted(db, session, { includeBasics: true });
+  ok("Border Guard's slot is wanted", wanted.has("Border Guard"));
+  const bg = wanted.get("Border Guard");
+  ok("and it names the Horn", bg.cards.has("Horn"));
+  ok("and the Lantern", bg.cards.has("Lantern"));
+  ok("Treasurer names the Key", wanted.get("Treasurer").cards.has("Key"));
+  ok("no stray Horn slot", !wanted.has("Horn"));
+}
+
 // ── Report ───────────────────────────────────────────────────────────────────
 
 console.log(`${pass} passed, ${fails.length} failed`);
