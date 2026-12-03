@@ -5,6 +5,8 @@
 - **Copy tiny link (24h)** — 30 characters instead of 800, kept for a day.
 - Links carry the kingdoms, not a seed, so they open for anyone.
 - A Pick list link opens on the Pick list; a Kingdoms link on Kingdoms.
+- Opening a link turns on any expansion it needs, so no card is left
+  homeless.
 
 ## New: Play screen
 - Every card's rules text in one place, searchable.
@@ -12,6 +14,7 @@
 - Cards coloured by type; two-colour cards striped, as printed.
 - A thumbnail of each card's art.
 - Split piles broken open, so you see what the four cards actually do.
+- Card art rows are balanced: ten cards sit 5 + 5, not 7 + 3.
 
 ## Box view
 - Eight trays now match the real boxes, down to the compartment walls.

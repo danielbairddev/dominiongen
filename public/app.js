@@ -4,6 +4,7 @@
 import {
   buildDb, generateSession, eligible, costString, pileSize,
   SET_ORDER, SETS_WITH_SECOND_EDITION, REQUIREMENTS, SHELTER_NAMES, SET_META,
+  ownsCard, slugify,
   pileComponents, pileIsShuffled,
   MIN_PLAYERS, MAX_PLAYERS,
 } from "./engine.js";
@@ -105,16 +106,16 @@ async function boot() {
   if (!shared && state.seed != null) {
     try { regenerate({ reuse: true }); } catch { state.session = null; }
   }
-  show(shared || (state.session ? "picklist" : "generate"));
-  if (shared) toast("Opened a shared set of kingdoms");
+  show(shared ? shared.view : state.session ? "picklist" : "generate");
+  if (shared) toast(sharedMessage(shared));
 
   // Pasting a link into a tab that already has the app open only changes the
   // hash, which does not reload the page -- so handle it here too.
   window.addEventListener("hashchange", () => {
-    const view = loadShared();
-    if (view) {
-      show(view);
-      toast("Opened a shared set of kingdoms");
+    const opened = loadShared();
+    if (opened) {
+      show(opened.view);
+      toast(sharedMessage(opened));
     }
   });
   if (reseeded) toast("Box map re-seeded: each set's landscapes are now one stack");
@@ -135,6 +136,18 @@ function show(view) {
   if (view === "collection") renderCollection();
   if (view === "settings") renderSettings();
   if (view === "boxes") renderBoxes();
+}
+
+// One message, not two racing each other.
+function sharedMessage({ added }) {
+  return added.length
+    ? `Opened a shared kingdom — turned on ${listOf(added)}`
+    : "Opened a shared set of kingdoms";
+}
+
+function listOf(items) {
+  if (items.length === 1) return items[0];
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
 function toast(msg) {
@@ -371,6 +384,49 @@ function shareLink() {
   return url.toString();
 }
 
+// Every card a shared board names, so the sets they come from can be worked
+// out. Trait keys and values are already covered by the landscapes and the
+// kingdom piles.
+function pinnedCardNames(pin) {
+  return [
+    ...(pin.kingdom || []),
+    ...(pin.landscapes || []),
+    pin.ally,
+    pin.prophecy,
+    ...Object.values(pin.extraPiles || {}),
+    ...(pin.druidBoons || []),
+  ].filter(Boolean);
+}
+
+function findCard(name) {
+  return db.byName.get(name) || db.bySlug.get(slugify(name)) || null;
+}
+
+// A shared link is useless if the person opening it does not have the
+// expansions ticked -- the cards have no box to sit in and land under "Not in
+// any box". So turn on whatever the link needs, and say so.
+function enableSetsFor(pins) {
+  const names = pins.flatMap(pinnedCardNames);
+  const added = [];
+  for (const name of names) {
+    const card = findCard(name);
+    if (!card || ownsCard(state.owned, card)) continue;
+    // Prefer the newest edition the card appears in.
+    const edition = Math.max(...card.editions);
+    if (state.owned.some((o) => o.set === card.set && o.edition === edition)) continue;
+    state.owned.push({ set: card.set, edition });
+    const label = SETS_WITH_SECOND_EDITION.has(card.set)
+      ? `${card.set} ${edition}E`
+      : card.set;
+    if (!added.includes(label)) added.push(label);
+  }
+  if (added.length) {
+    state.boxMap = seedBoxMap(db, state.owned, state.boxMap?.style || "per-set", boxOrder());
+    save();
+  }
+  return added;
+}
+
 // Returns the view to open on, or null if there was no shared game.
 function loadShared() {
   const hash = window.location.hash.replace(/^#/, "");
@@ -381,8 +437,14 @@ function loadShared() {
     state.opts.numKingdoms = payload.k.length;
     state.opts.players = payload.p || 4;
     state.pins = payload.k;
+    // Tick the expansions this kingdom needs before building anything, or
+    // its cards have nowhere to sit.
+    const added = enableSetsFor(payload.k);
     regenerate();
-    return payload.view === "picklist" ? "picklist" : "kingdoms";
+    return {
+      view: payload.view === "picklist" ? "picklist" : "kingdoms",
+      added,
+    };
   } catch (err) {
     console.warn("Could not read that shared link:", err.message);
     return null;
@@ -791,6 +853,34 @@ function wireKingdoms() {
   $("#btnTiny").onclick = (e) => copyTinyLink(e.currentTarget);
 }
 
+// `auto-fill` packs greedily, so ten tiles land as seven and three. Pick a
+// column count that spreads them evenly instead: fit as many columns as the
+// width allows, then take the fewest rows that need, then the fewest columns
+// those rows need. Ten tiles become 5 + 5, eleven become 6 + 5. Phones keep
+// the plain packing.
+function balanceGrid(grid, count) {
+  const apply = () => {
+    // On a phone there is no balancing worth doing -- two or three to a row
+    // either way -- so let the stylesheet pack them.
+    if (window.innerWidth <= 680) {
+      grid.style.gridTemplateColumns = "";
+      return;
+    }
+    const width = grid.clientWidth;
+    if (!width || !count) return;
+    const minTile = 126;
+    const gap = 10;
+    const maxCols = Math.max(1, Math.floor((width + gap) / (minTile + gap)));
+    const rows = Math.ceil(count / maxCols);
+    const cols = Math.min(count, Math.ceil(count / rows));
+    const next = `repeat(${cols}, minmax(0, 1fr))`;
+    if (grid.style.gridTemplateColumns !== next) grid.style.gridTemplateColumns = next;
+  };
+  apply();
+  // Re-balance when the pane or phone changes width.
+  if (window.ResizeObserver) new ResizeObserver(apply).observe(grid);
+}
+
 // A card tile: the real artwork from the wiki, served through this app's
 // caching proxy, with the name and cost always legible underneath. If a card
 // has no art -- split piles, mostly -- the tile is just the caption.
@@ -884,6 +974,7 @@ function renderKingdoms() {
         grid.append(tile);
       }
       card.append(grid);
+      balanceGrid(grid, k.kingdomPiles.length);
     } else {
       const piles = el("ul", { className: "piles" });
       for (const p of k.kingdomPiles) {
@@ -909,8 +1000,12 @@ function renderKingdoms() {
 
     const art = state.kingdomView === "art";
     // In art mode these get tiles too, not just text labels.
-    const artRow = (cards, markFor = () => []) => el("div", { className: "art-grid" },
-      ...cards.map((c) => artTile(c, null, markFor(c))));
+    const artRow = (cards, markFor = () => []) => {
+      const grid = el("div", { className: "art-grid" },
+        ...cards.map((c) => artTile(c, null, markFor(c))));
+      balanceGrid(grid, cards.length);
+      return grid;
+    };
 
     const landscapeMark = (l) => {
       const assigned = k.traitAssignments.find((a) => a.trait === l.name);
