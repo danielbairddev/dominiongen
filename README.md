@@ -162,7 +162,13 @@ progress count stays pinned.
 
 ## Sharing
 
-**Copy link** on the Kingdoms screen puts the whole setup in the URL. The link
+**Copy link** on the Kingdoms screen and the Pick list puts the whole setup
+in the URL. **Copy tiny link (24h)** posts it to the server instead and
+copies a ~30 character code in its place; the server holds it in memory for
+a day, so a restart drops them and an expired one gets a page saying so. The
+full link never expires.
+
+The long version: The link
 carries the kingdoms themselves — the ten piles, the landscapes, the Bane, the
 Ally, which pile a Trait landed on, Colony and Shelters — not the seed.
 

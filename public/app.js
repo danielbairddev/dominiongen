@@ -411,24 +411,59 @@ function legacyCopy(text) {
   return copied;
 }
 
-async function copyShareLink(button) {
-  const link = shareLink();
-  if (!link) return;
+async function copyToClipboard(text, button) {
+  const label = button.dataset.label || button.textContent;
+  button.dataset.label = label;
   const done = () => {
     button.textContent = "Copied";
-    setTimeout(() => { button.textContent = "Copy link"; }, 1800);
+    setTimeout(() => { button.textContent = label; }, 1800);
     const box = button.nextElementSibling;
     if (box && box.classList.contains("share-box")) box.remove();
+    return true;
   };
   try {
     if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(text);
       return done();
     }
   } catch { /* fall through to the older route */ }
-  if (legacyCopy(link)) return done();
+  if (legacyCopy(text)) return done();
   // Neither worked, so show the link rather than silently failing.
-  showShareBox(link, button);
+  showShareBox(text, button);
+  return false;
+}
+
+async function copyShareLink(button) {
+  const link = shareLink();
+  if (!link) return;
+  await copyToClipboard(link, button);
+}
+
+// The full link runs to 800-odd characters. This trades it for a short code
+// the server holds in memory for a day.
+async function copyTinyLink(button) {
+  const link = shareLink();
+  if (!link) return;
+  const hash = new URL(link).hash.replace(/^#g=/, "");
+  const label = button.dataset.label || button.textContent;
+  button.dataset.label = label;
+  button.textContent = "Shortening…";
+  try {
+    const res = await fetch("tiny", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ hash }),
+    });
+    if (!res.ok) throw new Error(`server said ${res.status}`);
+    const { code } = await res.json();
+    const url = new URL(window.location.href);
+    url.hash = "";
+    url.search = "";
+    await copyToClipboard(`${url.origin}/t/${code}`, button);
+  } catch (err) {
+    button.textContent = label;
+    toast(`Could not shorten that link: ${err.message}`);
+  }
 }
 
 function showShareBox(link, button) {
@@ -454,6 +489,7 @@ function wirePickList() {
   };
   $("#btnPrint").onclick = () => window.print();
   $("#btnSharePick").onclick = (e) => copyShareLink(e.currentTarget);
+  $("#btnTinyPick").onclick = (e) => copyTinyLink(e.currentTarget);
   $("#teardown").onchange = (e) => { state.teardown = e.target.checked; renderPickList(); };
   $("#segBox").onclick = () => { state.pickView = "box"; save(); renderPickList(); };
   $("#segList").onclick = () => { state.pickView = "list"; save(); renderPickList(); };
@@ -782,6 +818,7 @@ function wireKingdoms() {
   $("#segText").onclick = () => { state.kingdomView = "text"; save(); renderKingdoms(); };
   $("#btnPrintKingdoms").onclick = () => window.print();
   $("#btnShare").onclick = (e) => copyShareLink(e.currentTarget);
+  $("#btnTiny").onclick = (e) => copyTinyLink(e.currentTarget);
 }
 
 // A card tile: the real artwork from the wiki, served through this app's

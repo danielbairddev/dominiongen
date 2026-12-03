@@ -100,6 +100,104 @@ async function getArt(cardName) {
   });
 }
 
+// ── Tiny links ──────────────────────────────────────────────────────────────
+//
+// A share link carries the whole setup in its hash, which runs to 800-odd
+// characters. This trades that for a short code held in memory for a day --
+// long enough to send someone a kingdom, short enough that nothing has to be
+// stored on disk or cleaned up by hand. A restart drops them all, which is
+// the honest bargain for not having a database.
+
+const TINY_TTL_MS = 24 * 60 * 60 * 1000;
+const TINY_MAX = 5000;
+const TINY_MAX_HASH = 8192;
+const tinyLinks = new Map();
+
+function sweepTinyLinks() {
+  const now = Date.now();
+  for (const [code, entry] of tinyLinks) {
+    if (entry.expires <= now) tinyLinks.delete(code);
+  }
+}
+
+function newTinyCode() {
+  for (let i = 0; i < 20; i++) {
+    const code = Math.random().toString(36).slice(2, 9);
+    if (!tinyLinks.has(code)) return code;
+  }
+  return null;
+}
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > limit) {
+        reject(new Error("too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+async function createTinyLink(req, res) {
+  let hash;
+  try {
+    const body = JSON.parse(await readBody(req, 32 * 1024));
+    hash = body && body.hash;
+  } catch {
+    hash = null;
+  }
+  // The hash is base64url, so anything else is not one of ours.
+  if (typeof hash !== "string" || !hash || hash.length > TINY_MAX_HASH
+      || !/^[A-Za-z0-9_-]+$/.test(hash)) {
+    res.writeHead(400, { "content-type": "application/json" });
+    return res.end(JSON.stringify({ error: "bad hash" }));
+  }
+
+  sweepTinyLinks();
+  if (tinyLinks.size >= TINY_MAX) {
+    // Drop the oldest rather than refuse; Map keeps insertion order.
+    tinyLinks.delete(tinyLinks.keys().next().value);
+  }
+  const code = newTinyCode();
+  if (!code) {
+    res.writeHead(503, { "content-type": "application/json" });
+    return res.end(JSON.stringify({ error: "no code available" }));
+  }
+  const expires = Date.now() + TINY_TTL_MS;
+  tinyLinks.set(code, { hash, expires });
+  console.log(`tiny link ${code} -> ${hash.length} chars, ${tinyLinks.size} held`);
+  res.writeHead(200, { "content-type": "application/json" });
+  res.end(JSON.stringify({ code, expires }));
+}
+
+function followTinyLink(code, res) {
+  sweepTinyLinks();
+  const entry = tinyLinks.get(code);
+  if (!entry) {
+    res.writeHead(404, { "content-type": "text/html; charset=utf-8" });
+    return res.end(
+      '<!DOCTYPE html><meta charset="utf-8">'
+      + '<title>Link expired</title>'
+      + '<body style="font:16px system-ui;background:#15171c;color:#eef1f6;'
+      + 'padding:40px;max-width:32em;margin:0 auto">'
+      + "<h1 style=\"color:#e8b23a;font-size:18px\">That link has expired</h1>"
+      + "<p>Tiny links last 24 hours. Ask for a fresh one, or use the full "
+      + "link, which never expires.</p>"
+      + '<p><a href="/" style="color:#e8b23a">Open the kingdom builder</a></p>',
+    );
+  }
+  res.writeHead(302, { location: `/#g=${entry.hash}`, "cache-control": "no-store" });
+  res.end();
+}
+
 // ── Server ──────────────────────────────────────────────────────────────────
 
 http.createServer(async (req, res) => {
@@ -108,6 +206,14 @@ http.createServer(async (req, res) => {
   if (url.pathname === "/healthz") {
     res.writeHead(200, { "content-type": "text/plain" });
     return res.end("ok");
+  }
+
+  if (url.pathname === "/tiny" && req.method === "POST") {
+    return createTinyLink(req, res);
+  }
+
+  if (url.pathname.startsWith("/t/")) {
+    return followTinyLink(decodeURIComponent(url.pathname.slice("/t/".length)), res);
   }
 
   if (url.pathname.startsWith("/art/")) {
