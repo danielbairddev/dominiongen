@@ -42,7 +42,6 @@ const state = {
   seed: null,
   session: null,
   checks: {},
-  teardown: false,
   pickView: "box",
   kingdomView: "art",
   playQuery: "",
@@ -494,7 +493,6 @@ function wirePickList() {
   $("#btnPrint").onclick = () => window.print();
   $("#btnSharePick").onclick = (e) => copyShareLink(e.currentTarget);
   $("#btnTinyPick").onclick = (e) => copyTinyLink(e.currentTarget);
-  $("#teardown").onchange = (e) => { state.teardown = e.target.checked; renderPickList(); };
   $("#segBox").onclick = () => { state.pickView = "box"; save(); renderPickList(); };
   $("#segList").onclick = () => { state.pickView = "list"; save(); renderPickList(); };
 }
@@ -517,7 +515,6 @@ function renderBoxView(body) {
   for (const box of state.boxMap.boxes) {
     if (!box.slots.length) continue;
     const hits = box.slots.filter((n) => wanted.has(n));
-    if (state.teardown && !hits.some((n) => checks[n])) continue;
 
     // One element per lane, because a real tray's lanes are uneven.
     const lanes = boxLanes(box);
@@ -666,7 +663,6 @@ function renderPickList() {
     return;
   }
   $("#pickHeader").hidden = false;
-  $("#teardown").checked = state.teardown;
   $("#segBox").classList.toggle("on", state.pickView === "box");
   $("#segList").classList.toggle("on", state.pickView === "list");
 
@@ -698,19 +694,17 @@ function renderPickList() {
   }
 
   for (const box of groups) {
-    const rows = state.teardown ? box.rows.filter((r) => checks[r.slotKey]) : box.rows;
-    if (!rows.length) continue;
+    if (!box.rows.length) continue;
     const group = el("div", { className: "box-group" });
     group.append(el("h3", {},
       el("span", { textContent: box.name }),
-      el("span", { className: "muted", textContent: `${rows.length} pile${rows.length === 1 ? "" : "s"}` }),
+      el("span", { className: "muted", textContent: `${box.rows.length} pile${box.rows.length === 1 ? "" : "s"}` }),
       box.unplaced
         ? el("span", { className: "muted", textContent: "— add these to a box so they get sorted next time" })
         : null,
     ));
 
     for (const r of box.rows) {
-      if (state.teardown && !checks[r.slotKey]) continue;
       const isDone = !!checks[r.slotKey];
       const cb = el("input", { type: "checkbox" });
       cb.checked = isDone;
@@ -759,7 +753,6 @@ function appendBaseCardTable(body, pl, { tickable = false } = {}) {
       const isDone = !!checks[r.name];
       let tick = null;
       if (tickable) {
-        if (state.teardown && !isDone) continue;
         const cb = el("input", { type: "checkbox" });
         cb.checked = isDone;
         cb.onchange = () => togglePile(r.name, cb.checked);

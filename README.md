@@ -70,8 +70,8 @@ Kingdom piles to landscapes, non-Supply piles and basics.
    refresh, and **Copy link** shares the setup. Copper through Curse are
    dimmed, since they are out every game; Potion, Platinum, Colony, Ruins and
    Shelters still light up, because those are conditional. **Base cards**
-   lights the lot if you want them listed. Teardown mode reuses the same thing
-   for putting cards away.
+   lights the lot if you want them listed. The same list, walked in reverse,
+   is the put-away list.
 5. **Kingdoms** — the card each table takes away, as real card artwork or as a
    plain list, on a toggle. **Copy link** shares the exact kingdoms.
 6. **Play** — every card's rules text in one place, for reading mid-game.

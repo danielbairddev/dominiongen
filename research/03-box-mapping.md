@@ -123,7 +123,10 @@ Design points that fall out of the rules:
 - **Mats and tokens** are a separate shopping list per kingdom, not per box.
 - **Return trip.** The rulebook's whole premise is that cards go back to their
   slots. The same list sorted by slot works as a put-away list; a "teardown"
-  view is nearly free to build.
+  view is nearly free to build. *(Built, then removed: it showed only the
+  piles you had ticked, so it depended on ticking everything as you pulled.
+  Once the progress counter went, nothing encouraged that, and it would
+  increasingly have shown an empty list. The ordinary list does the job.)*
 
 ## Per-kingdom breakdown
 

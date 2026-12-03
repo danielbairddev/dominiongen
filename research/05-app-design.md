@@ -45,7 +45,8 @@ Seeded RNG, so a session is reproducible from a seed.
    unique-piles-across-kingdoms toggle; bans; per-expansion quotas; requirements.
 4. **Pick list** — the money screen. Grouped by box, ordered by slot, each row
    `☐ Card name → K1, K3`. Big type. Checkboxes persisted so you can put the
-   phone down. A "teardown" toggle re-uses the same list for putting cards away.
+   phone down. *(A "teardown" toggle was built and later removed -- see
+   03-box-mapping.md.)*
 5. **Kingdom N** — the per-table card: 10 piles with cost/set, landscapes,
    Ally/Prophecy, Trait attachments, extra and non-Supply piles, base-card counts
    for *that* table's player count, mats/tokens, verbatim `Setup:` lines.

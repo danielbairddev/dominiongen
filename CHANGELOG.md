@@ -54,6 +54,9 @@ The Pick list draws each box from above and lights up the piles to pull.
 - **No more "0 of 15 pulled".** With only a few piles per box the count was
   not earning its place, and the toolbar no longer follows you down the page.
   Ticking piles off still works.
+- **Teardown mode is gone.** It only ever showed the piles you had ticked, so
+  it depended on ticking everything as you pulled. Putting cards away is the
+  same list walked the other way.
 - **A Settings tab**, holding box ordering, the base-card preference and the
   box layout editor.
 - **The box layout editor is hidden by default.** The shipped layouts already
