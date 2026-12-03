@@ -400,7 +400,8 @@ ul.piles .sz { color: var(--dim); font-size: 12px; }
 
 .art-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  /* The fallback before balanceGrid measures, and what phones keep. */
+  grid-template-columns: repeat(auto-fill, minmax(126px, 160px));
   gap: 10px;
   margin-bottom: 4px;
 }

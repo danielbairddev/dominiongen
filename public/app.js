@@ -858,6 +858,12 @@ function wireKingdoms() {
 // width allows, then take the fewest rows that need, then the fewest columns
 // those rows need. Ten tiles become 5 + 5, eleven become 6 + 5. Phones keep
 // the plain packing.
+// Every tile is the same width wherever it appears -- kingdom piles,
+// landscapes, non-Supply -- and close to what they were before the rows were
+// balanced. Without a cap a row of two stretches each tile across half the
+// page.
+const MAX_TILE = 160;
+
 function balanceGrid(grid, count) {
   const apply = () => {
     // On a phone there is no balancing worth doing -- two or three to a row
@@ -873,7 +879,9 @@ function balanceGrid(grid, count) {
     const maxCols = Math.max(1, Math.floor((width + gap) / (minTile + gap)));
     const rows = Math.ceil(count / maxCols);
     const cols = Math.min(count, Math.ceil(count / rows));
-    const next = `repeat(${cols}, minmax(0, 1fr))`;
+    // Cap the track width, or a row of two tiles stretches each to half the
+    // page. Tracks still shrink below this when the columns will not fit.
+    const next = `repeat(${cols}, minmax(0, ${MAX_TILE}px))`;
     if (grid.style.gridTemplateColumns !== next) grid.style.gridTemplateColumns = next;
   };
   apply();
