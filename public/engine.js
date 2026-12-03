@@ -283,7 +283,11 @@ function companionCards(db, cardsInUse) {
 
 // ── 5. Basic supply & heirlooms ──────────────────────────────────────────────
 
-const DEFAULT_BASIC = ["Copper", "Silver", "Gold", "Estate", "Duchy", "Province", "Curse"];
+// The seven that are in every single game, so they live on the table rather
+// than being fetched. Potion, Platinum, Colony, Ruins and Shelters are basic
+// cards too, but they are conditional -- those do have to be fetched.
+export const ALWAYS_OUT_BASICS = ["Copper", "Silver", "Gold", "Estate", "Duchy", "Province", "Curse"];
+const DEFAULT_BASIC = ALWAYS_OUT_BASICS;
 const HEIRLOOM = /Heirloom: (.*)$/m;
 export const SHELTER_NAMES = ["Hovel", "Necropolis", "Overgrown Estate"];
 

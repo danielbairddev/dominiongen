@@ -47,6 +47,10 @@ const state = {
   kingdomView: "art",
   playQuery: "",
   playFilter: null,
+  // The box layout editor is a one-time setup most players never need.
+  showBoxes: false,
+  // Copper through Curse are out every game, so lighting them up is noise.
+  highlightBasics: false,
 };
 
 // ── Persistence ──────────────────────────────────────────────────────────────
@@ -87,7 +91,6 @@ async function boot() {
   for (const b of $("#nav").children) {
     b.onclick = () => show(b.dataset.view);
   }
-  trackHeaderHeight();
   wireGenerate();
   wireKingdoms();
   wirePlay();
@@ -116,22 +119,10 @@ async function boot() {
   if (reseeded) toast("Box map re-seeded: each set's landscapes are now one stack");
 }
 
-// The sticky panels sit directly under the header, so they need its real
-// height -- which changes when the tab strip wraps, or the phone rotates.
-function trackHeaderHeight() {
-  const header = document.querySelector("header");
-  if (!header) return;
-  const set = () => {
-    document.documentElement.style.setProperty(
-      "--header-h", `${Math.round(header.getBoundingClientRect().height)}px`);
-  };
-  set();
-  if (window.ResizeObserver) new ResizeObserver(set).observe(header);
-  window.addEventListener("orientationchange", () => setTimeout(set, 120));
-}
-
 function show(view) {
+  if (view === "boxes" && !state.showBoxes) view = "collection";
   state.view = view;
+  $('#nav button[data-view="boxes"]').hidden = !state.showBoxes;
   for (const b of $("#nav").children) b.classList.toggle("on", b.dataset.view === view);
   for (const name of ["generate", "picklist", "kingdoms", "play", "collection", "boxes"]) {
     $(`#view-${name}`).hidden = name !== view;
@@ -393,25 +384,57 @@ function loadShared() {
   }
 }
 
+// The modern clipboard API only exists in a secure context, and this is
+// served over plain http on an IP, so the old selection-and-execCommand
+// route is the one that actually fires there. It needs a user gesture,
+// which a click handler is.
+function legacyCopy(text) {
+  const ta = el("textarea", { value: text, readOnly: true });
+  ta.style.cssText = "position:fixed;top:-1000px;opacity:0";
+  document.body.append(ta);
+  const selection = document.getSelection();
+  const previous = selection.rangeCount ? selection.getRangeAt(0) : null;
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch { copied = false; }
+  ta.remove();
+  // Put the user's own selection back.
+  if (previous) {
+    selection.removeAllRanges();
+    selection.addRange(previous);
+  }
+  return copied;
+}
+
 async function copyShareLink(button) {
   const link = shareLink();
   if (!link) return;
-  try {
-    await navigator.clipboard.writeText(link);
+  const done = () => {
     button.textContent = "Copied";
     setTimeout(() => { button.textContent = "Copy link"; }, 1800);
-    return;
-  } catch { /* the clipboard API needs https, and this is http over an IP */ }
-  // Show it instead of using prompt(), which would freeze the page.
-  showShareBox(link);
+    const box = button.nextElementSibling;
+    if (box && box.classList.contains("share-box")) box.remove();
+  };
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(link);
+      return done();
+    }
+  } catch { /* fall through to the older route */ }
+  if (legacyCopy(link)) return done();
+  // Neither worked, so show the link rather than silently failing.
+  showShareBox(link, button);
 }
 
-function showShareBox(link) {
-  let box = $("#shareBox");
-  if (!box) {
-    box = el("input", { id: "shareBox", type: "text", readOnly: true });
+function showShareBox(link, button) {
+  let box = button.nextElementSibling;
+  if (!box || !box.classList.contains("share-box")) {
+    box = el("input", { className: "share-box", type: "text", readOnly: true });
     box.onclick = () => box.select();
-    $("#btnShare").after(box);
+    button.after(box);
   }
   box.value = link;
   box.hidden = false;
@@ -428,7 +451,13 @@ function wirePickList() {
     renderPickList();
   };
   $("#btnPrint").onclick = () => window.print();
+  $("#btnSharePick").onclick = (e) => copyShareLink(e.currentTarget);
   $("#teardown").onchange = (e) => { state.teardown = e.target.checked; renderPickList(); };
+  $("#highlightBasics").onchange = (e) => {
+    state.highlightBasics = e.target.checked;
+    save();
+    renderPickList();
+  };
   $("#segBox").onclick = () => { state.pickView = "box"; save(); renderPickList(); };
   $("#segList").onclick = () => { state.pickView = "list"; save(); renderPickList(); };
 }
@@ -443,7 +472,9 @@ function togglePile(name, on) {
 // ── Box view: the tray from above, with the piles you want lit up ────────────
 
 function renderBoxView(body) {
-  const wanted = collectWanted(db, state.session, { includeBasics: true });
+  const wanted = collectWanted(db, state.session, {
+    basics: state.highlightBasics ? "all" : "conditional",
+  });
   const checks = checksFor();
   let total = 0;
   let done = 0;
@@ -604,6 +635,7 @@ function renderPickList() {
   }
   $("#pickHeader").hidden = false;
   $("#teardown").checked = state.teardown;
+  $("#highlightBasics").checked = !!state.highlightBasics;
   $("#segBox").classList.toggle("on", state.pickView === "box");
   $("#segList").classList.toggle("on", state.pickView === "list");
 
@@ -1201,6 +1233,11 @@ function wireCollection() {
     afterCollectionChange();
   };
   $("#btnNoSets").onclick = () => { state.owned = []; afterCollectionChange(); };
+  $("#showBoxes").onchange = (e) => {
+    state.showBoxes = e.target.checked;
+    save();
+    show(state.showBoxes ? "boxes" : "collection");
+  };
 }
 
 function afterCollectionChange() {
@@ -1238,6 +1275,7 @@ function trayNote(set) {
 }
 
 function renderCollection() {
+  $("#showBoxes").checked = !!state.showBoxes;
   const list = $("#setList");
   list.textContent = "";
   for (const set of SET_ORDER) {
@@ -1249,7 +1287,7 @@ function renderCollection() {
 
     const row = el("div", { className: "set-row" + (any ? " on" : "") });
     if (twoEd) {
-      row.append(
+      row.append(...[
         el("div", { className: "set-title" },
           setBadge(set),
           el("span", { className: "nm", textContent: set })),
@@ -1264,9 +1302,9 @@ function renderCollection() {
         ),
         el("div", { className: "cnt", textContent: any ? `${count} kingdom piles` : "" }),
         any ? trayNote(set) : null,
-      );
+      ].filter(Boolean));
     } else {
-      row.append(
+      row.append(...[
         el("label", { className: "inline set-title" },
           Object.assign(el("input", { type: "checkbox" }), {
             checked: owns(set, 1),
@@ -1277,7 +1315,7 @@ function renderCollection() {
         ),
         el("div", { className: "cnt", textContent: any ? `${count} kingdom piles` : "" }),
         any ? trayNote(set) : null,
-      );
+      ].filter(Boolean));
     }
     list.append(row);
   }

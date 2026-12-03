@@ -30,10 +30,9 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* The title and tabs scroll away: on a phone they were holding 87px of a
+   812px screen permanently. The toolbar below still sticks. */
 header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   padding: 10px 16px 0;
@@ -75,10 +74,8 @@ main { padding: 16px; max-width: 1100px; margin: 0 auto; }
   margin-bottom: 16px;
 }
 
-/* The offset follows the measured header height (set in app.js), because the
-   tab strip is a different height on a phone than on a desktop. A hardcoded
-   value sends this panel behind the header as soon as it is wrong. */
-.panel.sticky { position: sticky; top: var(--header-h, 86px); z-index: 10; }
+/* With the header scrolling away, the toolbar sticks to the top itself. */
+.panel.sticky { position: sticky; top: 0; z-index: 10; }
 
 .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
 .row.between { align-items: center; }
@@ -518,7 +515,7 @@ ul.piles .sz { color: var(--dim); font-size: 12px; }
 .set-title { display: flex; align-items: center; gap: 8px; }
 .set-row .setbadge { width: 30px; height: 26px; opacity: 1; border-bottom-width: 2px; }
 .set-row .setbadge img { max-height: 22px; }
-#shareBox { flex: 1; min-width: 220px; font-size: 12px; font-family: ui-monospace, monospace; }
+.share-box { flex: 1; min-width: 220px; font-size: 12px; font-family: ui-monospace, monospace; }
 
 /* ── Play view: what's inside a mixed pile ── */
 
@@ -605,3 +602,8 @@ ul.piles .sz { color: var(--dim); font-size: 12px; }
 .tray-note.known { color: var(--good); }
 /* A compartment whose position is derived rather than seen in a photo. */
 .cell.component.guessed .cell-name::after { content: " ?"; opacity: .7; }
+.advanced {
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+  align-items: flex-start; gap: 8px; color: var(--dim); font-size: 13px;
+}
+.advanced input { margin-top: 2px; }

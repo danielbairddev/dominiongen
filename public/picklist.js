@@ -5,7 +5,9 @@
 // every pile to pull, which kingdom(s) it goes to -- so you make one pass
 // through the boxes instead of one pass per kingdom.
 
-import { SET_ORDER, STARTING_COPPER, STARTING_ESTATES } from "./engine.js";
+import {
+  SET_ORDER, STARTING_COPPER, STARTING_ESTATES, ALWAYS_OUT_BASICS,
+} from "./engine.js";
 
 // Purposes that correspond to something you physically pick up. Mixed-pile
 // cards (the individual Knights, Augurs, split-pile halves) live inside their
@@ -562,9 +564,13 @@ function itemsFor(game) {
 // slot -> { kingdoms, notes, cards }. For a kingdom pile the slot is the card
 // itself; for a landscape it is that type's stack, and `cards` names the ones
 // to pull out of it.
-// `includeBasics` adds Copper, Estate, Potion and friends, which the list view
-// keeps in its own table but the box view wants to light up in place.
-export function collectWanted(db, session, { includeBasics = false } = {}) {
+// `basics` says which base cards to light up in place:
+//   "none"        -- the list view keeps them all in its own table
+//   "conditional" -- only the ones a game might not use: Potion, Platinum,
+//                    Colony, Ruins, Shelters. The seven that are out every
+//                    game are already on the table, so lighting them is noise
+//   "all"         -- every base card
+export function collectWanted(db, session, { basics = "none" } = {}) {
   const wanted = new Map();
   const want = (cardName, kingdom, note) => {
     const card = db.byName.get(cardName);
@@ -582,8 +588,9 @@ export function collectWanted(db, session, { includeBasics = false } = {}) {
 
   for (const game of session.kingdoms) {
     for (const item of itemsFor(game)) want(item.name, game.index, item.note);
-    if (includeBasics) {
+    if (basics !== "none") {
       for (const p of game.basicPiles) {
+        if (basics === "conditional" && ALWAYS_OUT_BASICS.includes(p.card.name)) continue;
         want(p.card.name, game.index, p.size ? `×${p.size}` : null);
       }
     }

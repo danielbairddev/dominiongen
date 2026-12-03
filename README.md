@@ -60,14 +60,18 @@ Kingdom piles to landscapes, non-Supply piles and basics.
 ## How to use it
 
 1. **Collection** — tick the expansions you own, and which edition. Once.
-2. **Boxes** — seed a box map from your collection, then fix it to match how your
-   cards actually sit: rename and reorder boxes, set how many lanes each one has
-   and whether piles run down the lanes or across, and move a pile between boxes.
-   Once. This is the shape the box view draws.
+2. **Boxes** — hidden by default, since the shipped tray layouts already match
+   the factory boxes. Turn it on at the foot of the Collection screen if your
+   cards are arranged differently: rename and reorder boxes, set how many lanes
+   each has, and move piles between them.
 3. **Generate** — how many kingdoms, players per kingdom, all-at-once vs.
    one-after-another, landscape count, any guarantees.
 4. **Pick list** — box view or list, whichever you prefer. Ticks survive a
-   refresh. Teardown mode reuses the same thing for putting cards away.
+   refresh, and **Copy link** shares the setup. Copper through Curse are
+   dimmed, since they are out every game; Potion, Platinum, Colony, Ruins and
+   Shelters still light up, because those are conditional. **Base cards**
+   lights the lot if you want them listed. Teardown mode reuses the same thing
+   for putting cards away.
 5. **Kingdoms** — the card each table takes away, as real card artwork or as a
    plain list, on a toggle. **Copy link** shares the exact kingdoms.
 6. **Play** — every card's rules text in one place, for reading mid-game.
@@ -150,11 +154,11 @@ before putting this anywhere public.
 ## On a phone
 
 The whole thing is meant to be used standing over a box with a phone in one
-hand, so: the tab strip scrolls sideways rather than wrapping, the sticky
-toolbar collapses to a single scrollable line, and the pick list drops to one
-column of large type. The sticky offset is measured from the real header
-height rather than hardcoded — a fixed value is wrong the moment the header
-changes size, and sends the toolbar sliding behind it.
+hand, so: the tab strip scrolls sideways rather than wrapping, the toolbar
+collapses to a single scrollable line, and the pick list drops to one column
+of large type. The title and tabs scroll away rather than floating — they
+were holding 87px of an 812px screen permanently — while the toolbar with the
+progress count stays pinned.
 
 ## Sharing
 

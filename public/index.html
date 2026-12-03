@@ -82,8 +82,10 @@
         <button id="segBox" class="on">Box view</button><button id="segList">List</button>
       </span>
       <span class="grow"></span>
+      <label class="inline" title="Copper through Curse are out every game, so they are dimmed unless you want them listed."><input type="checkbox" id="highlightBasics"> Base cards</label>
       <label class="inline"><input type="checkbox" id="teardown"> Teardown</label>
       <button id="btnClearChecks">Reset ticks</button>
+      <button id="btnSharePick">Copy link</button>
       <button id="btnPrint">Print</button>
     </div>
   </div>
@@ -127,6 +129,11 @@
       <button id="btnNoSets">Clear</button>
     </div>
     <div id="setList" class="set-list"></div>
+    <label class="inline advanced">
+      <input type="checkbox" id="showBoxes">
+      <span>Show the box layout editor — only needed if your boxes are
+        arranged differently from the factory trays.</span>
+    </label>
   </div>
 </section>
 

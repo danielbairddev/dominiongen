@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   buildDb, generateSession, eligible, pileSize, SET_ORDER, SUN_TOKENS,
-  pileComponents, pileIsShuffled, SHELTER_NAMES,
+  pileComponents, pileIsShuffled, SHELTER_NAMES, ALWAYS_OUT_BASICS,
 } from "../public/engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
@@ -372,12 +372,27 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   });
 
   const plain = collectWanted(db, session);
-  const withBasics = collectWanted(db, session, { includeBasics: true });
+  const withBasics = collectWanted(db, session, { basics: "all" });
+  const conditional = collectWanted(db, session, { basics: "conditional" });
   ok("basics excluded by default", !plain.has("Copper"));
   ok("basics included on request", withBasics.has("Copper"));
   ok("basics are tagged with every table that needs them",
     withBasics.get("Copper").kingdoms.size === 2);
-  ok("kingdom piles survive includeBasics", withBasics.size > plain.size);
+  ok("kingdom piles survive the basics option", withBasics.size > plain.size);
+
+  // The seven that are out every game are noise in the box view; the
+  // conditional ones still have to be fetched.
+  for (const n of ALWAYS_OUT_BASICS) {
+    ok(`${n} is not lit when only conditionals are`, !conditional.has(n));
+  }
+  ok("conditional sits between none and all",
+    conditional.size >= plain.size && conditional.size <= withBasics.size);
+  const anyConditional = ["Potion", "Platinum", "Colony", "Ruins", "Shelters"];
+  for (const n of anyConditional) {
+    if (withBasics.has(n)) {
+      ok(`${n} is still lit as a conditional`, conditional.has(n));
+    }
+  }
 
   // Every wanted pile must sit in some box, or the box view cannot show it.
   const slots = new Set(map.boxes.flatMap((b) => b.slots));
@@ -432,7 +447,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   const session = generateSession(db, {
     owned: ALL, seed: 7, kingdoms: [{ players: 4 }, { players: 2 }],
   });
-  const wanted = collectWanted(db, session, { includeBasics: true });
+  const wanted = collectWanted(db, session, { basics: "all" });
   for (const game of session.kingdoms) {
     for (const l of game.landscapes) {
       const slot = slotFor(l);
@@ -716,7 +731,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
       landscapes: [],
     } }],
   });
-  const wanted = collectWanted(db, session, { includeBasics: true });
+  const wanted = collectWanted(db, session, { basics: "all" });
   ok("Border Guard's slot is wanted", wanted.has("Border Guard"));
   const bg = wanted.get("Border Guard");
   ok("and it names the Horn", bg.cards.has("Horn"));
