@@ -153,6 +153,13 @@ before putting this anywhere public.
 
 ## On a phone
 
+`test/mobile-sweep.js` is a layout check to paste into the browser console at
+375px: it walks every tab and reports anything clipped, overflowing or past
+the right edge. The unit suite cannot see layout, so this is its counterpart.
+It has caught a segmented control squeezed to 31px and card names cut to
+"Triumphal Ar…".
+
+
 The whole thing is meant to be used standing over a box with a phone in one
 hand, so: the tab strip scrolls sideways rather than wrapping, the toolbar
 collapses to a single scrollable line, and the pick list drops to one column

@@ -28,6 +28,8 @@
 
 ## Fixed
 - "null" under unowned expansions on Collection.
+- On a phone: long names were chopped to "W… Way of the B…", and the Card
+  art / List switch was squeezed to nothing.
 - Copy link showed the link instead of copying it.
 - Odd slot counts drew a third lane that doesn't exist.
 - Landscape stacks sat at the bottom of a box, not where they really are —
