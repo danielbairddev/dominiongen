@@ -74,8 +74,9 @@ main { padding: 16px; max-width: 1100px; margin: 0 auto; }
   margin-bottom: 16px;
 }
 
-/* With the header scrolling away, the toolbar sticks to the top itself. */
-.panel.sticky { position: sticky; top: 0; z-index: 10; }
+/* The toolbar scrolls with the page: it is set-once controls, not something
+   worth parking over the content. */
+.panel.toolbar { padding: 10px 16px; }
 
 .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
 .row.between { align-items: center; }
@@ -141,10 +142,6 @@ label.mode input { margin-top: 3px; }
 .reqs label.inline:has(input:checked) { border-color: var(--accent); color: var(--accent); }
 
 /* ── Pick list ── */
-
-.progress { height: 5px; background: var(--panel-2); border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
-#progressBar { height: 100%; width: 0; background: var(--good); transition: width .18s; }
-.counter { font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .box-group { margin-bottom: 20px; }
 .box-group > h3 {
@@ -352,18 +349,16 @@ ul.piles .sz { color: var(--dim); font-size: 12px; }
   nav::-webkit-scrollbar { display: none; }
   nav button { white-space: nowrap; padding: 8px 10px; }
 
-  /* The sticky bar must not eat a quarter of the screen, so its controls go
-     on one line that scrolls sideways rather than wrapping to two rows. */
-  .panel.sticky { padding: 7px 10px; border-radius: 0 0 10px 10px; }
-  .panel.sticky .row {
+  /* The toolbar's controls go on one line that scrolls sideways rather than
+     wrapping to three rows on a narrow screen. */
+  .panel.toolbar { padding: 7px 10px; }
+  .panel.toolbar .row {
     gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
   }
-  .panel.sticky .row::-webkit-scrollbar { display: none; }
-  .panel.sticky .grow { display: none; }
-  .panel.sticky button { flex: none; padding: 6px 10px; font-size: 13px; }
-  .panel.sticky .counter { flex: none; font-size: 13px; }
-  .panel.sticky label.inline { flex: none; white-space: nowrap; font-size: 13px; }
-  .progress { margin-bottom: 7px; }
+  .panel.toolbar .row::-webkit-scrollbar { display: none; }
+  .panel.toolbar .grow { display: none; }
+  .panel.toolbar button { flex: none; padding: 6px 10px; font-size: 13px; }
+  .panel.toolbar label.inline { flex: none; white-space: nowrap; font-size: 13px; }
 
   .row { gap: 10px; }
   .art-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }

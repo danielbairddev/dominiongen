@@ -106,14 +106,15 @@ async function boot() {
   if (!shared && state.seed != null) {
     try { regenerate({ reuse: true }); } catch { state.session = null; }
   }
-  show(shared ? "kingdoms" : state.session ? "picklist" : "generate");
+  show(shared || (state.session ? "picklist" : "generate"));
   if (shared) toast("Opened a shared set of kingdoms");
 
   // Pasting a link into a tab that already has the app open only changes the
   // hash, which does not reload the page -- so handle it here too.
   window.addEventListener("hashchange", () => {
-    if (loadShared()) {
-      show("kingdoms");
+    const view = loadShared();
+    if (view) {
+      show(view);
       toast("Opened a shared set of kingdoms");
     }
   });
@@ -361,6 +362,9 @@ function shareLink() {
     v: SHARE_VERSION,
     p: playerCount(),
     k: state.session.kingdoms.map(boardOf),
+    // Open where it was copied from: a pick list link is for fetching cards,
+    // a kingdoms link is for reading them.
+    view: state.view === "picklist" ? "picklist" : "kingdoms",
   };
   const url = new URL(window.location.href);
   url.hash = `g=${encodeShare(payload)}`;
@@ -368,21 +372,21 @@ function shareLink() {
   return url.toString();
 }
 
-// Returns true if a shared game was loaded.
+// Returns the view to open on, or null if there was no shared game.
 function loadShared() {
   const hash = window.location.hash.replace(/^#/, "");
-  if (!hash.startsWith("g=")) return false;
+  if (!hash.startsWith("g=")) return null;
   try {
     const payload = decodeShare(hash.slice(2));
-    if (!payload || !Array.isArray(payload.k) || !payload.k.length) return false;
+    if (!payload || !Array.isArray(payload.k) || !payload.k.length) return null;
     state.opts.numKingdoms = payload.k.length;
     state.opts.players = payload.p || 4;
     state.pins = payload.k;
     regenerate();
-    return true;
+    return payload.view === "picklist" ? "picklist" : "kingdoms";
   } catch (err) {
     console.warn("Could not read that shared link:", err.message);
-    return false;
+    return null;
   }
 }
 
@@ -509,8 +513,6 @@ function renderBoxView(body) {
     basics: state.highlightBasics ? "all" : "conditional",
   });
   const checks = checksFor();
-  let total = 0;
-  let done = 0;
 
   for (const box of state.boxMap.boxes) {
     if (!box.slots.length) continue;
@@ -532,7 +534,6 @@ function renderBoxView(body) {
     for (const slot of box.slots) {
       const entry = isComponentSlot(slot) ? undefined : wanted.get(slot);
       const isDone = !!checks[slot];
-      if (entry) { total++; if (isDone) done++; }
       const { label, set, group, component } = slotDisplay(db, slot);
 
       const guessed = component && (box.estimatedSlots || []).includes(slot);
@@ -586,8 +587,6 @@ function renderBoxView(body) {
       grid,
     ));
   }
-
-  return { total, done };
 }
 
 // The first slot of each kind within a lane, so the view can show a tray's
@@ -681,11 +680,8 @@ function renderPickList() {
     ));
   }
 
-  let total = 0;
-  let done = 0;
-
   if (state.pickView === "box") {
-    ({ total, done } = renderBoxView(body));
+    renderBoxView(body);
     if (pl.unplaced.length) {
       body.append(el("div", { className: "banner warn" },
         el("h4", { textContent: "Not in any box" }),
@@ -693,7 +689,6 @@ function renderPickList() {
       ));
     }
     appendBaseCardTable(body, pl, { tickable: false });
-    setProgress(total, done);
     return;
   }
 
@@ -716,9 +711,7 @@ function renderPickList() {
 
     for (const r of box.rows) {
       if (state.teardown && !checks[r.slotKey]) continue;
-      total++;
       const isDone = !!checks[r.slotKey];
-      if (isDone) done++;
       const cb = el("input", { type: "checkbox" });
       cb.checked = isDone;
       const row = el("label", { className: "pick" + (isDone ? " done" : "") },
@@ -746,25 +739,12 @@ function renderPickList() {
     body.append(group);
   }
 
-  // Base cards are piles you pull too, so they count toward progress here the
-  // same way their slots do in the box view.
-  const base = appendBaseCardTable(body, pl, { tickable: true });
-  setProgress(total + base.total, done + base.done);
-}
-
-function setProgress(total, done) {
-  $("#pickProgress").textContent = state.teardown
-    ? `${total} pile${total === 1 ? "" : "s"} to put away`
-    : `${done} of ${total} pulled`;
-  $("#progressBar").style.width = total ? `${(done / total) * 100}%` : "0";
+  appendBaseCardTable(body, pl, { tickable: true });
 }
 
 // Base cards: shared across every table, so they get their own table.
 function appendBaseCardTable(body, pl, { tickable = false } = {}) {
   const checks = checksFor();
-  let total = 0;
-  let done = 0;
-
   if (pl.baseCards.length) {
     const t = el("table", { className: "base" });
     const multi = state.session.kingdoms.length > 1;
@@ -780,8 +760,6 @@ function appendBaseCardTable(body, pl, { tickable = false } = {}) {
       let tick = null;
       if (tickable) {
         if (state.teardown && !isDone) continue;
-        total++;
-        if (isDone) done++;
         const cb = el("input", { type: "checkbox" });
         cb.checked = isDone;
         cb.onchange = () => togglePile(r.name, cb.checked);
@@ -808,7 +786,6 @@ function appendBaseCardTable(body, pl, { tickable = false } = {}) {
       }),
     ));
   }
-  return { total, done };
 }
 
 // ── Kingdom cards ────────────────────────────────────────────────────────────

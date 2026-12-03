@@ -12,7 +12,9 @@ an expired one and you get a plain page saying so. The full link never
 expires, so use that if it needs to last.
 
 Either link carries the kingdoms themselves, not a random seed, so it opens
-correctly even for someone who owns none of the expansions you used.
+correctly even for someone who owns none of the expansions you used. A link
+copied from the Pick list opens on the Pick list, ready to fetch cards; one
+copied from Kingdoms opens on Kingdoms, ready to read them.
 
 ## A new Play screen
 
@@ -49,13 +51,15 @@ The Pick list draws each box from above and lights up the piles to pull.
 
 ## Tidier
 
+- **No more "0 of 15 pulled".** With only a few piles per box the count was
+  not earning its place, and the toolbar no longer follows you down the page.
+  Ticking piles off still works.
 - **A Settings tab**, holding box ordering, the base-card preference and the
   box layout editor.
 - **The box layout editor is hidden by default.** The shipped layouts already
   match the factory boxes; turn it on in Settings only if yours differ.
 - **The header scrolls away** instead of floating. It was holding a quarter
-  of a phone screen permanently. The toolbar with the progress count still
-  stays put.
+  of a phone screen permanently.
 - **Page breaks when printing**, one kingdom per sheet, so each table can be
   handed its own page.
 
