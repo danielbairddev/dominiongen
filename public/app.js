@@ -95,6 +95,7 @@ async function boot() {
   wireKingdoms();
   wirePlay();
   wireCollection();
+  wireSettings();
   wireBoxes();
   wirePickList();
 
@@ -124,7 +125,7 @@ function show(view) {
   state.view = view;
   $('#nav button[data-view="boxes"]').hidden = !state.showBoxes;
   for (const b of $("#nav").children) b.classList.toggle("on", b.dataset.view === view);
-  for (const name of ["generate", "picklist", "kingdoms", "play", "collection", "boxes"]) {
+  for (const name of ["generate", "picklist", "kingdoms", "play", "collection", "settings", "boxes"]) {
     $(`#view-${name}`).hidden = name !== view;
   }
   if (view === "generate") renderGenerate();
@@ -132,6 +133,7 @@ function show(view) {
   if (view === "kingdoms") renderKingdoms();
   if (view === "play") renderPlay();
   if (view === "collection") renderCollection();
+  if (view === "settings") renderSettings();
   if (view === "boxes") renderBoxes();
 }
 
@@ -453,11 +455,6 @@ function wirePickList() {
   $("#btnPrint").onclick = () => window.print();
   $("#btnSharePick").onclick = (e) => copyShareLink(e.currentTarget);
   $("#teardown").onchange = (e) => { state.teardown = e.target.checked; renderPickList(); };
-  $("#highlightBasics").onchange = (e) => {
-    state.highlightBasics = e.target.checked;
-    save();
-    renderPickList();
-  };
   $("#segBox").onclick = () => { state.pickView = "box"; save(); renderPickList(); };
   $("#segList").onclick = () => { state.pickView = "list"; save(); renderPickList(); };
 }
@@ -635,7 +632,6 @@ function renderPickList() {
   }
   $("#pickHeader").hidden = false;
   $("#teardown").checked = state.teardown;
-  $("#highlightBasics").checked = !!state.highlightBasics;
   $("#segBox").classList.toggle("on", state.pickView === "box");
   $("#segList").classList.toggle("on", state.pickView === "list");
 
@@ -1059,6 +1055,21 @@ function stripes(colours) {
   return `linear-gradient(to bottom, ${stops.join(", ")})`;
 }
 
+// A thumbnail of the card's own art, served through the caching proxy. It is
+// the fastest way to recognise a card you have seen on the table, and it
+// simply disappears for the handful of piles with no artwork.
+function cardArtChip(card) {
+  const chip = el("span", { className: "entry-art" });
+  const img = el("img", {
+    src: `art/${encodeURIComponent(card.name)}`,
+    alt: "",
+    loading: "lazy",
+  });
+  img.onerror = () => chip.remove();
+  chip.append(img);
+  return chip;
+}
+
 function cardEntry(card, note) {
   const [text, setup] = splitInstructions(card.instructions);
   const dim = !matchesFilter(card);
@@ -1067,6 +1078,7 @@ function cardEntry(card, note) {
   const entry = el("div", { className: "entry" + (dim ? " dim" : "") },
     el("div", { className: "entry-head" },
       setBadge(card.set),
+      cardArtChip(card),
       el("span", {
         className: "entry-cost" + (priceLabel(card).startsWith("$") ? "" : " kind"),
         textContent: priceLabel(card),
@@ -1223,6 +1235,38 @@ function renderPlayBody() {
   }
 }
 
+// ── Settings ────────────────────────────────────────────────────────────────
+
+function wireSettings() {
+  const sel = $("#boxOrder");
+  for (const [key, o] of Object.entries(BOX_ORDERS)) {
+    sel.append(el("option", { value: key, textContent: o.label }));
+  }
+  sel.onchange = () => {
+    state.boxMap = seedBoxMap(db, state.owned, state.boxMap.style || "per-set", sel.value);
+    save();
+    renderSettings();
+    toast(`Every box re-sorted: ${BOX_ORDERS[sel.value].label}`);
+  };
+  $("#setHighlightBasics").onchange = (e) => {
+    state.highlightBasics = e.target.checked;
+    save();
+  };
+  $("#showBoxes").onchange = (e) => {
+    state.showBoxes = e.target.checked;
+    save();
+    renderSettings();
+    show("settings");
+  };
+}
+
+function renderSettings() {
+  $("#boxOrder").value = boxOrder();
+  $("#boxOrderHint").textContent = BOX_ORDERS[boxOrder()].hint;
+  $("#setHighlightBasics").checked = !!state.highlightBasics;
+  $("#showBoxes").checked = !!state.showBoxes;
+}
+
 // ── Collection ───────────────────────────────────────────────────────────────
 
 function wireCollection() {
@@ -1233,11 +1277,6 @@ function wireCollection() {
     afterCollectionChange();
   };
   $("#btnNoSets").onclick = () => { state.owned = []; afterCollectionChange(); };
-  $("#showBoxes").onchange = (e) => {
-    state.showBoxes = e.target.checked;
-    save();
-    show(state.showBoxes ? "boxes" : "collection");
-  };
 }
 
 function afterCollectionChange() {
@@ -1275,7 +1314,6 @@ function trayNote(set) {
 }
 
 function renderCollection() {
-  $("#showBoxes").checked = !!state.showBoxes;
   const list = $("#setList");
   list.textContent = "";
   for (const set of SET_ORDER) {
@@ -1324,16 +1362,6 @@ function renderCollection() {
 // ── Boxes ────────────────────────────────────────────────────────────────────
 
 function wireBoxes() {
-  const sel = $("#boxOrder");
-  for (const [key, o] of Object.entries(BOX_ORDERS)) {
-    sel.append(el("option", { value: key, textContent: o.label }));
-  }
-  sel.onchange = () => {
-    state.boxMap = seedBoxMap(db, state.owned, state.boxMap.style || "per-set", sel.value);
-    save();
-    renderBoxes();
-    toast(`Every box re-sorted: ${BOX_ORDERS[sel.value].label}`);
-  };
   $("#btnSeedPerSet").onclick = () => {
     state.boxMap = seedBoxMap(db, state.owned, "per-set", boxOrder());
     save(); renderBoxes(); toast("Seeded one box per expansion");
@@ -1414,8 +1442,6 @@ function boxOrder() {
 }
 
 function renderBoxes() {
-  $("#boxOrder").value = boxOrder();
-  $("#boxOrderHint").textContent = BOX_ORDERS[boxOrder()].hint;
   const body = $("#boxBody");
   body.textContent = "";
   state.boxMap.boxes.forEach((box, i) => {

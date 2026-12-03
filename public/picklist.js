@@ -77,7 +77,8 @@ function knownTray(set, owned) {
 // 12: Seaside and Renaissance sequences, with their randomizer compartments.
 // 13: estimated lane splits and randomizer compartments everywhere.
 // 14: the estimated randomizer sits inside lane two, not at its foot.
-export const BOX_MAP_VERSION = 14;
+// 15: Intrigue 1E and Prosperity 1E measured.
+export const BOX_MAP_VERSION = 15;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -97,6 +98,47 @@ export const LANDSCAPE_GROUPS = {
 // research/06-box-layouts.md. Anything owned but not listed is appended
 // alphabetically, and the user can rearrange it all anyway.
 export const KNOWN_LAYOUTS = {
+  // Intrigue 1st edition, from a photograph. Its Victory kingdom piles --
+  // Great Hall, Nobles, Duke and the card the tray calls Harem, since
+  // renamed Farm -- are parked with the base Victory cards rather than left
+  // in the alphabetical run, exactly as Gardens is in the Dominion tray.
+  "Intrigue/1": {
+    columns: 2,
+    fill: "column",
+    rows: 16,
+    // The tray also has slots for Copper, Silver, Curse and the Victory base
+    // cards, but those belong to the Base set here and so live in that box.
+    rowsNote: "16 kingdom piles; the tray's own base-card slots are not modelled",
+    order: [
+      "Baron", "Bridge", "Conspirator", "Coppersmith", "Courtyard",
+      "Ironworks", "Masquerade", "Mining Village", "Minion", "Pawn",
+      "Saboteur", "Scout", "Secret Chamber", "Shanty Town", "Steward",
+      "Swindler",
+      "Torturer", "Trading Post", "Tribute", "Upgrade", "Wishing Well",
+      "Great Hall", "Nobles", "\u00b7 Randomizers (Intrigue)", "Farm", "Duke",
+    ],
+    gaps: ["Masquerade", "Saboteur", "Great Hall", "Farm"],
+  },
+
+  // Prosperity 1st edition, from a photograph. Strictly alphabetical; it has
+  // no Victory kingdom piles to park.
+  "Prosperity/1": {
+    columns: 2,
+    fill: "column",
+    rows: 16,
+    // Platinum and Colony are Prosperity's own base cards so they are here;
+    // Copper, Silver, Curse and the rest belong to the Base box.
+    order: [
+      "Bank", "Bishop", "City", "Contraband", "Counting House", "Expand",
+      "Forge", "Goons", "Grand Market", "Hoard", "King's Court",
+      "Loan", "Mint", "Monument", "Mountebank", "Peddler",
+      "Quarry", "Rabble", "Royal Seal", "Talisman", "Trade Route", "Vault",
+      "Venture", "Watchtower", "\u00b7 Randomizers (Prosperity)",
+      "Worker's Village", "Platinum", "Colony",
+    ],
+    gaps: ["Forge", "King's Court", "Venture", "Worker's Village", "Platinum"],
+  },
+
   // Seaside 2E, from a photograph. The randomizer compartment sits between
   // Warehouse and Wharf.
   "Seaside/2": {

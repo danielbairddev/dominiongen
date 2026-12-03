@@ -16,6 +16,7 @@
     <button data-view="kingdoms">Kingdoms</button>
     <button data-view="play">Play</button>
     <button data-view="collection">Collection</button>
+    <button data-view="settings">Settings</button>
     <button data-view="boxes">Boxes</button>
   </nav>
 </header>
@@ -82,7 +83,6 @@
         <button id="segBox" class="on">Box view</button><button id="segList">List</button>
       </span>
       <span class="grow"></span>
-      <label class="inline" title="Copper through Curse are out every game, so they are dimmed unless you want them listed."><input type="checkbox" id="highlightBasics"> Base cards</label>
       <label class="inline"><input type="checkbox" id="teardown"> Teardown</label>
       <button id="btnClearChecks">Reset ticks</button>
       <button id="btnSharePick">Copy link</button>
@@ -129,10 +129,38 @@
       <button id="btnNoSets">Clear</button>
     </div>
     <div id="setList" class="set-list"></div>
-    <label class="inline advanced">
+  </div>
+</section>
+
+<!-- ── Settings ───────────────────────────────────────────────────────── -->
+<section id="view-settings" hidden>
+  <div class="panel">
+    <h2>Pick list</h2>
+    <label class="inline setting">
+      <input type="checkbox" id="setHighlightBasics">
+      <span>Light up the base cards that are out every game.
+        <em>Copper through Curse are already on the table, so they are dimmed
+        by default. Potion, Platinum, Colony, Ruins and Shelters always light
+        up, because those are conditional.</em></span>
+    </label>
+  </div>
+
+  <div class="panel">
+    <h2>Boxes</h2>
+    <div class="row">
+      <label>Order every box by
+        <select id="boxOrder"></select>
+      </label>
+      <span id="boxOrderHint" class="hint"></span>
+    </div>
+    <p class="hint">Boxes whose tray has been photographed keep their real
+      slot order whatever you pick here. The Collection page says which those
+      are.</p>
+    <label class="inline setting">
       <input type="checkbox" id="showBoxes">
-      <span>Show the box layout editor — only needed if your boxes are
-        arranged differently from the factory trays.</span>
+      <span>Show the box layout editor.
+        <em>Only needed if your cards are arranged differently from the
+        factory trays.</em></span>
     </label>
   </div>
 </section>
@@ -143,12 +171,6 @@
     <h2>Your boxes</h2>
     <p class="hint">The pick list follows this order, top to bottom. Seed it from
       your collection, then fix it to match how your cards actually sit.</p>
-    <div class="row">
-      <label>Order every box by
-        <select id="boxOrder"></select>
-      </label>
-      <span id="boxOrderHint" class="hint"></span>
-    </div>
     <div class="actions">
       <button id="btnSeedPerSet">Seed: one box per expansion</button>
       <button id="btnSeedAlpha">Seed: one A–Z box</button>

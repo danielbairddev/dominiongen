@@ -10,7 +10,8 @@ import {
 } from "../public/engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
-  LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, KNOWN_TRAYS, BOX_ORDERS, DEFAULT_BOX_ORDER,
+  LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, KNOWN_TRAYS, KNOWN_LAYOUTS,
+  BOX_ORDERS, DEFAULT_BOX_ORDER,
   estimateRows, ESTIMATED_LANE,
   boxLanes,
 } from "../public/picklist.js";
@@ -675,7 +676,10 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     // A measured tray uses its real split; an unmeasured one splits evenly
     // and must say it is a guess.
     if (b.measured) {
-      ok(`${b.name} is flagged as measured`, !!KNOWN_TRAYS[b.id] || !!KNOWN_TRAYS[`${b.id}/2`]);
+      // Measured means either a known tray shape or a known slot sequence.
+      ok(`${b.name} is flagged as measured`,
+        !!(KNOWN_TRAYS[b.id] || KNOWN_TRAYS[`${b.id}/1`] || KNOWN_TRAYS[`${b.id}/2`]
+          || KNOWN_LAYOUTS[b.id] || KNOWN_LAYOUTS[`${b.id}/1`] || KNOWN_LAYOUTS[`${b.id}/2`]));
     } else {
       eq(`${b.name} uses the derived estimate`, boxRows(b), estimateRows(b.slots.length));
     }
