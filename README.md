@@ -222,15 +222,29 @@ putting this anywhere public.
 npm run deploy
 ```
 
+Live at **<https://dominion.snowyvillage.net/>**.
+
 Same pattern as the other projects on the box — rsync over ssh, systemd unit,
-health check. Host `root@206.189.177.24`, app dir `/opt/dominion-kingdom-builder`,
-service `dominion`, **port 8099** (guitar holds 8098). The script refuses to
-start if something else already owns the port; override with
-`PORT=<port> npm run deploy`.
+health check. Host `root@162.243.161.27`, app dir `/opt/dominion-kingdom-builder`,
+service `dominion`, **port 8099**. The script refuses to start if something
+else already owns the port; override with `PORT=<port> npm run deploy`.
+
+Caddy on that box terminates TLS and reverse-proxies the hostname to 8099, so
+the app **binds `127.0.0.1` only** and is not reachable on the public IP at
+that port. `BIND=0.0.0.0 npm run deploy` to serve it straight off the port
+instead.
+
+The warmed art cache ships with the deploy, and it is gitignored — so a fresh
+clone needs one `npm run warm-art` (about 9 minutes) before its first deploy,
+or it will rsync an empty cache up.
 
 ```bash
-ssh root@206.189.177.24 'systemctl status dominion --no-pager | head -5'
+ssh root@162.243.161.27 'systemctl status dominion --no-pager | head -5'
 ```
+
+`/opt/RUNBOOK.md` on that box covers Caddy, DNS and the memory headroom. The
+estate-wide runbook for `snowyvillage.net` is `/opt/RUNBOOK.md` on
+`206.189.177.24` — read it before adding any subdomain.
 
 ## Still open
 

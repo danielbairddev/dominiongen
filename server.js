@@ -11,6 +11,9 @@ import {
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, "public");
 const PORT = Number(process.env.PORT || 8099);
+// Behind a reverse proxy, bind the loopback only, so the app is not also
+// reachable on the public IP at this port. BIND=0.0.0.0 to serve directly.
+const BIND = process.env.BIND || "0.0.0.0";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -251,7 +254,7 @@ http.createServer(async (req, res) => {
     res.writeHead(404, { "content-type": "text/plain" });
     res.end("Not found");
   }
-}).listen(PORT, async () => {
+}).listen(PORT, BIND, async () => {
   await loadAllowlist();
-  console.log(`Dominion Kingdom Builder on http://localhost:${PORT}`);
+  console.log(`Dominion Kingdom Builder on http://${BIND}:${PORT}`);
 });
