@@ -1,0 +1,11 @@
+# Card artwork fetched from the Dominion Strategy Wiki. Regenerable with
+# `npm run warm-art` (about 9 minutes), ~17 MB, and it is Rio Grande's
+# artwork -- so it stays out of the repo rather than into any remote.
+cache/
+
+node_modules/
+*.log
+.DS_Store
+
+# Machine-local Claude Code settings; launch.json is kept deliberately.
+.claude/settings.local.json
