@@ -71,9 +71,16 @@ function applyTheme() {
   const root = document.documentElement;
   root.dataset.theme = state.theme;
   if (state.dark) root.dataset.mode = "dark"; else delete root.dataset.mode;
+  // Dark mode has its own colours, so while it is on the colour picker has
+  // nothing to change; the choice is kept for when it goes off.
   for (const sel of [$("#themeSelect"), $("#themeSelectSettings")]) {
-    if (sel) sel.value = state.theme;
+    if (!sel) continue;
+    sel.value = state.theme;
+    sel.disabled = !!state.dark;
+    sel.title = state.dark ? "Dark mode uses its own colours" : "Colour scheme";
   }
+  const note = $("#themeDarkNote");
+  if (note) note.hidden = !state.dark;
   const btn = $("#btnDark");
   btn.setAttribute("aria-pressed", String(!!state.dark));
   btn.title = state.dark ? "Light mode" : "Dark mode";

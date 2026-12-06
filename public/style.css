@@ -47,8 +47,6 @@
   --paper-hi: #fbf3df;
   --primary-hi: #a3372a;
   --primary-lo: #6a1d12;
-  /* Headings in dark mode, where the scheme's deep colour would vanish. */
-  --heading-dark: #e3b53e;
   --primary-edge: #4d150d;
   --primary-ring: #a77a0e;
   --chip-on: #5a3920;
@@ -142,6 +140,7 @@ header.appbar {
   font-size: 12px; pointer-events: none;
 }
 .theme-select:hover { border-color: var(--bar-ink); }
+.theme-select:disabled, #themeSelectSettings:disabled { opacity: .45; cursor: not-allowed; }
 /* The open list draws in the page's colours, not the bar's. */
 .theme-select option { color: var(--ink); background: var(--panel); }
 

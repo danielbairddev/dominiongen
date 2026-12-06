@@ -19,7 +19,9 @@
   (Victory, Reaction, Curse). The picker sits in the header next to the gear,
   and in Settings. Green is the default; your choice is saved.
 - **Dark mode is one tap:** the moon in the header (or the switch in
-  Settings) turns any colour dark, after Nocturne's black Night frames.
+  Settings) turns the site black and gold, after Nocturne's Night cards.
+  It has its own colours whichever you picked, and your colour comes back
+  when you turn it off.
 
 ## Fixed
 - Split piles like Settlers/Bustling Village showed only their setup text
