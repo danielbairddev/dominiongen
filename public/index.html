@@ -8,6 +8,19 @@
 <link rel="preload" href="fonts/cinzel-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/crimson-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
+<script>
+  // The saved colour scheme, applied before paint so the page never flashes
+  // the wrong colours. app.js keeps this list and the default in step.
+  (function () {
+    var themes = ["curse", "victory", "reaction", "night"], t = "curse";
+    try {
+      var saved = JSON.parse(localStorage.getItem("dkb.v1") || "{}").theme;
+      if (themes.indexOf(saved) >= 0) t = saved;
+    } catch (e) { /* no storage: the default */ }
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 </head>
 <body>
 
@@ -42,9 +55,14 @@
     <svg class="crown"><use href="#i-crown"/></svg>
     <span>Kingdom Builder</span>
   </button>
-  <button id="btnSettings" class="appbar-icon" aria-label="Settings">
-    <svg><use href="#i-gear"/></svg>
-  </button>
+  <div class="appbar-tools">
+    <label class="theme-pick" title="Colour scheme">
+      <select id="themeSelect" class="theme-select" aria-label="Colour scheme"></select>
+    </label>
+    <button id="btnSettings" class="appbar-icon" aria-label="Settings">
+      <svg><use href="#i-gear"/></svg>
+    </button>
+  </div>
 </header>
 
 <main>
@@ -140,6 +158,16 @@
 <section id="view-settings" hidden>
   <button class="back" data-back><svg><use href="#i-back"/></svg><span>Back</span></button>
   <div class="view-title"><h2>Settings</h2><p>Changes are saved as you make them.</p></div>
+
+  <div class="panel">
+    <h3 class="panel-title">Colour scheme</h3>
+    <div class="row">
+      <label>Colours, from the card frames
+        <select id="themeSelectSettings"></select>
+      </label>
+    </div>
+    <p class="hint">Also in the header, next to the gear.</p>
+  </div>
 
   <div class="panel">
     <h3 class="panel-title">Your boxes</h3>

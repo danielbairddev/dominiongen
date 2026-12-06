@@ -51,7 +51,41 @@ const state = {
   showBoxes: false,
   // Copper through Curse are out every game, so lighting them up is noise.
   highlightBasics: false,
+  theme: "curse",
 };
+
+// The colour schemes, each from a card frame. The inline script in
+// index.html carries the same ids and default, to apply one before paint.
+const THEMES = [
+  { id: "curse", label: "Purple" },
+  { id: "victory", label: "Green" },
+  { id: "reaction", label: "Blue" },
+  { id: "night", label: "Dark" },
+];
+
+function applyTheme() {
+  if (!THEMES.some((t) => t.id === state.theme)) state.theme = THEMES[0].id;
+  document.documentElement.dataset.theme = state.theme;
+  for (const sel of [$("#themeSelect"), $("#themeSelectSettings")]) {
+    if (sel) sel.value = state.theme;
+  }
+  // The phone's own address bar takes the header's colour.
+  const bar = getComputedStyle(document.documentElement).getPropertyValue("--bar").trim();
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && bar) meta.content = bar;
+}
+
+function wireTheme() {
+  for (const sel of [$("#themeSelect"), $("#themeSelectSettings")]) {
+    sel.append(...THEMES.map((t) => el("option", { value: t.id, textContent: t.label })));
+    sel.onchange = () => {
+      state.theme = sel.value;
+      save();
+      applyTheme();
+    };
+  }
+  applyTheme();
+}
 
 // ── Persistence ──────────────────────────────────────────────────────────────
 
@@ -91,6 +125,7 @@ async function boot() {
   for (const b of $("#nav").children) {
     b.onclick = () => show(b.dataset.view);
   }
+  wireTheme();
   $("#btnHome").onclick = () => show("generate");
   $("#btnHomeSettings").onclick = () => show("settings");
   $("#btnResume").onclick = () => show("picklist");

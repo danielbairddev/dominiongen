@@ -15,6 +15,9 @@
 - Settings now holds everything set-once: your boxes, the generation
   options, the pick-list options and the box layout editor.
 - The fonts ship with the site, so it still works offline at the table.
+- **Pick your colours:** Purple, Green, Blue or Dark, each taken from a card
+  frame (Curse, Victory, Reaction, Night). The picker sits in the header next
+  to the gear, and in Settings. Purple is the default; your choice is saved.
 
 ## Fixed
 - Split piles like Settlers/Bustling Village showed only their setup text

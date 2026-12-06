@@ -1,0 +1,98 @@
+/* The colour schemes people can pick from the header or Settings. Each is
+   drawn from a Dominion card frame. Purple (Curse) is the default; style.css
+   holds the base tokens every scheme overrides. */
+
+
+/* Green -- Victory: the green frame of Estates, Duchies and Provinces. */
+:root[data-theme="victory"] {
+  --paper: #ecebd2; --paper-hi: #f8f7e6; --panel: #fbfbf0; --panel-2: #eef0dc;
+  --line: #bfc59a; --line-soft: #dde2c4; --ink: #1f2a17; --dim: #56603f; --muted: #56603f;
+  --crimson: #2f6b34; --crimson-deep: #1f4d24; --primary-hi: #3f8746; --primary-edge: #163a1a;
+  --primary-ring: #c9a23a; --accent-ink: #fbf6dc;
+  --bar: #3b7537; --bar-hi: #468440; --bar-ink: #fbf6dc; --bar-dim: #f1ecd0;
+  --bar-accent: #fff0b8; --bar-edge: #2f6b34; --bar-glow: #3f7b3b; --bar-lo: #2f6230;
+  --crest: #e3b53e; --crest-deep: #a77a0e;
+  --cream: #fdfdf3; --cream-2: #e9ecd3; --selected: #e3ecc4;
+  --tray-hi: #468440; --tray: #3b7537; --tray-lo: #356b32; --tray-edge: #23511f;
+  --slot: #356b32; --slot-edge: #2f6230; --slot-edge-2: #2f6b34; --slot-ink: #eef3dc;
+  --slot-empty: #316430; --slot-done: #d6e2b8; --want-edge: #23511f; --want-shadow: #12300f88;
+  --chip-on: #2f6b34; --chip-on-ink: #ffe08a;
+  --step-ink: #ffffff;
+  --slot-icon-filter: invert(1);
+}
+
+/* Blue -- Reaction: the blue frame of Moat and its kin. */
+:root[data-theme="reaction"] {
+  --paper: #e6ebf0; --paper-hi: #f5f8fb; --panel: #fbfcfd; --panel-2: #e9eff5;
+  --line: #a9bcd0; --line-soft: #d3deea; --ink: #14212f; --dim: #4b5d72; --muted: #4b5d72;
+  --crimson: #24548a; --crimson-deep: #173a63; --primary-hi: #3168a3; --primary-edge: #0f2a48;
+  --primary-ring: #d9a938; --accent-ink: #f4f8fc;
+  --bar: #2a63a0; --bar-hi: #3572b0; --bar-ink: #f4f8fc; --bar-dim: #e1ecf7;
+  --bar-accent: #ffe9a8; --bar-edge: #1d4f82; --bar-glow: #2f6aa8; --bar-lo: #22558a;
+  --crest: #e3b53e; --crest-deep: #a77a0e;
+  --cream: #fdfeff; --cream-2: #e3ebf3; --selected: #dbe8f6;
+  --tray-hi: #3f7fbf; --tray: #2f6fae; --tray-lo: #2a64a0; --tray-edge: #173a63;
+  --slot: #2a64a0; --slot-edge: #24578b; --slot-edge-2: #1d4f82; --slot-ink: #e8f1fa;
+  --slot-empty: #275d94; --slot-done: #c9dbee; --want-edge: #173a63; --want-shadow: #0a1f3888;
+  --chip-on: #24548a; --chip-on-ink: #ffd770;
+  --step-ink: #f4f8fc;
+  --slot-icon-filter: invert(1);
+}
+
+
+/* Dark -- Night: Nocturne's black frames with white text -- a dark mode for a
+   dim room. */
+:root[data-theme="night"] {
+  --paper: #17181d; --paper-hi: #20222a; --panel: #22242c; --panel-2: #2a2d36;
+  --line: #3c404c; --line-soft: #30333d; --ink: #ece7da; --dim: #a8a293; --muted: #a8a293;
+  --crimson: #b8433a; --crimson-deep: #e3b53e; --primary-hi: #cc5248; --primary-edge: #5a1712;
+  --primary-ring: #a77a0e; --accent-ink: #fbefd0; --accent: #e3b53e;
+  --bar: #0e0f13; --bar-hi: #1b1d24; --bar-ink: #ece7da; --bar-dim: #b9b3a3;
+  --bar-accent: #e3b53e; --bar-edge: #a77a0e; --bar-glow: #3a3d48; --bar-lo: #0e0f13;
+  --crest: #e3b53e; --crest-deep: #a77a0e;
+  --cream: #2c2f39; --cream-2: #24262f; --selected: #3b3423;
+  --tray-hi: #23252e; --tray: #1b1d24; --tray-lo: #15161b; --tray-edge: #000;
+  --slot: #262932; --slot-edge: #31343e; --slot-edge-2: #3c404c; --slot-ink: #b9b3a3;
+  --slot-empty: #1e2027; --slot-done: #4a4636; --want-edge: #e3b53e; --want-shadow: #000a;
+  --chip-on: #e3b53e; --chip-on-ink: #17181d;
+  --warn: #e8955a; --good: #7cc47a;
+  --step-ink: #e3b53e;
+}
+/* Parchment slots would glare in the dark; the ones to pull go gold instead. */
+:root[data-theme="night"] .cell.want { background: linear-gradient(180deg, #f2d27a, #e3b53e); color: #17181d; }
+:root[data-theme="night"] .cell.want .cell-pull { color: #5a1712; }
+:root[data-theme="night"] body { background-image: none; }
+:root[data-theme="night"] .entry, :root[data-theme="night"] .member-entries .entry { background: color-mix(in srgb, var(--tint, #b9b2a4) 14%, var(--panel)); }
+:root[data-theme="night"] .art-body { background: color-mix(in srgb, var(--tint, #b9b2a4) 30%, #2a2d36); }
+:root[data-theme="night"] .art-cap { background: #f3ead2; }
+:root[data-theme="night"] .art-types, :root[data-theme="night"] .art-size { color: #ece7da; }
+:root[data-theme="night"] .setbadge img { filter: invert(1); }
+:root[data-theme="night"] .cell.want .setbadge img { filter: none; }
+
+/* Purple -- Curse (the default): the purple frame of the Curse card. */
+:root[data-theme="curse"] {
+  --paper: #ebe5f0; --paper-hi: #f7f3fa; --panel: #fcfbfd; --panel-2: #efe9f4;
+  --line: #bfaed3; --line-soft: #ddd3e8; --ink: #22172e; --dim: #5d4c70; --muted: #5d4c70;
+  --crimson: #5e3f8c; --crimson-deep: #432a69; --primary-hi: #7351a3; --primary-edge: #2a1846;
+  --primary-ring: #d9a938; --accent-ink: #f8f3fd;
+  --bar: #6b4f96; --bar-hi: #7b5fa6; --bar-ink: #f8f3fd; --bar-dim: #ece4f6;
+  --bar-accent: #ffd770; --bar-edge: #432a69; --bar-glow: #765aa2; --bar-lo: #563b7e;
+  --crest: #e3b53e; --crest-deep: #a77a0e;
+  --cream: #fefdff; --cream-2: #ebe3f2; --selected: #e7dcf3;
+  --tray-hi: #7b5fa6; --tray: #6b4f96; --tray-lo: #614689; --tray-edge: #36215a;
+  --slot: #614689; --slot-edge: #563b7e; --slot-edge-2: #4d3373; --slot-ink: #f1ebf8;
+  --slot-empty: #5a4080; --slot-done: #d9cdea; --want-edge: #36215a; --want-shadow: #1e103588;
+  --chip-on: #5e3f8c; --chip-on-ink: #ffd770;
+  --step-ink: #f8f3fd;
+  --slot-icon-filter: invert(1);
+}
+
+
+
+
+/* Night's headings are gold, so the red buttons get their own shading
+   rather than fading from red into the heading colour. */
+:root[data-theme="night"] button.primary { background: linear-gradient(180deg, #cc5248, #b8433a 55%, #7a2a22); }
+:root[data-theme="night"] .tabbar .tab-play svg { background: radial-gradient(circle at 35% 30%, #cc5248, #b8433a 45%, #7a2a22); --play-tri: #5a1712; }
+:root[data-theme="night"] .go-play svg { --play-tri: #5a1712; }
+:root[data-theme="night"] .settings-link > svg { color: var(--dim); }
