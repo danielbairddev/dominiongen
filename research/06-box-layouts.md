@@ -282,6 +282,31 @@ tie, the failure will say so.
 The compartment sits ten slots down a sixteen-slot second lane, depth 0.56,
 which is the third shallowest of the ten seen.
 
+### The base tray, finally photographed
+
+Dominion 2E was the one layout reconstructed rather than seen: pulled out of
+the rulebook's inlay artwork by tracking PDF text positions, with the
+randomizer compartment *inferred* from a 24pt gap against a 6.1pt norm rather
+than read off a label. A photo now exists
+([`trays/base-2e.jpg`](trays/base-2e.jpg)).
+
+**The reconstruction was right, all 34 slots of it** -- lanes of 18 and 16,
+the kingdom cards alphabetical within each lane, the base cards in their own
+wider slots, Gardens parked with the Victory cards. And the inferred
+compartment is exactly where it was placed, between Witch and Workshop. An
+inference drawn from whitespace in a PDF turned out to be a real slot.
+
+Two things the artwork analysis missed, now measured off the photo: there are
+compartment walls before **Silver** and before **Gold**. Scanning the label
+rows, the steps into them are 133px and 143px against local norms of ~94px --
+1.41x and 1.51x, over the same 1.4x line the other seven walls were found
+with. Both are large piles, 40 Silvers and 30 Golds, so a deep slot is what
+you would expect; the artwork's own step analysis simply did not flag them.
+
+That also promotes Base 2E's compartment from inferred to seen, making eleven
+whose position is known. 0.73 still fits them best (exact on five, thirteen
+slots out in total), so the constant is unchanged.
+
 ### Estimating the trays nobody has photographed
 
 The boxes are the same moulding, so an estimate should be worth drawing. The
@@ -366,7 +391,7 @@ Allies and Promo have a single stack that already landed at a foot.
 
 | Box | Lanes | First lane | Source |
 | --- | --- | --- | --- |
-| Dominion 2E | 2 | 18 | rulebook inlay artwork |
+| Dominion 2E | 2 | 18 | rulebook inlay artwork, confirmed by photo |
 | Seaside 2E | 2 | 17 | photo of the tray |
 | Renaissance | 2 | 16 | photo of the tray |
 | Rising Sun | 2 | 16 | photo of the tray |

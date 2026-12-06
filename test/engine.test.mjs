@@ -949,6 +949,24 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   eq("Allies puts its one stack at the foot of lane 1",
     boxLanes(boxOf("Allies", 1))[0].at(-1), "Allies (Allies)");
 
+  // Base 2E was reconstructed from the rulebook artwork and later
+  // photographed. The photo agreed with all 34 slots, so the compartment
+  // whose place had only been inferred is no longer flagged as a guess.
+  const base = boxOf("Base", 2);
+  ok("Base 2E is marked measured", base.measured);
+  ok("its compartment is no longer a guess",
+    !(base.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+  const [bL1, bL2] = boxLanes(base);
+  eq("Base 2E lanes", `${bL1.length}/${bL2.length}`, "18/16");
+  eq("the compartment sits between Witch and Workshop",
+    bL2.slice(bL2.indexOf("Witch"), bL2.indexOf("Witch") + 3).join("|"),
+    ["Witch", "\u00b7 Randomizers (Base)", "Workshop"].join("|"));
+  // Silver and Gold close their lanes behind a compartment wall, measured
+  // off the photo at 1.41x and 1.51x the local step.
+  for (const slot of ["Silver", "Gold", "Copper", "Curse"]) {
+    ok(`${slot} has a wall before it`, (base.gaps || []).includes(slot));
+  }
+
   // Every modelled compartment whose position was actually seen falls in the
   // band the estimate is derived from. If a new tray breaks this, the
   // constant above needs rederiving rather than the test relaxing.

@@ -86,7 +86,8 @@ function knownTray(set, owned) {
 // 17: Empires measured.
 // 18: Hinterlands 2E measured.
 // 19: Allies measured.
-export const BOX_MAP_VERSION = 19;
+// 20: Base 2E confirmed by photo; its last two compartment walls drawn.
+export const BOX_MAP_VERSION = 20;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -358,9 +359,15 @@ export const KNOWN_LAYOUTS = {
     ],
   },
 
-  // Dominion 2nd edition: two lanes, 18 then 15. Kingdom cards run A-M down
+  // Dominion 2nd edition: two lanes, 18 then 16. Kingdom cards run A-M down
   // the first lane and P-W down the second; the base cards have their own
   // wider slots rather than sitting in the alphabetical run.
+  //
+  // Reconstructed from the rulebook's inlay artwork by position, then
+  // confirmed slot for slot by a photograph of the tray
+  // (research/trays/base-2e.jpg) -- including the randomizer compartment,
+  // whose place had been inferred from a 24pt gap in the artwork rather than
+  // seen. It really does sit between Witch and Workshop.
   "Base/2": {
     columns: 2,
     fill: "column",
@@ -369,12 +376,13 @@ export const KNOWN_LAYOUTS = {
     // Slots preceded by extra space on the inlay -- the tray's compartment
     // walls. Measured from the artwork: the median step between labels is
     // 6.1pt, and these are 1.4x to 4x that.
-    gaps: ["Copper", "Festival", "Market", "Curse", "Village",
-      "\u00b7 Randomizers (Base)", "Workshop", "Duchy"],
-    // ESTIMATED position. The rulebook artwork draws no label here, but the
-    // step before Workshop is 24pt against a 6.1pt norm -- four slots of
-    // unexplained space, and every photographed tray has this compartment.
-    estimatedSlots: ["\u00b7 Randomizers (Base)"],
+    // Silver and Gold were added from the photo: the artwork's own step
+    // analysis did not flag them, but measured off the tray the steps before
+    // them are 1.41x and 1.51x the local norm, over the same 1.4x line the
+    // other seven walls were found with. They are 40- and 30-card piles, so
+    // a deep slot is what you would expect.
+    gaps: ["Copper", "Festival", "Market", "Silver", "Curse", "Village",
+      "\u00b7 Randomizers (Base)", "Workshop", "Duchy", "Gold"],
     order: [
       "Artisan", "Bandit", "Bureaucrat", "Cellar", "Chapel", "Council Room",
       "Copper", "Festival", "Harbinger", "Laboratory", "Library", "Market",

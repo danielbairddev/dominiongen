@@ -89,6 +89,9 @@
   newest are Empires — whose Castles pile turns out to sit low in the second
   lane rather than under C — Hinterlands, alphabetical the whole way down,
   and Allies, which keeps its Allies stack at the foot of the first lane.
+- The Dominion box was drawn from the rulebook artwork; a photo of the real
+  tray now confirms every slot of it, and adds the walls before Silver and
+  Gold.
 - The rest are estimated, and labelled as such on Collection.
 - Events, Ways, Landmarks and the like now sit at the foot of a lane in the
   estimated boxes, the way they do in every tray we have photographed.
