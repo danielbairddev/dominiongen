@@ -57,6 +57,11 @@
     <rect x="3" y="5" width="11" height="15" rx="1.5" fill="currentColor" opacity=".55"/>
     <rect x="9" y="3" width="11" height="15" rx="1.5" fill="currentColor"/>
   </symbol>
+  <symbol id="i-picture" viewBox="0 0 24 24">
+    <rect x="2.5" y="4.5" width="19" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="8.5" cy="9.5" r="2" fill="currentColor"/>
+    <path fill="currentColor" d="M4 18l5.5-5.5 3.5 3.5 2.5-2.5L20 18z"/>
+  </symbol>
   <symbol id="i-play" viewBox="0 0 24 24">
     <path fill="currentColor" d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6z"/>
     <path style="fill: var(--play-tri, #fff)" d="m10.5 8 5 4-5 4z" opacity=".95"/>
@@ -162,7 +167,11 @@
 <section id="view-play" hidden>
   <button class="back" data-back><svg><use href="#i-back"/></svg><span>Back</span></button>
   <div class="view-title"><h2>Play</h2><p>Every card's rules in one place.</p></div>
-  <label class="switch-row"><input type="checkbox" id="playArt" class="switch" role="switch"> Pictures</label>
+  <label class="switch-button">
+    <svg><use href="#i-picture"/></svg>
+    <span>Pictures</span>
+    <input type="checkbox" id="playArt" class="switch" role="switch">
+  </label>
   <div class="panel toolbar">
     <div class="row between">
       <input type="search" id="playSearch" placeholder="Find a card by name or text…" autocomplete="off">
@@ -238,6 +247,17 @@
       <span class="reqs-label">Guarantee at least one card with:</span>
       <span id="reqBoxes"></span>
     </div>
+  </div>
+
+  <div class="panel">
+    <h3 class="panel-title">Play</h3>
+    <label class="inline setting">
+      <input type="checkbox" id="setPlayArt" class="switch" role="switch">
+      <span>Show card pictures
+        <em>Off, the cards on the Play tab are just their text, so far more
+        fit on a phone screen and no artwork is downloaded. The same switch
+        sits at the top of Play.</em></span>
+    </label>
   </div>
 
   <div class="panel">

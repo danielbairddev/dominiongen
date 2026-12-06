@@ -1316,16 +1316,21 @@ function renderKingdoms() {
 // the table -- "who has +Buy?" -- as a row of filters over the same rules the
 // generator uses to guarantee them.
 
+// One setting, two switches: the top of Play and Settings.
+function setPlayArt(on) {
+  state.playArt = on;
+  save();
+  $("#playArt").checked = on;
+  $("#setPlayArt").checked = on;
+  renderPlayBody();
+}
+
 function wirePlay() {
   $("#playSearch").oninput = (e) => {
     state.playQuery = e.target.value.trim().toLowerCase();
     renderPlayBody();
   };
-  $("#playArt").onchange = (e) => {
-    state.playArt = e.target.checked;
-    save();
-    renderPlayBody();
-  };
+  $("#playArt").onchange = (e) => setPlayArt(e.target.checked);
 }
 
 function matchesQuery(card) {
@@ -1690,6 +1695,7 @@ function wireSettings() {
     renderSettings();
     toast(`Every box re-sorted: ${BOX_ORDERS[sel.value].label}`);
   };
+  $("#setPlayArt").onchange = (e) => setPlayArt(e.target.checked);
   $("#setHighlightBasics").onchange = (e) => {
     state.highlightBasics = e.target.checked;
     save();
@@ -1709,6 +1715,7 @@ function renderSettings() {
   $("#boxOrder").value = boxOrder();
   $("#boxOrderHint").textContent = BOX_ORDERS[boxOrder()].hint;
   $("#setHighlightBasics").checked = !!state.highlightBasics;
+  $("#setPlayArt").checked = state.playArt !== false;
   $("#showBoxes").checked = !!state.showBoxes;
 }
 
