@@ -25,6 +25,10 @@
   --crimson-deep: #6a1d12;
   --wood: #3a2414;
   --wood-2: #5a3920;
+  --bar: #d9a938;
+  --bar-hi: #e6bd5a;
+  --bar-ink: #3a2414;
+  --bar-dim: #4f3410;
   --good: #3c7a37;
   --warn: #b0531a;
   --bad: #b3261e;
@@ -67,24 +71,24 @@ header.appbar {
   position: sticky; top: 0; z-index: 30;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
-  background: linear-gradient(180deg, var(--wood-2), var(--wood));
+  background: linear-gradient(180deg, var(--bar-hi), var(--bar));
   border-bottom: 2px solid var(--gold-deep);
-  box-shadow: 0 2px 8px #0004;
+  box-shadow: 0 2px 8px #6b4f2655;
 }
 .appbar-home {
   display: flex; align-items: center; gap: 8px;
   background: none; border: 0; padding: 6px 4px; min-height: 0;
-  color: var(--gold); font: 800 17px/1 var(--title); letter-spacing: .05em;
+  color: var(--crimson-deep); font: 800 17px/1 var(--title); letter-spacing: .05em;
 }
-.appbar-home .crown { width: 26px; height: 20px; color: var(--gold); }
+.appbar-home .crown { width: 26px; height: 20px; color: var(--crimson-deep); }
 .appbar-icon {
   width: 42px; height: 42px; min-height: 0; padding: 0;
   display: grid; place-items: center;
   background: none; border: 1px solid transparent; border-radius: 50%;
-  color: #e5cf9c;
+  color: var(--bar-ink);
 }
 .appbar-icon svg { width: 24px; height: 24px; }
-.appbar-icon.on { color: var(--gold); border-color: #a77a0e88; background: #0002; }
+.appbar-icon.on { color: var(--crimson-deep); border-color: #6a1d1255; background: #fff3; }
 body[data-view="generate"] .appbar-home span { visibility: hidden; }
 
 main { padding: 16px; max-width: 1100px; margin: 0 auto; }
@@ -266,36 +270,37 @@ button.tiny { padding: 3px 9px; min-height: 30px; font-size: 14px; font-weight: 
   display: flex; justify-content: space-around; align-items: flex-end;
   height: calc(var(--tabbar) + env(safe-area-inset-bottom));
   padding: 0 6px env(safe-area-inset-bottom);
-  background: linear-gradient(180deg, var(--wood-2), var(--wood));
+  background: linear-gradient(180deg, var(--bar-hi), var(--bar));
   border-top: 2px solid var(--gold-deep);
-  box-shadow: 0 -2px 10px #0004;
+  box-shadow: 0 -2px 10px #6b4f2655;
 }
 .tabbar[hidden] { display: none; }
 .tabbar button {
   flex: 1; max-width: 160px; height: var(--tabbar);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   background: none; border: 0; border-radius: 0; padding: 0;
-  color: #d6bf8f; font: 600 13px var(--title); letter-spacing: .04em;
+  color: var(--bar-dim); font: 600 13px var(--title); letter-spacing: .04em;
   position: relative;
 }
 .tabbar button svg { width: 24px; height: 24px; }
-.tabbar button.on { color: var(--gold); }
+.tabbar button.on { color: var(--crimson-deep); }
 .tabbar button.on::before {
   content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px;
-  background: var(--gold); border-radius: 0 0 3px 3px;
+  background: var(--crimson-deep); border-radius: 0 0 3px 3px;
 }
-/* Play is the point of the evening, so it is a raised gold coin. */
+/* Play is the point of the evening, so it is a raised coin -- crimson, so
+   it stands out against the gold bar. */
 .tabbar .tab-play svg {
   width: 52px; height: 52px; padding: 10px; margin-top: -24px;
   border-radius: 50%;
-  color: var(--crimson);
-  background: radial-gradient(circle at 35% 30%, #fff1b0, var(--gold) 45%, var(--gold-deep));
-  border: 2px solid #7a5608;
+  color: var(--gold); --play-tri: var(--crimson-deep);
+  background: radial-gradient(circle at 35% 30%, #c4503c, var(--crimson) 45%, var(--crimson-deep));
+  border: 2px solid #4d150d;
   box-shadow: 0 3px 8px #0006;
 }
-.tabbar .tab-play { color: var(--gold); }
+.tabbar .tab-play { color: var(--crimson-deep); }
 .tabbar .tab-play.on::before { display: none; }
-.tabbar .tab-play.on svg { box-shadow: 0 0 0 3px #f6d77a88, 0 3px 8px #0006; }
+.tabbar .tab-play.on svg { box-shadow: 0 0 0 3px #fff8, 0 3px 8px #0006; }
 
 /* ── Coins, potions, debt ── */
 
