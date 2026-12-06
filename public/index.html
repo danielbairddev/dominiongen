@@ -10,15 +10,18 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="themes.css">
 <script>
-  // The saved colour scheme, applied before paint so the page never flashes
-  // the wrong colours. app.js keeps this list and the default in step.
+  // The saved colour scheme and dark mode, applied before paint so the page
+  // never flashes the wrong colours. app.js keeps this list and the default
+  // in step. "night" was a scheme once; it is dark mode now.
   (function () {
-    var themes = ["curse", "victory", "reaction", "night"], t = "curse";
+    var themes = ["victory", "reaction", "curse"], t = "victory", dark = false;
     try {
-      var saved = JSON.parse(localStorage.getItem("dkb.v1") || "{}").theme;
-      if (themes.indexOf(saved) >= 0) t = saved;
-    } catch (e) { /* no storage: the default */ }
+      var saved = JSON.parse(localStorage.getItem("dkb.v1") || "{}");
+      if (themes.indexOf(saved.theme) >= 0) t = saved.theme;
+      dark = saved.dark === true || saved.theme === "night";
+    } catch (e) { /* no storage: the defaults */ }
     document.documentElement.dataset.theme = t;
+    if (dark) document.documentElement.dataset.mode = "dark";
   })();
 </script>
 </head>
@@ -33,6 +36,15 @@
   </symbol>
   <symbol id="i-gear" viewBox="0 0 24 24">
     <path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.3 7.3 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.3 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/>
+  </symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/>
+  </symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="4.6" fill="currentColor"/>
+    <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>
+    </g>
   </symbol>
   <symbol id="i-back" viewBox="0 0 24 24">
     <path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -59,6 +71,10 @@
     <label class="theme-pick" title="Colour scheme">
       <select id="themeSelect" class="theme-select" aria-label="Colour scheme"></select>
     </label>
+    <button id="btnDark" class="appbar-icon" aria-pressed="false" aria-label="Dark mode" title="Dark mode">
+      <svg class="when-light"><use href="#i-moon"/></svg>
+      <svg class="when-dark"><use href="#i-sun"/></svg>
+    </button>
     <button id="btnSettings" class="appbar-icon" aria-label="Settings">
       <svg><use href="#i-gear"/></svg>
     </button>
@@ -166,7 +182,13 @@
         <select id="themeSelectSettings"></select>
       </label>
     </div>
-    <p class="hint">Also in the header, next to the gear.</p>
+    <label class="inline setting">
+      <input type="checkbox" id="setDark">
+      <span>Dark mode
+        <em>Dark pages for a dim room, in whichever colour you pick. The moon
+        in the header switches it with one tap.</em></span>
+    </label>
+    <p class="hint">Both are also in the header, next to the gear.</p>
   </div>
 
   <div class="panel">

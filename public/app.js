@@ -51,24 +51,34 @@ const state = {
   showBoxes: false,
   // Copper through Curse are out every game, so lighting them up is noise.
   highlightBasics: false,
-  theme: "curse",
+  theme: "victory",
+  // Dark mode is its own switch, over whichever colour scheme is chosen.
+  dark: false,
 };
 
 // The colour schemes, each from a card frame. The inline script in
 // index.html carries the same ids and default, to apply one before paint.
 const THEMES = [
-  { id: "curse", label: "Purple" },
   { id: "victory", label: "Green" },
   { id: "reaction", label: "Blue" },
-  { id: "night", label: "Dark" },
+  { id: "curse", label: "Purple" },
 ];
 
 function applyTheme() {
+  // "Dark" used to be a colour scheme; it is a switch now.
+  if (state.theme === "night") { state.theme = THEMES[0].id; state.dark = true; save(); }
   if (!THEMES.some((t) => t.id === state.theme)) state.theme = THEMES[0].id;
-  document.documentElement.dataset.theme = state.theme;
+  const root = document.documentElement;
+  root.dataset.theme = state.theme;
+  if (state.dark) root.dataset.mode = "dark"; else delete root.dataset.mode;
   for (const sel of [$("#themeSelect"), $("#themeSelectSettings")]) {
     if (sel) sel.value = state.theme;
   }
+  const btn = $("#btnDark");
+  btn.setAttribute("aria-pressed", String(!!state.dark));
+  btn.title = state.dark ? "Light mode" : "Dark mode";
+  btn.setAttribute("aria-label", btn.title);
+  $("#setDark").checked = !!state.dark;
   // The phone's own address bar takes the header's colour.
   const bar = getComputedStyle(document.documentElement).getPropertyValue("--bar").trim();
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -84,6 +94,9 @@ function wireTheme() {
       applyTheme();
     };
   }
+  const setDark = (on) => { state.dark = on; save(); applyTheme(); };
+  $("#btnDark").onclick = () => setDark(!state.dark);
+  $("#setDark").onchange = (e) => setDark(e.target.checked);
   applyTheme();
 }
 

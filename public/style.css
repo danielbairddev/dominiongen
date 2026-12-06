@@ -46,6 +46,9 @@
   --selected: #f7e8bf;
   --paper-hi: #fbf3df;
   --primary-hi: #a3372a;
+  --primary-lo: #6a1d12;
+  /* Headings in dark mode, where the scheme's deep colour would vanish. */
+  --heading-dark: #e3b53e;
   --primary-edge: #4d150d;
   --primary-ring: #a77a0e;
   --chip-on: #5a3920;
@@ -149,6 +152,10 @@ header.appbar {
   color: var(--bar-ink);
 }
 .appbar-icon svg { width: 24px; height: 24px; }
+/* The dark-mode switch shows a moon to go dark and a sun to come back. */
+.appbar-icon .when-dark { display: none; }
+:root[data-mode="dark"] .appbar-icon .when-light { display: none; }
+:root[data-mode="dark"] .appbar-icon .when-dark { display: block; }
 .appbar-icon.on { color: var(--bar-accent); border-color: #6a1d1255; background: #fff3; }
 body[data-view="generate"] .appbar-home span { visibility: hidden; }
 
@@ -184,7 +191,7 @@ body.has-tabs main { padding-bottom: calc(var(--tabbar) + 28px + env(safe-area-i
   flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 56px; padding: 13px 16px; font-size: 20px;
 }
-.go-play svg { width: 26px; height: 26px; flex: none; margin-right: -4px; color: var(--coin); --play-tri: var(--crimson-deep); }
+.go-play svg { width: 26px; height: 26px; flex: none; margin-right: -4px; color: var(--coin); --play-tri: var(--primary-lo); }
 @media (min-width: 681px) {
   .top-actions { justify-content: space-between; }
   .top-actions .back, .go-play { flex: none; min-height: 48px; font-size: 17px; }
@@ -249,7 +256,7 @@ button:hover { border-color: var(--gold-deep); }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: .4; cursor: default; transform: none; }
 button.primary {
-  background: linear-gradient(180deg, var(--primary-hi), var(--crimson) 55%, var(--crimson-deep));
+  background: linear-gradient(180deg, var(--primary-hi), var(--crimson) 55%, var(--primary-lo));
   color: var(--accent-ink);
   border: 1px solid var(--primary-edge);
   box-shadow: 0 0 0 2px var(--primary-ring) inset, 0 3px 8px #6a1d1255;
@@ -354,8 +361,8 @@ button.tiny { padding: 3px 9px; min-height: 30px; font-size: 14px; font-weight: 
 .tabbar .tab-play svg {
   width: 52px; height: 52px; padding: 10px; margin-top: -24px;
   border-radius: 50%;
-  color: var(--coin); --play-tri: var(--crimson-deep);
-  background: radial-gradient(circle at 35% 30%, var(--primary-hi), var(--crimson) 45%, var(--crimson-deep));
+  color: var(--coin); --play-tri: var(--primary-lo);
+  background: radial-gradient(circle at 35% 30%, var(--primary-hi), var(--crimson) 45%, var(--primary-lo));
   border: 2px solid var(--primary-edge);
   box-shadow: 0 3px 8px #0006;
 }
@@ -960,4 +967,13 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
 }
 
 /* A narrow phone: the header title, scheme picker and gear share one line. */
-@media (max-width: 400px) { .appbar-home { font-size: 15px; gap: 6px; } .appbar-home .crown { width: 22px; height: 17px; } }
+@media (max-width: 420px) {
+  header.appbar { padding-left: 8px; padding-right: 8px; }
+  .appbar-home { font-size: 13px; gap: 5px; padding: 6px 2px; }
+  .appbar-home .crown { width: 20px; height: 15px; }
+  .appbar-tools { gap: 3px; }
+  .appbar-icon { width: 36px; height: 36px; }
+  .appbar-icon svg { width: 22px; height: 22px; }
+  .theme-select { padding: 4px 22px 4px 10px; font-size: 13px; min-height: 34px; }
+  .theme-pick::after { right: 8px; }
+}
