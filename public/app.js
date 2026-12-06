@@ -114,7 +114,9 @@ async function boot() {
   if (!shared && state.seed != null) {
     try { regenerate({ reuse: true }); } catch { state.session = null; }
   }
-  show(shared ? shared.view : state.session ? "picklist" : "generate");
+  // A reload keeps the browser's history, so pick up where it was counting.
+  navDepth = history.state?.depth ?? 0;
+  show(shared ? shared.view : state.session ? "picklist" : "generate", { replace: true });
   if (shared) toast(sharedMessage(shared));
 
   // Pasting a link into a tab that already has the app open only changes the
@@ -133,25 +135,39 @@ async function boot() {
 // three things you do with it -- pull the piles, set out the tables, play --
 // sit in a tab bar at the bottom, in thumb reach.
 const VIEWS = ["generate", "picklist", "kingdoms", "play", "settings", "boxes"];
-let settingsReturn = "generate";
+// Every screen change is a browser history entry, so the Back button on the
+// page and the phone's own back gesture do the same thing: return to the
+// screen you came from. `depth` counts how many of those steps are this
+// app's, so Back never walks off the site -- with none left, it goes Home.
+let navDepth = 0;
 
-// Back from the box editor is Settings; back from Settings is wherever you
-// were before it.
 function goBack() {
-  show(state.view === "boxes" ? "settings" : settingsReturn);
+  if (navDepth > 0) history.back();   // popstate does the showing
+  else show("generate", { replace: true });
 }
 
-function show(view) {
+window.addEventListener("popstate", (e) => {
+  // Pasting a share link changes the hash, which also fires popstate with no
+  // state; the hashchange handler opens that one.
+  if (!e.state && window.location.hash) return;
+  navDepth = e.state?.depth ?? 0;
+  show(e.state?.view || "generate", { fromHistory: true });
+});
+
+function show(view, { fromHistory = false, replace = false } = {}) {
   // The collection lives inside Settings now; old links still land there.
   if (view === "collection") view = "settings";
   if (view === "boxes" && !state.showBoxes) view = "settings";
   if (!VIEWS.includes(view)) view = "generate";
-  // Settings is a detour, so remember where it was opened from: Back and
-  // Done return there, not always to Home.
-  if (view === "settings" && !["settings", "boxes"].includes(state.view)) {
-    settingsReturn = state.view || "generate";
-  }
   const changed = state.view !== view;
+  if (!fromHistory) {
+    if (replace || !history.state) {
+      history.replaceState({ view, depth: navDepth }, "");
+    } else if (changed) {
+      navDepth++;
+      history.pushState({ view, depth: navDepth }, "");
+    }
+  }
   state.view = view;
   const nav = $("#nav");
   nav.hidden = !state.session;
@@ -227,7 +243,8 @@ function wireGenerate() {
     state.pins = null;
     try {
       regenerate();
-      if (window.location.hash) history.replaceState(null, "", window.location.pathname);
+      // Drop a shared link's hash, but keep this entry's place in the history.
+      if (window.location.hash) history.replaceState(history.state, "", window.location.pathname);
       show("picklist");
     } catch (err) {
       toast(err.message);
