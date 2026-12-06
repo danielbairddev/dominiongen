@@ -92,6 +92,11 @@
 - The Dominion box was drawn from the rulebook artwork; a photo of the real
   tray now confirms every slot of it, and adds the walls before Silver and
   Gold.
+- The Renaissance tray is drawn the full depth of the real box. It also has
+  compartments for the coin tokens, the villager tokens and the wooden
+  cubes, and six the inlay leaves blank — so Projects now sits in the
+  bottom corner beside the cubes, where the box puts it, instead of
+  floating halfway up the second lane.
 - The rest are estimated, and labelled as such on Collection.
 - Events, Ways, Landmarks and the like now sit at the foot of a lane in the
   estimated boxes, the way they do in every tray we have photographed.

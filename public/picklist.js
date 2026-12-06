@@ -48,7 +48,7 @@ export function estimateRows(total) {
 export const KNOWN_TRAYS = {
   "Base/2": { columns: 2, rows: 18 },
   "Seaside/2": { columns: 2, rows: 17 },
-  "Renaissance": { columns: 2, rows: 16 },
+  "Renaissance": { columns: 2, rows: 18 },
   "Rising Sun": { columns: 2, rows: 16 },
   "Menagerie": { columns: 2, rows: 16 },
   "Plunder": { columns: 2, rows: 20 },
@@ -87,7 +87,8 @@ function knownTray(set, owned) {
 // 18: Hinterlands 2E measured.
 // 19: Allies measured.
 // 20: Base 2E confirmed by photo; its last two compartment walls drawn.
-export const BOX_MAP_VERSION = 20;
+// 21: Renaissance re-measured; its token, cube and blank compartments drawn.
+export const BOX_MAP_VERSION = 21;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -106,6 +107,13 @@ export const LANDSCAPE_GROUPS = {
 // the default box matches the tray the cards actually ship in. See
 // research/06-box-layouts.md. Anything owned but not listed is appended
 // alphabetically, and the user can rearrange it all anyway.
+// Names one of a tray's unlabelled compartments. Spelt out rather than built
+// from BLANK_PREFIX because the layouts below are built before that constant
+// exists; a function declaration is hoisted, a const is not.
+function blank(set, n) {
+  return `\u00b7 \u00b7 ${n} (${set})`;
+}
+
 export const KNOWN_LAYOUTS = {
   // Intrigue 1st edition, from a photograph. Its Victory kingdom piles --
   // Great Hall, Nobles, Duke and the card the tray calls Harem, since
@@ -169,26 +177,56 @@ export const KNOWN_LAYOUTS = {
     ],
   },
 
-  // Renaissance, from a photograph. The randomizer compartment sits between
-  // Treasurer and Villain, and the Projects stack ends the second lane.
+  // Renaissance, re-measured from a photograph (research/trays/renaissance.jpg).
+  // Two lanes of 18, and this is the first tray measured with its
+  // non-card compartments in place, which is what finally makes the drawing
+  // line up: the earlier pass listed only the 25 piles, the randomizers and
+  // the Projects stack, so lane two ran out after eleven cells and Projects
+  // floated in the middle of a lane the tray ends at the bottom.
+  //
+  // The four compartment walls run straight across both lanes, at the same
+  // four rows -- 6|7, 7|8, 11|12 and 17|18 -- so the tray is five bands:
+  // six piles, a row of tokens, four more piles, six more piles, and a
+  // closing row holding the cubes and the Projects.
+  //
+  // Lane two is one label short of lane one: row 11, below the randomizers,
+  // is an empty compartment, and rows 13-17 are blank scrolls the inlay
+  // prints with a coin ornament and no name at all. Those are left blank
+  // here too rather than guessed at.
   "Renaissance": {
     columns: 2,
     fill: "column",
-    rows: 16,
+    rows: 18,
     order: [
       "Acting Troupe", "Border Guard", "Cargo Ship", "Ducat", "Experiment",
-      "Flag Bearer", "Hideout", "Improve", "Inventor", "Lackeys",
+      "Flag Bearer",
+      "\u00b7 Coin tokens (Renaissance)",
+      "Hideout", "Improve", "Inventor", "Lackeys",
       "Mountain Village", "Old Witch", "Patron", "Priest", "Recruiter",
       "Research",
+      "\u00b7 Wooden cubes (Renaissance)",
+
       "Scepter", "Scholar", "Sculptor", "Seer", "Silk Merchant", "Spices",
+      "\u00b7 Villager tokens (Renaissance)",
       "Swashbuckler", "Treasurer", "\u00b7 Randomizers (Renaissance)",
-      "Villain", "Projects (Renaissance)",
-    ],
-    gaps: [
-      "Hideout",
-      "Swashbuckler", "\u00b7 Randomizers (Renaissance)", "Villain",
+      blank("Renaissance", 1),
+      "Villain",
+      blank("Renaissance", 2), blank("Renaissance", 3),
+      blank("Renaissance", 4), blank("Renaissance", 5),
+      blank("Renaissance", 6),
       "Projects (Renaissance)",
     ],
+    gaps: [
+      "\u00b7 Coin tokens (Renaissance)", "Hideout", "Mountain Village",
+      "\u00b7 Wooden cubes (Renaissance)",
+      "\u00b7 Villager tokens (Renaissance)", "Swashbuckler", "Villain",
+      "Projects (Renaissance)",
+    ],
+    // The tokens' own compartment is real and measured; its name is not
+    // printed. The inlay leaves that scroll blank and only tints it purple,
+    // which is Renaissance's colour for Villagers -- read off the artwork,
+    // not off a word, so it is flagged as a guess.
+    estimatedSlots: ["\u00b7 Villager tokens (Renaissance)"],
   },
 
   // Plunder, from a photograph. The Loot pile and the Traits stack sit in the
@@ -490,6 +528,18 @@ export function isComponentSlot(slot) {
   return typeof slot === "string" && slot.startsWith(COMPONENT_PREFIX);
 }
 
+// Some compartments carry no name at all. The Renaissance inlay ends its
+// second lane with five blank scrolls and leaves one row unused, and those
+// seven empty compartments are the whole reason Projects sits at the foot of
+// the lane rather than halfway up it. Drawing them keeps the picture honest
+// and the lanes the length the tray really is. A blank is a compartment
+// first, so it keeps the component prefix and everything that follows from
+// it; the extra marker only says there is nothing written on it.
+export const BLANK_PREFIX = COMPONENT_PREFIX + "\u00b7 ";
+export function isBlankSlot(slot) {
+  return typeof slot === "string" && slot.startsWith(BLANK_PREFIX);
+}
+
 const GROUP_SLOT = /^(.+) \((.+)\)$/;
 const GROUP_NAMES = new Set(Object.values(LANDSCAPE_GROUPS));
 
@@ -504,6 +554,9 @@ export function isLandscapeStack(slot) {
 
 // How a slot should read on screen: its short label and which set it is from.
 export function slotDisplay(db, slot) {
+  if (isBlankSlot(slot)) {
+    return { label: "", set: null, component: true, blank: true };
+  }
   if (isComponentSlot(slot)) {
     // Qualified by set so two boxes' compartments are different slots.
     const bare = slot.slice(COMPONENT_PREFIX.length);

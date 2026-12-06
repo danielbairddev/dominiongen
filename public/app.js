@@ -784,7 +784,15 @@ function renderBoxView(body) {
     for (const slot of box.slots) {
       const entry = isComponentSlot(slot) ? undefined : wanted.get(slot);
       const isDone = !!checks[slot];
-      const { label, set, group, component } = slotDisplay(db, slot);
+      const { label, set, group, component, blank: isBlank } = slotDisplay(db, slot);
+      // An unlabelled compartment: the tray has one there, so the lane needs
+      // a cell, but there is nothing to write in it and nothing to pull.
+      if (isBlank) {
+        (laneOf.get(slot) || laneEls[laneEls.length - 1]).append(el("div", {
+          className: "cell empty" + (breaks.has(slot) ? " after-gap" : ""),
+        }));
+        continue;
+      }
 
       const guessed = component && (box.estimatedSlots || []).includes(slot);
       const cell = el("div", {
@@ -1838,7 +1846,11 @@ function miniGrid(box) {
   for (const slots of lanes) {
     const lane = el("div", { className: "lane" });
     for (const slot of slots) {
-      const { label, set, component } = slotDisplay(db, slot);
+      const { label, set, component, blank: isBlank } = slotDisplay(db, slot);
+      if (isBlank) {
+        lane.append(el("div", { className: "cell empty" }));
+        continue;
+      }
       lane.append(el("div", {
         className: "cell" + (component ? " component" : ""),
         title: slot,

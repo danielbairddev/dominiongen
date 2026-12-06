@@ -92,6 +92,12 @@ Coin Tokens and Wooden Cubes. Counting only cards, the three measured trays
 hold 18, 17 and 16 in their first lane, which is why 17 is a default rather
 than a law, and why it is editable per box.
 
+> Those two token slots were noted here and then not modelled, which is what
+> later pushed the Projects stack into the middle of the box. The tray was
+> re-photographed and re-measured with every compartment counted -- see
+> [Renaissance again](#renaissance-again-counting-the-compartments-that-hold-no-cards)
+> below. The real shape is 18 and 18.
+
 ## A fourth tray: Rising Sun, and the end of "two lanes"
 
 A photo of a **Rising Sun** tray, cropped at the top. The 21 readable labels
@@ -241,6 +247,13 @@ derived:
 | 0.80 | Hinterlands 2E |
 | 0.82 | Seaside 2E |
 
+Every depth there is measured down a lane of *card* slots plus the one
+compartment, which is the lane the estimator produces and so the only
+like-for-like comparison. Renaissance has since been re-measured with its
+token, cube and blank compartments too (see below); counted that way its
+randomiser sits at 0.50 of an 18-deep lane. The constant is not refitted on
+that figure, because no estimated lane contains those compartments.
+
 The constant is now **0.73**, which is the value that fits those ten best:
 exact on five of them and eleven slots out in total, against the median
 0.70's three and twelve, and the 0.64 this started as, which was never exact
@@ -307,6 +320,62 @@ That also promotes Base 2E's compartment from inferred to seen, making eleven
 whose position is known. 0.73 still fits them best (exact on five, thirteen
 slots out in total), so the constant is unchanged.
 
+### Renaissance again, counting the compartments that hold no cards
+
+The Renaissance tray was the third one measured, and the note above records
+the shape honestly enough -- "16 cards / 9, with the first lane also holding
+slots for Coin Tokens and Wooden Cubes". What it did not do was *model* those
+two slots. The layout listed 27 card slots against a declared lane of 16, so
+the second lane ran out after eleven cells, and the renderer, which pads a
+short lane at its foot, stacked five empty cells below the Projects stack.
+The Projects therefore floated two-thirds of the way up a lane the tray ends
+in the bottom corner, next to the wooden cubes. That is the misalignment, and
+it was never a sorting error: it was a tray drawn shorter than it is.
+
+A second photo ([`trays/renaissance.jpg`](trays/renaissance.jpg)) settles it.
+Reading the label rows off the inlay strip -- brightness profiled down each
+column, runs over a threshold taken as labels -- gives eighteen rows, paired
+across the two lanes:
+
+| Row | Lane 1 | Lane 2 |
+| --- | --- | --- |
+| 1-6 | Acting Troupe .. Flag Bearer | Scepter .. Spices |
+| 7 | Coin tokens | *blank, purple* |
+| 8-11 | Hideout, Improve, Inventor, Lackeys | Swashbuckler, Treasurer, randomizers, *empty* |
+| 12-17 | Mountain Village .. Research | Villain, then five *blank* scrolls |
+| 18 | Wooden cubes | Projects |
+
+**The four compartment walls run straight across both lanes** -- above rows
+7, 8, 12 and 18 -- which no other measured tray does so cleanly. Edge-to-edge
+gaps between labels within a compartment run 25-52px in lane one and 31-46px
+in lane two; the four walls measure 61/193/153/84 and 72/159/151/80. Nothing
+else comes close, so the walls are not a judgement call here.
+
+Three of the unnamed compartments are worth a word:
+
+- **The purple scroll at row 7 of lane 2.** The inlay prints a coin ornament
+  and no text, but it is tinted purple, it sits in the token row facing
+  "Coin tokens", and purple is Renaissance's colour for Villagers. Modelled
+  as the villager tokens and flagged with `estimatedSlots`, so the box view
+  marks it as read off the artwork rather than off a word.
+- **Row 11 of lane 2**, under the randomizers, is simply empty. It is inside
+  the same compartment as rows 8-10, so the wall goes below it.
+- **Rows 13-17 of lane 2** are five blank scrolls, gold then four parchment,
+  each with a coin ornament and nothing written. In this box they are empty.
+  They are left blank in the model too, rather than guessed at.
+
+This needed a small piece of new vocabulary: a slot that is a compartment but
+carries no name (`BLANK_PREFIX`, `"\u00b7 \u00b7 "`). It keeps the component
+prefix, so everything that already knows compartments are not piles keeps
+working; the renderer just draws it as an empty cell. Six of them are what
+make the two lanes eighteen deep and put the Projects in the corner.
+
+The lesson generalises. **Every tray measured before this one was measured
+for its card slots only.** Seaside 2E, Rising Sun, Menagerie and Plunder are
+all drawn without their token and cube compartments, so each is probably a
+row or two short, with whatever sits at the foot of a short lane floating. If
+another one looks wrong at the bottom, this is the first thing to check.
+
 ### Estimating the trays nobody has photographed
 
 The boxes are the same moulding, so an estimate should be worth drawing. The
@@ -321,7 +390,7 @@ rule, derived from the six measured trays rather than invented:
   card piles -- see below.
 
 Checked against the measured trays it is **exact on four of six and one slot
-out on the other two** (Base 17 vs 18, Renaissance 17 vs 16). An even split is
+out on the other two** (Base 17 vs 18, Renaissance 17 vs 18). An even split is
 out by up to three. Both facts are tests, so the rule cannot quietly decay.
 
 Every photographed tray also has a compartment for the randomizer and divider
@@ -393,7 +462,7 @@ Allies and Promo have a single stack that already landed at a foot.
 | --- | --- | --- | --- |
 | Dominion 2E | 2 | 18 | rulebook inlay artwork, confirmed by photo |
 | Seaside 2E | 2 | 17 | photo of the tray |
-| Renaissance | 2 | 16 | photo of the tray |
+| Renaissance | 2 | 18 | photo of the tray, re-measured with its token, cube and blank compartments |
 | Rising Sun | 2 | 16 | photo of the tray |
 | Menagerie | 2 | 16 | photo of the tray |
 | Plunder | 2 | 20 | photo of the tray |
@@ -406,8 +475,9 @@ Unmeasured boxes also follow the lane-foot rule for their landscape stacks,
 which is derived from the trays above rather than seen in the box itself.
 
 Every photographed tray is two lanes, so two is a supported default. The first
-lanes hold 18, 17, 16, 16, 16 and 20 cards, so there is no constant to derive;
-each was measured. Unmeasured boxes split evenly, which is a neutral guess
+lanes hold 18, 17, 16, 16 and 20 *cards* -- 18 compartments in Renaissance's
+case, once the tokens and cubes are counted -- so there is no constant to
+derive; each was measured. Unmeasured boxes split evenly, which is a neutral guess
 rather than a confident wrong answer.
 
 A pattern worth noting across Menagerie and Plunder: a big **non-Supply** pile

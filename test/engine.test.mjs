@@ -13,7 +13,7 @@ import {
   LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, KNOWN_TRAYS, KNOWN_LAYOUTS,
   BOX_ORDERS, DEFAULT_BOX_ORDER, PLAYER_COUNTS,
   estimateRows, ESTIMATED_LANE, isLandscapeStack,
-  boxLanes,
+  boxLanes, isBlankSlot, isComponentSlot,
 } from "../public/picklist.js";
 import { artFileName, wikiUrls, cachePath } from "../lib/art.mjs";
 
@@ -757,6 +757,76 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   ok("no stray Horn slot", !wanted.has("Horn"));
 }
 
+// ── The Renaissance tray's own compartments ─────────────────────────
+//
+// Re-measured from research/trays/renaissance.jpg, this time with the
+// compartments that hold no cards. That is the whole point of the pass: the
+// earlier model listed 27 card slots against a lane of 16, so the second
+// lane ran out after eleven cells and the Projects stack -- which the tray
+// puts in the bottom corner, beside the wooden cubes -- floated in the
+// middle of the box.
+
+{
+  const box = seedBoxMap(db, [{ set: "Renaissance", edition: 1 }], "per-set").boxes[0];
+  const [l1, l2] = boxLanes(box);
+
+  eq("both Renaissance lanes are 18 deep", `${l1.length}+${l2.length}`, "18+18");
+  eq("the tray is 36 compartments", box.slots.length, 36);
+
+  // The corners, which are what a glance at the box checks.
+  eq("Acting Troupe starts lane 1", l1[0], "Acting Troupe");
+  eq("Scepter starts lane 2", l2[0], "Scepter");
+  eq("the wooden cubes end lane 1", l1[17], "\u00b7 Wooden cubes (Renaissance)");
+  eq("Projects ends lane 2", l2[17], "Projects (Renaissance)");
+
+  // The token row, which is why the lanes are 18 rather than 17.
+  eq("coin tokens sit at row 7 of lane 1", l1[6], "\u00b7 Coin tokens (Renaissance)");
+  eq("the villager tokens face them", l2[6], "\u00b7 Villager tokens (Renaissance)");
+  ok("and the villagers are flagged as read off the colour, not a word",
+    (box.estimatedSlots || []).includes("\u00b7 Villager tokens (Renaissance)"));
+  ok("the coin tokens are not a guess",
+    !(box.estimatedSlots || []).includes("\u00b7 Coin tokens (Renaissance)"));
+
+  // The randomizers, below Treasurer rather than beside Villain.
+  eq("randomizers sit at row 10 of lane 2", l2[9],
+    "\u00b7 Randomizers (Renaissance)");
+  eq("Treasurer is directly above them", l2[8], "Treasurer");
+  eq("Villain is two rows below", l2[11], "Villain");
+
+  // Six compartments carry no printed name: the one under the randomizers
+  // and the five blank scrolls between Villain and the Projects.
+  const blanks = box.slots.filter(isBlankSlot);
+  eq("six compartments are unlabelled", blanks.length, 6);
+  ok("every blank is in the second lane", blanks.every((x) => l2.includes(x)));
+  ok("a blank is a compartment first", blanks.every(isComponentSlot));
+  eq("a blank has nothing to show", slotDisplay(db, blanks[0]).label, "");
+  ok("a blank says so", slotDisplay(db, blanks[0]).blank);
+  eq("row 11 of lane 2 is empty", l2[10], blanks[0]);
+  for (let i = 12; i <= 16; i++) {
+    ok(`row ${i + 1} of lane 2 is a blank scroll`, isBlankSlot(l2[i]), l2[i]);
+  }
+
+  // The four walls run straight across, which is the shape the photograph
+  // shows: six piles, the tokens, four piles, six piles, then the closing
+  // row. `gaps` names the first slot after each wall.
+  const walls = new Set(box.gaps);
+  for (const [lane, rows] of [[l1, [6, 7, 11, 17]], [l2, [6, 7, 11, 17]]]) {
+    for (const r of rows) {
+      ok(`a wall sits above row ${r + 1}`, walls.has(lane[r]), lane[r]);
+    }
+  }
+  eq("and there are no others", walls.size, 8);
+  ok("no wall falls mid-run", ![1, 2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 15, 16]
+    .some((r) => walls.has(l1[r]) || walls.has(l2[r])));
+
+  // All 25 piles are still there, and none of the new compartments is one.
+  eq("still 25 piles", box.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  }).length, 25);
+  eq("no slot is listed twice", new Set(box.slots).size, box.slots.length);
+}
+
 // ── Tray shapes ────────────────────────────────────────────────────
 
 {
@@ -766,7 +836,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // The four trays that have been seen keep their measured split.
   eq("Base 2E first lane", boxRows(boxOf("Base", 2)), 18);
   eq("Seaside 2E first lane", boxRows(boxOf("Seaside", 2)), 17);
-  eq("Renaissance first lane", boxRows(boxOf("Renaissance", 1)), 16);
+  eq("Renaissance first lane", boxRows(boxOf("Renaissance", 1)), 18);
   eq("Rising Sun first lane", boxRows(boxOf("Rising Sun", 1)), 17);
   for (const [set, ed] of [["Base", 2], ["Seaside", 2], ["Renaissance", 1], ["Rising Sun", 1]]) {
     ok(`${set} is marked measured`, boxOf(set, ed).measured);
@@ -1013,7 +1083,11 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // The estimate is only worth drawing if it reproduces the trays that were
   // measured. Totals include each tray's randomizer compartment.
   const MEASURED = [
-    ["Base", 34, 18], ["Seaside", 28, 17], ["Renaissance", 27, 16],
+    // Renaissance's measured lane is 18 because two of its compartments
+    // hold tokens and cubes rather than cards. The estimator only ever sees
+    // card slots, so it cannot know that and is one short here -- which is
+    // the honest comparison to make.
+    ["Base", 34, 18], ["Seaside", 28, 17], ["Renaissance", 27, 18],
     ["Rising Sun", 28, 17], ["Menagerie", 34, 17], ["Plunder", 44, 22],
   ];
   let exact = 0;
@@ -1047,7 +1121,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     const b = seedBoxMap(db, [{ set, edition: ed }], "per-set").boxes[0];
     if (!b) continue;
     ok(`${set} has a randomizer compartment`,
-      b.slots.some((x) => x.startsWith("\u00b7 ")));
+      b.slots.some((x) => x.startsWith("\u00b7 Randomizers")));
     ok(`${set} has no empty lane`, boxLanes(b).every((l) => l.length > 0));
   }
 }
@@ -1055,9 +1129,10 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 // ── Where an estimated randomizer compartment goes ─────────────────────
 
 {
-  // Across the six photographed trays the compartment sits between 0.53 and
+  // Across the photographed trays the compartment sits between 0.50 and
   // 0.82 of the way down the second lane. Never at the foot, which is where
-  // simply appending it put it.
+  // simply appending it put it. Match the randomizer slot by name, not by
+  // the component prefix: Renaissance's lane also holds tokens and blanks.
   for (const set of SET_ORDER) {
     const ed = ["Base", "Intrigue", "Seaside", "Prosperity",
       "Cornucopia & Guilds", "Hinterlands"].includes(set) ? 2 : 1;
@@ -1065,7 +1140,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     if (!b) continue;
     const lanes = boxLanes(b);
     const lane2 = lanes[lanes.length - 1];
-    const at = lane2.findIndex((x) => x.startsWith("\u00b7 "));
+    const at = lane2.findIndex((x) => x.startsWith("\u00b7 Randomizers"));
     ok(`${set} puts the compartment in the last lane`, at !== -1);
     if (at === -1) continue;
     ok(`${set} does not put it at the foot`, at < lane2.length - 1,
