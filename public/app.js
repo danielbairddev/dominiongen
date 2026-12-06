@@ -232,6 +232,9 @@ function show(view, { fromHistory = false, replace = false } = {}) {
   const nav = $("#nav");
   nav.hidden = !state.session;
   document.body.classList.toggle("has-tabs", !!state.session);
+  // A lone kingdom has nothing to be told apart from, so it takes the
+  // scheme's pale colour (see themes.css).
+  document.body.classList.toggle("one-kingdom", state.session?.kingdoms.length === 1);
   document.body.dataset.view = view;
   for (const b of nav.children) b.classList.toggle("on", b.dataset.view === view);
   $("#btnSettings").classList.toggle("on", view === "settings" || view === "boxes");

@@ -77,6 +77,13 @@
   --k4: #1d5fc4; --k4-tint: #bfe0ff;   /* K4 blue, not a second purple */
 }
 
+/* One kingdom: it takes the scheme's pale colour, which in Green and Blue is
+   K2's. (In Purple the pale one is already K1.) Dark mode is left as it is. */
+:root[data-theme="victory"]:not([data-mode="dark"]) body.one-kingdom,
+:root[data-theme="reaction"]:not([data-mode="dark"]) body.one-kingdom {
+  --k1: var(--k2); --k1-tint: var(--k2-tint);
+}
+
 /* Dark mode: the original Night look, after Nocturne's black frames with
    white text. It overrides whichever colour is picked -- every token, bars,
    tray and buttons included -- and the colour comes back when it is turned
