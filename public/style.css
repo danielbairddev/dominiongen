@@ -218,6 +218,31 @@ body.has-tabs main { padding-bottom: calc(var(--tabbar) + 28px + env(safe-area-i
 .view-title h2 { font-size: 24px; margin: 0; letter-spacing: .03em; }
 .view-title p { margin: 2px 0 0; color: var(--dim); font-style: italic; font-size: 16px; }
 
+/* A phone-style on/off switch: a checkbox drawn as a track and a knob. */
+.switch-row {
+  flex-direction: row; align-items: center; gap: 10px;
+  width: fit-content; margin: 0 2px 12px;
+  color: var(--ink); font-size: 16px; cursor: pointer;
+}
+input[type=checkbox].switch {
+  appearance: none; -webkit-appearance: none;
+  position: relative; flex: none; margin: 0;
+  width: 46px; height: 28px; border-radius: 999px;
+  background: color-mix(in srgb, var(--dim) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dim) 40%, transparent);
+  cursor: pointer; transition: background .18s, border-color .18s;
+}
+input[type=checkbox].switch::before {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px #0005;
+  transition: transform .18s;
+}
+input[type=checkbox].switch:checked { background: var(--primary-hi); border-color: var(--primary-hi); }
+input[type=checkbox].switch:checked::before { transform: translateX(18px); }
+input[type=checkbox].switch:focus-visible { outline: 2px solid var(--primary-ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { input[type=checkbox].switch, input[type=checkbox].switch::before { transition: none; } }
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -1052,7 +1077,7 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
 @media print {
   :root { --paper: #fff; --panel: #fff; --panel-2: #fff; --ink: #000; --dim: #555; --line: #bbb; --line-soft: #ddd; --accent: #000; --crimson-deep: #000; }
   body { background: #fff; font-size: 11pt; }
-  header.appbar, .tabbar, #toast, .actions, button, #pickHeader .row, .view-title p, .play-cta { display: none !important; }
+  header.appbar, .tabbar, #toast, .actions, button, #pickHeader .row, .view-title p, .play-cta, .switch-row { display: none !important; }
   main { padding: 0 !important; }
   .panel, .kingdom { border: 0; padding: 0; margin-bottom: 14pt; box-shadow: none; }
   section[hidden] { display: none; }
