@@ -56,7 +56,6 @@
 - **Tiny links no longer expire.** They used to last 24 hours and vanish on a
   restart; they are now kept on the server for good.
 - Sharing the same setup twice gives you the same short link.
-- **Copy link** on the Pick list too, and it now actually copies.
 - **Copy tiny link** — 30 characters instead of 800.
 - Links carry the kingdoms, not a seed, so they open for anyone.
 - A Pick list link opens on the Pick list; a Kingdoms link on Kingdoms.
@@ -106,13 +105,16 @@
 ## Tidier
 - Settings tab. Box layout editor hidden unless you need it.
 - Gone: the pull counter, the floating header, the sticky toolbar, Teardown.
-- Printing breaks one kingdom per page.
+- **Copy link and Print are gone** from the Pick list toolbar, which is
+  down to Box view / List, Tiny link, QR code and Reset ticks. Tiny link
+  does everything the long one did and fits in a message; printing is
+  still there in the browser's own Print / Save as PDF.
+- The browser's Print breaks one kingdom per page.
 
 ## Fixed
 - "null" under unowned expansions on Collection.
 - On a phone: long names were chopped to "W… Way of the B…", and the Card
   art / List switch was squeezed to nothing.
-- Copy link showed the link instead of copying it.
 - Odd slot counts drew a third lane that doesn't exist.
 - Landscape stacks sat at the bottom of a box, not where they really are —
   Loot in Plunder was ten slots out.

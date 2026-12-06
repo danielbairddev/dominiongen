@@ -83,7 +83,7 @@ scroll down and comes back as soon as you scroll up.
 3. **Pick list** — box view or list, whichever you prefer. Every box you
    own gets a heading even when there is nothing in it, because "nothing from
    this one" is the answer that stops you opening it to check. Ticks survive a
-   refresh, and **Copy link** shares the setup. Copper through Curse are
+   refresh, and **Tiny link** shares the setup. Copper through Curse are
    dimmed, since they are out every game; Potion, Platinum, Colony, Ruins and
    Shelters still light up, because those are conditional. **Base cards**
    lights the lot if you want them listed. The same list, walked in reverse,
@@ -191,9 +191,14 @@ scroll down, so the whole screen is the page.
 
 ## Sharing
 
-**Copy link** on the Pick list puts the whole setup
-in the URL. **Copy tiny link** posts it to the server instead and copies a
-~30 character code in its place. Neither expires.
+**Tiny link** on the Pick list copies a ~30 character code; **QR code**
+shows the same link full screen for another phone to scan. Neither expires.
+
+Under it, the whole setup still encodes into a URL hash. Nothing offers that
+link any more, but it is what a tiny link is made of -- the client posts the
+hash, the server stores it against a code, and `/t/<code>` redirects back to
+`#g=<hash>` -- so the encoder, the decoder and every stored code depend on
+the format staying put.
 
 Short links live in an append-only JSONL file (`LINKS_DB`, one
 `{code, hash, at}` per line), loaded into memory at boot, so they survive a

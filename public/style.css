@@ -1078,7 +1078,10 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
   .setbadge { width: 14px; }
 }
 
-/* ── Print: plain black on white, one table or box per sheet ── */
+/* ── Print: plain black on white, one table or box per sheet ──
+   There is no Print button any more; this is for the browser's own
+   Print / Save as PDF, which is what makes a printed pick list legible
+   instead of a screenshot of a dark screen. */
 
 @media print {
   :root { --paper: #fff; --panel: #fff; --panel-2: #fff; --ink: #000; --dim: #555; --line: #bbb; --line-soft: #ddd; --accent: #000; --crimson-deep: #000; }

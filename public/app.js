@@ -530,6 +530,10 @@ function decodeShare(code) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
+// The whole setup encoded into a URL hash. Nothing offers this link to the
+// user any more -- the toolbar shortens it instead -- but it is still what a
+// tiny link is made of, and what /t/<code> redirects back to, so the format
+// is load-bearing and every code already stored is one of these hashes.
 function shareLink() {
   if (!state.session) return null;
   const payload = {
@@ -654,12 +658,6 @@ async function copyToClipboard(text, button) {
   return false;
 }
 
-async function copyShareLink(button) {
-  const link = shareLink();
-  if (!link) return;
-  await copyToClipboard(link, button);
-}
-
 // The full link runs to 800-odd characters. This trades it for a short code
 // the server stores in a file. Codes are permanent, and the same setup always
 // shortens to the same code.
@@ -741,8 +739,6 @@ function wirePickList() {
     save();
     renderPickList();
   };
-  $("#btnPrint").onclick = () => window.print();
-  $("#btnSharePick").onclick = (e) => copyShareLink(e.currentTarget);
   $("#btnTinyPick").onclick = (e) => copyTinyLink(e.currentTarget);
   $("#btnQrPick").onclick = (e) => showTinyQr(e.currentTarget);
   wireQr();
