@@ -59,9 +59,10 @@ Kingdom piles to landscapes, non-Supply piles and basics.
 
 ## How to use it
 
-The home screen is two buttons: **Generate** and **Settings**. Once
-something is generated, a tab bar along the bottom holds the three things you
-do with it — **Pick list**, **Kingdoms** and **Play** — in thumb reach.
+The home screen is two buttons: **Generate** and **Settings**. The ☰ button
+at the top left opens a sidebar with the screens: **Generate**, and once
+something is generated, **Pick list** and **Play**, with Settings at the foot. The bar it sits in slides away as you
+scroll down and comes back as soon as you scroll up.
 
 1. **Settings** — tick the boxes you own, and which edition. Once.
    **Dan's collection** is a one-click preset for the shelf this was built
@@ -78,7 +79,7 @@ do with it — **Pick list**, **Kingdoms** and **Play** — in thumb reach.
    It does **not** ask how many are playing: the base-card table gives every
    count at once, so a table of three and a table of five read different
    columns of the same sheet instead of regenerating. The only piles that
-   change are the Victory ones, and the kingdom list prints both numbers.
+   change are the Victory ones, and the base-card table prints both numbers.
 3. **Pick list** — box view or list, whichever you prefer. Every box you
    own gets a heading even when there is nothing in it, because "nothing from
    this one" is the answer that stops you opening it to check. Ticks survive a
@@ -87,9 +88,10 @@ do with it — **Pick list**, **Kingdoms** and **Play** — in thumb reach.
    Shelters still light up, because those are conditional. **Base cards**
    lights the lot if you want them listed. The same list, walked in reverse,
    is the put-away list.
-4. **Kingdoms** — the card each table takes away, as real card artwork or as a
-   plain list, on a toggle. **Copy link** shares the exact kingdoms.
-5. **Play** — every card's rules text in one place, for reading mid-game.
+4. **Play** — every card's rules text in one place, for reading mid-game.
+   Each kingdom opens with its **Setup** (starting deck, mats and tokens,
+   and the setup rules some cards bring), and has a **Re-roll kingdom**
+   button.
    Search by name or wording, and the filter row answers the question that
    actually comes up: who has +Buy? The counts come from the same predicates
    the generator uses to guarantee them.
@@ -179,15 +181,14 @@ It has caught a segmented control squeezed to 31px and card names cut to
 
 
 The whole thing is meant to be used standing over a box with a phone in one
-hand, so: the tab strip scrolls sideways rather than wrapping, the toolbar
-collapses to a single scrollable line, and the pick list drops to one column
-of large type. The title and tabs scroll away rather than floating — they
-were holding 87px of an 812px screen permanently — while the toolbar with the
-progress count stays pinned.
+hand, so: the toolbar collapses to a single scrollable line, the pick list
+drops to one column of large type, and Play shows two cards to a row. There
+is no bar along the bottom, and the one at the top slides away while you
+scroll down, so the whole screen is the page.
 
 ## Sharing
 
-**Copy link** on the Kingdoms screen and the Pick list puts the whole setup
+**Copy link** on the Pick list puts the whole setup
 in the URL. **Copy tiny link** posts it to the server instead and copies a
 ~30 character code in its place. Neither expires.
 
@@ -215,7 +216,7 @@ generating something new clears the hash so you don't share a stale link.
 
 ## Card art
 
-The Kingdoms screen shows the real artwork, on a toggle with the plain list.
+Play shows each card's real artwork, unless its **Pictures** switch is off.
 The wiki's file paths are derivable -- `/images/<a>/<ab>/<Name>Art.jpg`, where
 `<ab>` is the first two hex digits of the MD5 of the filename -- so no lookup
 call is ever needed, and `/art/<card>` in [server.js](server.js) fetches and

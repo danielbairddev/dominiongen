@@ -6,11 +6,15 @@
 - **Home is two buttons:** Generate, and Settings for the boxes you own.
   Pick how many kingdoms with the − / + and go.
 - **Generate opens straight onto the pick list.**
-- **A tab bar at the bottom** — Pick list, Kingdoms, Play — in thumb reach.
-  Play is the gold coin in the middle, and the pick list ends with a
-  **Start playing** button that tells you how many piles are left to pull.
-- **Kingdom cards are drawn as cards:** name banner, artwork, cost coin and
-  type line, tinted by card type.
+- **A ☰ menu at the top left** opens a sidebar — Generate, Pick list, Play,
+  Settings — instead of a bar along the bottom, and the top bar slides away as you scroll down
+  and back when you scroll up, so the whole screen is the page. The pick
+  list ends with a **Start playing** button that tells you how many piles
+  are left to pull.
+- **The Kingdoms screen is gone.** Its Re-roll kingdom button and setup
+  notes (starting deck, mats and tokens, setup rules) are on Play now. The
+  per-pile swap button is gone: it was too easy to hit by accident. Old
+  links that opened on Kingdoms open on the pick list.
 - **Play shows every card as the printed card:** name banner, artwork,
   rules in a parchment text box with "+1 Card" and "+$2" set large, a rule
   between above- and below-the-line text, and the type banner with the cost

@@ -92,7 +92,6 @@
 
   --serif: "Crimson Pro", Georgia, "Times New Roman", serif;
   --title: "Cinzel", "Trajan Pro", Georgia, serif;
-  --tabbar: 66px;
 }
 
 * { box-sizing: border-box; }
@@ -120,12 +119,75 @@ h3 { margin: 0 0 8px; font-size: 18px; }
 
 header.appbar {
   position: sticky; top: 0; z-index: 30;
+  transition: transform .22s ease;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
   background: linear-gradient(180deg, var(--bar-hi), var(--bar));
   border-bottom: 2px solid var(--bar-edge);
   box-shadow: 0 2px 8px #6b4f2655;
 }
+/* Scrolling down into a list slides the bar away; scrolling up brings it
+   straight back (see wireMenu). */
+body.bar-away header.appbar { transform: translateY(-100%); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { header.appbar { transition: none; } }
+
+.appbar-start { position: relative; display: flex; align-items: center; gap: 2px; }
+
+/* The screens, in a sidebar that slides in from the left over a dimmed
+   page. Always in the page so it can animate; shut, it is off-screen and
+   inert. */
+.drawer {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 60;
+  display: flex; flex-direction: column; gap: 2px;
+  width: min(300px, 84vw);
+  padding: calc(8px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 2px solid var(--bar-edge);
+  box-shadow: 4px 0 24px #0007;
+  transform: translateX(-105%);
+  visibility: hidden;
+  transition: transform .24s ease, visibility 0s linear .24s;
+}
+body.menu-open .drawer { transform: none; visibility: visible; transition: transform .24s ease; }
+.menu-scrim {
+  position: fixed; inset: 0; z-index: 55;
+  background: #000a;
+  opacity: 0; pointer-events: none;
+  transition: opacity .24s ease;
+}
+body.menu-open .menu-scrim { opacity: 1; pointer-events: auto; }
+body.menu-open { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .drawer, .menu-scrim { transition: none !important; } }
+
+.drawer-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 2px 12px 8px; margin: 0 0 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--crimson-deep); font: 800 17px/1 var(--title); letter-spacing: .05em;
+}
+.drawer-head .crown { width: 26px; height: 20px; color: var(--crest-deep, var(--coin)); flex: none; }
+.drawer-head span { flex: 1; }
+.drawer-close {
+  width: 42px; height: 42px; min-height: 0; padding: 0;
+  display: grid; place-items: center;
+  background: none; border: 1px solid transparent; border-radius: 50%; color: var(--dim);
+}
+.drawer-close svg { width: 22px; height: 22px; }
+.drawer hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+.drawer button[hidden] { display: none; }
+.drawer > button {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%; min-height: 52px; padding: 8px 12px;
+  background: none; border: 0; border-radius: 8px;
+  color: var(--ink); font: 800 17px/1 var(--title); letter-spacing: .05em; text-align: left;
+}
+.drawer > button svg { width: 24px; height: 24px; flex: none; color: var(--crimson); }
+.drawer > button:hover { background: var(--panel-2); }
+.drawer > button.on { background: var(--selected); color: var(--crimson-deep); }
+.drawer .menu-play svg { color: var(--coin); --play-tri: var(--primary-lo); }
+#btnMenu[aria-expanded="true"] { color: var(--bar-accent); border-color: #6a1d1255; background: #fff3; }
+
 .appbar-home {
   display: flex; align-items: center; gap: 8px;
   background: none; border: 0; padding: 6px 4px; min-height: 0;
@@ -174,15 +236,16 @@ header.appbar {
 body[data-view="generate"] .appbar-home span { visibility: hidden; }
 
 main { padding: 16px; max-width: 1100px; margin: 0 auto; }
-body.has-tabs main { padding-bottom: calc(var(--tabbar) + 28px + env(safe-area-inset-bottom)); }
 
 /* Settings and the box editor are detours: a way back at the top, and Done
    at the foot where your thumb ends up after scrolling through. */
 /* Back is the same size and shape as Done, in the quieter parchment style so
    Done stays the one to press. */
+/* Half the width on a phone, at the left: the same size as the pick list's
+   Back, which shares its row with Play. */
 .back {
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: 100%; max-width: 440px; margin: 0 auto 14px;
+  width: calc(50% - 5px); margin: 0 0 14px;
   padding: 13px 20px; min-height: 56px;
   background: linear-gradient(180deg, var(--cream), var(--cream-2));
   color: var(--crimson-deep);
@@ -387,45 +450,6 @@ button.tiny { padding: 3px 9px; min-height: 30px; font-size: 14px; font-weight: 
   background: none; border: 0; color: var(--crimson); text-decoration: underline;
   text-underline-offset: 3px; min-height: 0; padding: 4px;
 }
-
-/* ── Bottom tab bar ── */
-
-.tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  display: flex; justify-content: space-around; align-items: flex-end;
-  height: calc(var(--tabbar) + env(safe-area-inset-bottom));
-  padding: 0 6px env(safe-area-inset-bottom);
-  background: linear-gradient(180deg, var(--bar-hi), var(--bar));
-  border-top: 2px solid var(--bar-edge);
-  box-shadow: 0 -2px 10px #6b4f2655;
-}
-.tabbar[hidden] { display: none; }
-.tabbar button {
-  flex: 1; max-width: 160px; height: var(--tabbar);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  background: none; border: 0; border-radius: 0; padding: 0;
-  color: var(--bar-dim); font: 600 13px var(--title); letter-spacing: .04em;
-  position: relative;
-}
-.tabbar button svg { width: 24px; height: 24px; }
-.tabbar button.on { color: var(--bar-accent); }
-.tabbar button.on::before {
-  content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px;
-  background: var(--bar-accent); border-radius: 0 0 3px 3px;
-}
-/* Play is the point of the evening, so it is a raised coin -- crimson, so
-   it stands out against the gold bar. */
-.tabbar .tab-play svg {
-  width: 52px; height: 52px; padding: 10px; margin-top: -24px;
-  border-radius: 50%;
-  color: var(--coin); --play-tri: var(--primary-lo);
-  background: radial-gradient(circle at 35% 30%, var(--primary-hi), var(--crimson) 45%, var(--primary-lo));
-  border: 2px solid var(--primary-edge);
-  box-shadow: 0 3px 8px #0006;
-}
-.tabbar .tab-play { color: var(--bar-accent); }
-.tabbar .tab-play.on::before { display: none; }
-.tabbar .tab-play.on svg { box-shadow: 0 0 0 3px #fff8, 0 3px 8px #0006; }
 
 /* ── Coins, potions, debt ── */
 
@@ -683,13 +707,6 @@ table.base tr.done td.nm { text-decoration: line-through; }
 .kingdom h3 { margin: 0; letter-spacing: .04em; color: var(--crimson-deep); }
 .kingdom .sets { color: var(--dim); font-size: 15px; font-style: italic; }
 
-ul.piles { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 24px; }
-ul.piles li { padding: 6px 0; break-inside: avoid; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--line-soft); }
-ul.piles .cost { min-width: 44px; }
-ul.piles .nm { font-weight: 700; }
-ul.piles .mk { color: var(--warn); font-size: 14px; }
-ul.piles .sz { color: var(--dim); font-size: 14px; }
-
 .kv { margin-top: 14px; }
 .kv h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .06em; color: var(--dim); }
 .kv p, .kv ul { margin: 0; font-size: 16px; }
@@ -728,81 +745,8 @@ ul.piles .sz { color: var(--dim); font-size: 14px; }
   padding: 10px 18px; border-radius: 10px; z-index: 50;
   box-shadow: 0 4px 14px #0005;
 }
-body.has-tabs #toast { bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom)); }
 
 .share-box { flex: 1; min-width: 220px; font-size: 13px; font-family: ui-monospace, monospace; }
-
-/* ── Card tiles: drawn like the card ── */
-
-.art-grid {
-  display: grid;
-  /* The fallback before balanceGrid measures, and what phones keep. */
-  grid-template-columns: repeat(auto-fill, minmax(126px, 160px));
-  gap: 10px;
-  margin-bottom: 4px;
-}
-
-.art-tile {
-  position: relative;
-  /* The black border round every Dominion card. */
-  background: #1f160d;
-  border-radius: 9px;
-  padding: 4px;
-  box-shadow: 0 2px 6px #3a241455;
-}
-.art-body {
-  display: flex; flex-direction: column; gap: 3px;
-  height: 100%;
-  padding: 4px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--tint, #b9b2a4) 38%, #f6ecd2);
-}
-/* The name banner across the top. */
-.art-cap {
-  display: flex; align-items: center; justify-content: center;
-  min-height: 26px; padding: 2px 6px;
-  background: linear-gradient(180deg, var(--cream), var(--cream-2));
-  border: 1px solid #8a7656; border-radius: 4px;
-  text-align: center;
-}
-.art-name {
-  font: 600 12.5px/1.1 var(--title); letter-spacing: .02em; color: var(--ink);
-  min-width: 0; overflow-wrap: anywhere;
-}
-.art-frame {
-  aspect-ratio: 4 / 3;
-  background: #2a1e12;
-  border: 1px solid #3a2a18;
-  overflow: hidden;
-  display: flex; align-items: center; justify-content: center;
-}
-.art-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* No artwork (split piles, mostly): the banner carries it. */
-.art-frame.noart { background: repeating-linear-gradient(135deg, #d9c8a2, #d9c8a2 6px, #cdb98e 6px, #cdb98e 12px); }
-/* The bottom line: cost coin, type line, pile size. */
-.art-foot {
-  display: flex; align-items: center; gap: 4px;
-  min-height: 24px; padding: 1px 2px;
-}
-.art-cost { font-size: 15px; }
-.art-cost.kind { font-size: 10px; }
-.art-types {
-  flex: 1; min-width: 0; text-align: center;
-  font: 600 9.5px/1.1 var(--title); letter-spacing: .03em; color: #3d2c18;
-  overflow-wrap: anywhere;
-}
-.art-size { color: #4d3a22; font-size: 12px; font-weight: 700; }
-.art-mark { color: #f6d9b0; font-size: 12px; padding: 3px 3px 0; line-height: 1.2; }
-
-.art-swap {
-  position: absolute; top: 46px; right: 10px;
-  opacity: .9;
-  background: #fffaf0e6; padding: 2px 8px; min-height: 28px;
-}
-@media (hover: hover) {
-  .art-swap { opacity: 0; transition: opacity .12s; }
-  .art-tile:hover .art-swap { opacity: 1; }
-}
 
 /* ── Play: the whole supply as readable text ── */
 
@@ -839,6 +783,18 @@ body.has-tabs #toast { bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-b
 .entry > .dcard { flex: 1; }
 .entry.with-members > .dcard { flex: none; }
 .entry-note { margin: 0 4px; font-size: 15px; color: var(--accent); }
+
+/* What the table lays out besides the piles. Folds away once read. */
+.kingdom-setup {
+  margin: 0 0 6px; padding: 8px 12px 10px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+}
+.kingdom-setup > summary {
+  cursor: pointer; font: 800 13px var(--title); letter-spacing: .07em;
+  color: var(--crimson-deep); text-transform: uppercase;
+}
+.kingdom-setup .kv { margin-top: 8px; }
+.play-seed { text-align: center; margin: 8px 0 0; }
 
 /* The printed card. The frame is the type colour -- split top and bottom
    for a card with two, the way Harem is half gold, half green -- and
@@ -1053,7 +1009,6 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
 @media (max-width: 680px) {
   main { padding: 12px; }
   .panel { padding: 12px; margin-bottom: 12px; }
-  ul.piles { columns: 1; }
 
   /* The toolbar's controls go on one line that scrolls sideways rather than
      wrapping to three rows on a narrow screen. */
@@ -1068,8 +1023,6 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
 
   .row { gap: 10px; }
   .row > label { flex: 1 1 140px; }
-  /* Two cards to a row on a phone, big enough to read the banner. */
-  .art-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 
   /* A base-card table with a column per kingdom can outgrow the screen. */
   table.base { display: block; overflow-x: auto; white-space: nowrap; }
@@ -1095,7 +1048,7 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
 @media print {
   :root { --paper: #fff; --panel: #fff; --panel-2: #fff; --ink: #000; --dim: #555; --line: #bbb; --line-soft: #ddd; --accent: #000; --crimson-deep: #000; }
   body { background: #fff; font-size: 11pt; }
-  header.appbar, .tabbar, #toast, .actions, button, #pickHeader .row, .view-title p, .play-cta, .switch-button { display: none !important; }
+  header.appbar, .drawer, .menu-scrim, #toast, .actions, button, #pickHeader .row, .view-title p, .play-cta, .switch-button { display: none !important; }
   main { padding: 0 !important; }
   .panel, .kingdom { border: 0; padding: 0; margin-bottom: 14pt; box-shadow: none; }
   section[hidden] { display: none; }
@@ -1109,10 +1062,6 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
   .box-grid { background: #fff; border-color: #999; box-shadow: none; }
   .cell { background: #fff; color: #888; border-color: #ccc; }
   .cell.want { background: #fff; color: #000; border-color: #000; box-shadow: none; }
-
-  .art-grid { grid-template-columns: repeat(5, 1fr); }
-  .art-tile { box-shadow: none; }
-  .art-swap { display: none; }
 
   #playSearch, .glance { display: none; }
   .entries { grid-template-columns: repeat(3, 1fr); }
@@ -1134,6 +1083,11 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
   .appbar-tools { gap: 3px; }
   .appbar-icon { width: 36px; height: 36px; }
   .appbar-icon svg { width: 22px; height: 22px; }
+}
+/* With the menu button at the left as well, a narrow phone has no room for
+   the name; the crown alone is still the way Home. */
+@media (max-width: 400px) {
+  .appbar-home span { display: none; }
   .theme-select { padding: 4px 22px 4px 10px; font-size: 13px; min-height: 34px; }
   .theme-pick::after { right: 8px; }
 }

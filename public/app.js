@@ -2,7 +2,7 @@
 // once and the pick list survives a refresh mid-setup.
 
 import {
-  buildDb, generateSession, eligible, costString, pileSize,
+  buildDb, generateSession, eligible, costString,
   SET_ORDER, SETS_WITH_SECOND_EDITION, REQUIREMENTS, SHELTER_NAMES, SET_META,
   ownsCard, slugify,
   pileComponents, pileIsShuffled,
@@ -44,7 +44,6 @@ const state = {
   session: null,
   checks: {},
   pickView: "box",
-  kingdomView: "art",
   playQuery: "",
   playFilter: null,
   // Card artwork on the Play tab. Off, the cards are just their text, which
@@ -149,9 +148,7 @@ async function boot() {
     save();
   }
 
-  for (const b of $("#nav").children) {
-    b.onclick = () => show(b.dataset.view);
-  }
+  wireMenu();
   wireTheme();
   $("#btnHome").onclick = () => show("generate");
   $("#btnHomeSettings").onclick = () => show("settings");
@@ -163,7 +160,6 @@ async function boot() {
   $("#btnSettings").onclick = () =>
     (state.view === "settings" || state.view === "boxes") ? goBack() : show("settings");
   wireGenerate();
-  wireKingdoms();
   wirePlay();
   wireCollection();
   wireSettings();
@@ -195,9 +191,9 @@ async function boot() {
 }
 
 // Home is just Generate and Settings. Once there is something generated, the
-// three things you do with it -- pull the piles, set out the tables, play --
-// sit in a tab bar at the bottom, in thumb reach.
-const VIEWS = ["generate", "picklist", "kingdoms", "play", "settings", "boxes"];
+// two things you do with it -- pull the piles, then play -- join Generate in
+// the sidebar menu.
+const VIEWS = ["generate", "picklist", "play", "settings", "boxes"];
 // Every screen change is a browser history entry, so the Back button on the
 // page and the phone's own back gesture do the same thing: return to the
 // screen you came from. `depth` counts how many of those steps are this
@@ -220,6 +216,9 @@ window.addEventListener("popstate", (e) => {
 function show(view, { fromHistory = false, replace = false } = {}) {
   // The collection lives inside Settings now; old links still land there.
   if (view === "collection") view = "settings";
+  // The Kingdoms screen is gone: its re-rolls and setup notes live on Play,
+  // and a link or history entry that pointed at it opens the pick list.
+  if (view === "kingdoms") view = "picklist";
   if (view === "boxes" && !state.showBoxes) view = "settings";
   if (!VIEWS.includes(view)) view = "generate";
   const changed = state.view !== view;
@@ -232,23 +231,81 @@ function show(view, { fromHistory = false, replace = false } = {}) {
     }
   }
   state.view = view;
-  const nav = $("#nav");
-  nav.hidden = !state.session;
-  document.body.classList.toggle("has-tabs", !!state.session);
+  closeMenu();
   // A lone kingdom has nothing to be told apart from, so it takes the
   // scheme's pale colour (see themes.css).
   document.body.classList.toggle("one-kingdom", state.session?.kingdoms.length === 1);
   document.body.dataset.view = view;
-  for (const b of nav.children) b.classList.toggle("on", b.dataset.view === view);
+  for (const b of $("#menu").querySelectorAll("[data-view]")) {
+    b.classList.toggle("on", b.dataset.view === view
+      || (b.dataset.view === "settings" && view === "boxes"));
+    // Pick list and Play need something generated first.
+    if (b.dataset.view === "picklist" || b.dataset.view === "play") b.hidden = !state.session;
+  }
   $("#btnSettings").classList.toggle("on", view === "settings" || view === "boxes");
   for (const name of VIEWS) $(`#view-${name}`).hidden = name !== view;
   if (view === "generate") renderGenerate();
   if (view === "picklist") renderPickList();
-  if (view === "kingdoms") renderKingdoms();
   if (view === "play") renderPlay();
   if (view === "settings") renderSettings();
   if (view === "boxes") renderBoxes();
   if (changed) window.scrollTo(0, 0);
+  showBar();
+}
+
+// ── Menu and app bar ────────────────────────────────────────────────────────
+//
+// The screens are in a sidebar opened from the menu button at the top left,
+// rather than a tab bar along the bottom, so the whole screen is the page. The bar itself slides away as
+// you scroll down into a list and comes back the moment you scroll up.
+
+function wireMenu() {
+  const btn = $("#btnMenu");
+  btn.onclick = () => (menuOpen() ? closeMenu() : openMenu());
+  $("#btnMenuClose").onclick = () => { closeMenu(); btn.focus(); };
+  $("#menuScrim").onclick = () => closeMenu();
+  for (const b of $("#menu").querySelectorAll("[data-view]")) {
+    b.onclick = () => show(b.dataset.view);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menuOpen()) { closeMenu(); btn.focus(); }
+  });
+
+  let lastY = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY;
+    const bar = $("header.appbar").offsetHeight;
+    // A few pixels of slack, so a jittery thumb does not flicker it.
+    if (y > lastY + 4 && y > bar && !menuOpen()) {
+      document.body.classList.add("bar-away");
+    } else if (y < lastY - 4 || y <= bar) {
+      document.body.classList.remove("bar-away");
+    }
+    if (Math.abs(y - lastY) > 4) lastY = y;
+  }, { passive: true });
+}
+
+const menuOpen = () => document.body.classList.contains("menu-open");
+
+// The sidebar is always in the page so it can slide; while shut it is
+// `inert`, so neither a tap nor the Tab key can reach it.
+function openMenu() {
+  showBar();
+  document.body.classList.add("menu-open");
+  $("#menu").inert = false;
+  $("#btnMenu").setAttribute("aria-expanded", "true");
+  const menu = $("#menu");
+  (menu.querySelector("button.on") || menu.querySelector("[data-view]:not([hidden])"))?.focus();
+}
+
+function closeMenu() {
+  document.body.classList.remove("menu-open");
+  $("#menu").inert = true;
+  $("#btnMenu").setAttribute("aria-expanded", "false");
+}
+
+function showBar() {
+  document.body.classList.remove("bar-away");
 }
 
 // One message, not two racing each other.
@@ -424,41 +481,14 @@ function boardOf(k) {
 }
 
 // Lock every kingdom in place except the one being changed.
-function pinAll({ except = -1, swap = null } = {}) {
-  state.pins = state.session.kingdoms.map((k, i) => {
-    if (i === except && !swap) return null;
-    const pin = boardOf(k);
-    if (i === except && swap) {
-      pin.kingdom = pin.kingdom.map((n) => (n === swap.from ? swap.to : n));
-      // The swapped-in pile may not support what was pinned around it.
-      pin.extraPiles = {};
-      pin.traits = {};
-      pin.obelisk = null;
-    }
-    return pin;
-  });
+function pinAll({ except = -1 } = {}) {
+  state.pins = state.session.kingdoms.map((k, i) => (i === except ? null : boardOf(k)));
 }
 
 function rerollKingdom(i) {
   pinAll({ except: i });
   state.seed = null;
   try { regenerate(); } catch (e) { return toast(e.message); }
-  render();
-}
-
-function rerollPile(i, name) {
-  const used = new Set(
-    state.opts.uniquePiles !== false
-      ? state.session.kingdoms.flatMap((k) => k.board.kingdom)
-      : state.session.kingdoms[i].board.kingdom,
-  );
-  const pool = eligible(db, state.owned).kingdom.filter((c) => !used.has(c.name));
-  if (!pool.length) return toast("No unused pile available to swap in.");
-  const replacement = pool[Math.floor(Math.random() * pool.length)];
-  pinAll({ except: i, swap: { from: name, to: replacement.name } });
-  state.seed = null;
-  try { regenerate(); } catch (e) { return toast(e.message); }
-  toast(`${name} → ${replacement.name}`);
   render();
 }
 
@@ -492,9 +522,6 @@ function shareLink() {
   const payload = {
     v: SHARE_VERSION,
     k: state.session.kingdoms.map(boardOf),
-    // Open where it was copied from: a pick list link is for fetching cards,
-    // a kingdoms link is for reading them.
-    view: state.view === "picklist" ? "picklist" : "kingdoms",
   };
   const url = new URL(window.location.href);
   url.hash = `g=${encodeShare(payload)}`;
@@ -558,10 +585,9 @@ function loadShared() {
     // its cards have nowhere to sit.
     const added = enableSetsFor(payload.k);
     regenerate();
-    return {
-      view: payload.view === "picklist" ? "picklist" : "kingdoms",
-      added,
-    };
+    // Old links may say "kingdoms"; that screen is gone, and the pick list
+    // is where anyone opening a setup starts.
+    return { view: "picklist", added };
   } catch (err) {
     console.warn("Could not read that shared link:", err.message);
     return null;
@@ -1041,76 +1067,11 @@ function appendBaseCardTable(body, pl, { tickable = false } = {}) {
   ));
 }
 
-// Victory piles are 12 for three or more players and 8 for two. Nobody picks
-// a player count any more, so a pile that changes says both numbers rather
-// than quietly quoting the one it was sized at.
-function pileSizeLabel(pile, game) {
-  const twoPlayer = pileSize(pile.card, 2, (game.heirlooms || []).length);
-  return twoPlayer !== pile.size
-    ? `\u00d7${pile.size} (\u00d7${twoPlayer} at 2p)`
-    : `\u00d7${pile.size}`;
-}
+// ── Costs ───────────────────────────────────────────────────────────────────
 
-// ── Kingdom cards ────────────────────────────────────────────────────────────
-
-function wireKingdoms() {
-  $("#segArt").onclick = () => { state.kingdomView = "art"; save(); renderKingdoms(); };
-  $("#segText").onclick = () => { state.kingdomView = "text"; save(); renderKingdoms(); };
-  $("#btnPrintKingdoms").onclick = () => window.print();
-  $("#btnShare").onclick = (e) => copyShareLink(e.currentTarget);
-  $("#btnTiny").onclick = (e) => copyTinyLink(e.currentTarget);
-}
-
-// `auto-fill` packs greedily, so ten tiles land as seven and three. Pick a
-// column count that spreads them evenly instead: fit as many columns as the
-// width allows, then take the fewest rows that need, then the fewest columns
-// those rows need. Ten tiles become 5 + 5, eleven become 6 + 5. Phones keep
-// the plain packing.
-// Every tile is the same width wherever it appears -- kingdom piles,
-// landscapes, non-Supply -- and close to what they were before the rows were
-// balanced. Without a cap a row of two stretches each tile across half the
-// page.
-const MAX_TILE = 160;
-
-function balanceGrid(grid, count) {
-  const apply = () => {
-    // On a phone there is no balancing worth doing -- two or three to a row
-    // either way -- so let the stylesheet pack them.
-    if (window.innerWidth <= 680) {
-      grid.style.gridTemplateColumns = "";
-      return;
-    }
-    const width = grid.clientWidth;
-    if (!width || !count) return;
-    const minTile = 126;
-    const gap = 10;
-    const maxCols = Math.max(1, Math.floor((width + gap) / (minTile + gap)));
-    const rows = Math.ceil(count / maxCols);
-    const cols = Math.min(count, Math.ceil(count / rows));
-    // Cap the track width, or a row of two tiles stretches each to half the
-    // page. Tracks still shrink below this when the columns will not fit.
-    const next = `repeat(${cols}, minmax(0, ${MAX_TILE}px))`;
-    if (grid.style.gridTemplateColumns !== next) grid.style.gridTemplateColumns = next;
-  };
-  apply();
-  // Re-balance when the pane or phone changes width.
-  if (window.ResizeObserver) new ResizeObserver(apply).observe(grid);
-}
-
-// A card tile: the real artwork from the wiki, served through this app's
-// caching proxy, with the name and cost always legible underneath. If a card
-// has no art -- split piles, mostly -- the tile is just the caption.
+// Events, Projects and the rest: printed sideways, and mostly without a cost.
 const LANDSCAPE_TYPE_SET = new Set(
   ["Event", "Landmark", "Project", "Way", "Trait", "Ally", "Prophecy"]);
-
-// A Way, Landmark, Trait, Ally or Prophecy has no cost, so the tile shows what
-// kind of thing it is instead -- "$0" would be a lie.
-function priceLabel(card) {
-  const c = card.cost || {};
-  if (c.coins != null || c.potion || c.debt) return costString(c);
-  const kind = card.types.find((t) => LANDSCAPE_TYPE_SET.has(t));
-  return kind || "";
-}
 
 // A cost drawn the way the card prints it: a gold coin, a potion flask, a
 // debt hexagon. "$4P" as text is something you decode; a coin is something
@@ -1124,189 +1085,6 @@ function costEl(cost, className = "") {
   if (cost.potion) wrap.append(el("span", { className: "potion", title: "Potion" }));
   if (cost.debt) wrap.append(el("span", { className: "debt", textContent: String(cost.debt) }));
   return wrap;
-}
-
-// A card's price as an element: its cost if it has one, otherwise what kind
-// of landscape it is.
-function priceEl(card, className = "") {
-  const c = card.cost || {};
-  if (c.coins != null || c.potion || c.debt) return costEl(c, className);
-  return el("span", { className: `${className} kind`.trim(), textContent: priceLabel(card) });
-}
-
-// Drawn like the card itself: the name on a banner across the top, the art
-// beneath, and the cost coin and type line along the bottom.
-function artTile(card, size, marks = []) {
-  const tile = el("div", { className: "art-tile" });
-  const colours = cardColours(card);
-  tile.style.setProperty("--tint", colours[0]);
-  tile.style.setProperty("--rail", stripes(colours));
-  const frame = el("div", { className: "art-frame" });
-  const img = el("img", {
-    src: `art/${encodeURIComponent(card.name)}`,
-    alt: "",
-    loading: "lazy",
-  });
-  img.onerror = () => { frame.classList.add("noart"); img.remove(); };
-  frame.append(img);
-  // Built through el(), which drops nulls -- the native append() would turn
-  // a null child into the literal text "null".
-  tile.append(el("div", { className: "art-body", title: card.name },
-    el("div", { className: "art-cap" },
-      el("span", { className: "art-name", textContent: card.name }),
-    ),
-    frame,
-    el("div", { className: "art-foot" },
-      priceEl(card, "art-cost"),
-      el("span", { className: "art-types", textContent: card.types.join(" – ") }),
-      size ? el("span", { className: "art-size", textContent: `×${size}` }) : null,
-    ),
-  ));
-  if (marks.length) tile.append(el("div", { className: "art-mark", textContent: marks.join(", ") }));
-  return tile;
-}
-
-// The Victory and Curse counts are the ones worth checking when you set a
-// table up -- they change with player count and they run out. A Treasure pile
-// almost never does, so money goes last.
-const BASE_DISPLAY_ORDER = [
-  "Estate", "Duchy", "Province", "Colony",
-  "Curse", "Ruins", "Shelters",
-  "Copper", "Silver", "Gold", "Platinum", "Potion",
-];
-
-function baseCardsForDisplay(basicPiles) {
-  const rank = (name) => {
-    const i = BASE_DISPLAY_ORDER.indexOf(name);
-    return i === -1 ? BASE_DISPLAY_ORDER.length : i;
-  };
-  return basicPiles.slice().sort((a, b) => rank(a.card.name) - rank(b.card.name));
-}
-
-function renderKingdoms() {
-  const body = $("#kingdomBody");
-  body.textContent = "";
-  $("#segArt").classList.toggle("on", state.kingdomView === "art");
-  $("#segText").classList.toggle("on", state.kingdomView !== "art");
-  if (!state.session) {
-    body.append(el("div", { className: "panel" }, el("p", { textContent: "Nothing generated yet." })));
-    return;
-  }
-
-  for (const k of state.session.kingdoms) {
-    const card = el("div", { className: "kingdom" });
-    card.append(el("header", {},
-      kchip(k.index),
-      el("h3", { textContent: `Kingdom ${k.index}` }),
-      el("span", { className: "sets", textContent: k.sets.join(", ") }),
-      el("span", { className: "grow" }),
-      el("button", {
-        className: "tiny", textContent: "Re-roll kingdom",
-        onclick: () => rerollKingdom(k.index - 1),
-      }),
-    ));
-
-    if (state.kingdomView === "art") {
-      const grid = el("div", { className: "art-grid" });
-      for (const p of k.kingdomPiles) {
-        const tile = artTile(p.card, p.size, p.marks);
-        tile.append(el("button", {
-          className: "tiny art-swap", textContent: "↻", title: `Swap ${p.card.name}`,
-          onclick: () => rerollPile(k.index - 1, p.card.name),
-        }));
-        grid.append(tile);
-      }
-      card.append(grid);
-      balanceGrid(grid, k.kingdomPiles.length);
-    } else {
-      const piles = el("ul", { className: "piles" });
-      for (const p of k.kingdomPiles) {
-        piles.append(el("li", {},
-          costEl(p.card.cost || {}),
-          el("span", { className: "nm", textContent: p.card.name }),
-          el("span", { className: "sz", textContent: pileSizeLabel(p, k) }),
-          p.marks.length ? el("span", { className: "mk", textContent: p.marks.join(", ") }) : null,
-          el("button", {
-            className: "tiny", textContent: "↻", title: `Swap ${p.card.name}`,
-            onclick: (e) => { e.preventDefault(); rerollPile(k.index - 1, p.card.name); },
-          }),
-        ));
-      }
-      card.append(piles);
-    }
-
-    const kv = (heading, node) => node && card.append(el("div", { className: "kv" },
-      el("h4", { textContent: heading }), node));
-
-    const tags = (items) => el("div", { className: "tags" },
-      ...items.map((t) => el("span", { className: "tag", textContent: t })));
-
-    const art = state.kingdomView === "art";
-    // In art mode these get tiles too, not just text labels.
-    const artRow = (cards, markFor = () => []) => {
-      const grid = el("div", { className: "art-grid" },
-        ...cards.map((c) => artTile(c, null, markFor(c))));
-      balanceGrid(grid, cards.length);
-      return grid;
-    };
-
-    const landscapeMark = (l) => {
-      const assigned = k.traitAssignments.find((a) => a.trait === l.name);
-      return assigned ? [`goes on ${assigned.pile}`] : [];
-    };
-    if (k.landscapes.length) {
-      kv("Landscapes", art
-        ? artRow(k.landscapes, landscapeMark)
-        : tags(k.landscapes.map((l) => {
-            const kind = l.types.find((t) => LANDSCAPE_TYPE_SET.has(t));
-            const assigned = k.traitAssignments.find((a) => a.trait === l.name);
-            return `${l.name} (${kind})${assigned ? ` → ${assigned.pile}` : ""}`;
-          })));
-    }
-    if (k.ally) {
-      kv("Ally", art ? artRow([k.ally]) : el("p", { textContent: k.ally.name }));
-    }
-    if (k.prophecy) {
-      const sun = `Sun tokens: ${sunTokenSummary()}`;
-      kv("Prophecy", art
-        ? artRow([k.prophecy], () => [sun])
-        : el("p", { textContent: `${k.prophecy.name} — ${sun}` }));
-    }
-    if (k.obelisk) kv("Obelisk", el("p", { textContent: `names ${k.obelisk}` }));
-    if (k.extraPiles.length) {
-      kv("Extra piles", tags(k.extraPiles.map(
-        (e) => `${e.card.name} — ${e.mark}${e.inSupply ? "" : " (not in the Supply)"}`)));
-    }
-    if (k.setAside.length) {
-      kv("Set aside", tags(k.setAside.map((e) => `${e.card.name} — ${e.mark}`)));
-    }
-    if (k.nonSupply.length) {
-      kv("Non-Supply piles", art
-        ? artRow(k.nonSupply)
-        : tags(k.nonSupply.map((c) => c.name)));
-    }
-    if (k.druidBoons.length) kv("Druid boons", tags(k.druidBoons.map((c) => c.name)));
-    if (k.blackMarket.length) {
-      kv("Black Market deck", el("p", { textContent: k.blackMarket.map((c) => c.name).join(", ") }));
-    }
-
-    kv("Base cards", tags(baseCardsForDisplay(k.basicPiles).map(
-      (p) => p.card.name === "Shelters" ? "Shelters" : `${p.card.name} ×${p.size}`)));
-    kv("Starting deck", el("p", {
-      textContent: k.startingDeck + (k.heirlooms.length
-        ? ` (Heirlooms: ${k.heirlooms.map((h) => `${h.heirloom.name} from ${h.from}`).join(", ")})`
-        : ""),
-    }));
-    if (k.materials.length) kv("Mats and tokens", tags(k.materials));
-    if (k.setup.length) {
-      kv("Setup", el("ul", {}, ...k.setup.map(
-        (s) => el("li", { textContent: `${s.label}: ${s.text}` }))));
-    }
-    body.append(card);
-  }
-
-  body.append(el("div", { className: "panel" },
-    el("p", { className: "hint", textContent: `Seed ${state.session.seed} — reuse it to get these kingdoms back.` })));
 }
 
 // ── Play: every card's text in one place ────────────────────────────────────
@@ -1584,7 +1362,17 @@ function renderPlayBody() {
       kchip(k.index),
       el("h3", { textContent: `Kingdom ${k.index}` }),
       el("span", { className: "sets", textContent: k.sets.join(", ") }),
+      el("span", { className: "grow" }),
+      el("button", {
+        className: "tiny", textContent: "Re-roll kingdom",
+        onclick: () => rerollKingdom(k.index - 1),
+      }),
     ));
+    // What to lay out beyond the piles. Not a card, so a search hides it.
+    if (!state.playQuery && !state.playFilter) {
+      const setup = kingdomSetup(k);
+      if (setup) panel.append(setup);
+    }
 
     const section = (heading, entries) => {
       const kept = entries.filter(Boolean);
@@ -1680,6 +1468,31 @@ function renderPlayBody() {
     body.append(el("div", { className: "panel" },
       el("p", { textContent: `Nothing matches “${state.playQuery}”.` })));
   }
+  body.append(el("p", { className: "hint play-seed",
+    textContent: `Seed ${state.session.seed} — reuse it to get these kingdoms back.` }));
+}
+
+// Everything a table lays out besides the piles: the starting deck, mats and
+// tokens, and the setup rules some cards bring. Open by default -- it is the
+// first thing you need -- and one tap folds it away for the rest of the game.
+function kingdomSetup(k) {
+  const rows = [];
+  const kv = (heading, text) => rows.push(el("div", { className: "kv" },
+    el("h4", { textContent: heading }),
+    typeof text === "string" ? el("p", { textContent: text }) : text));
+  kv("Starting deck", k.startingDeck + (k.heirlooms.length
+    ? ` (Heirlooms: ${k.heirlooms.map((h) => `${h.heirloom.name} from ${h.from}`).join(", ")})`
+    : ""));
+  if (k.materials.length) kv("Mats and tokens", k.materials.join(", "));
+  if (k.obelisk) kv("Obelisk", `Names ${k.obelisk}.`);
+  if (k.blackMarket.length) kv("Black Market deck", k.blackMarket.map((c) => c.name).join(", "));
+  if (k.setup.length) {
+    kv("Setup", el("ul", {}, ...k.setup.map(
+      (s) => el("li", { textContent: `${s.label}: ${s.text}` }))));
+  }
+  const details = el("details", { className: "kingdom-setup", open: true },
+    el("summary", { textContent: "Setup" }), ...rows);
+  return details;
 }
 
 // ── Settings ────────────────────────────────────────────────────────────────

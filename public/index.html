@@ -53,9 +53,11 @@
   <symbol id="i-boxes" viewBox="0 0 24 24">
     <path fill="currentColor" d="M3 5h8v14H3zm10 0h8v6h-8zm0 8h8v6h-8z" opacity=".9"/>
   </symbol>
-  <symbol id="i-cards" viewBox="0 0 24 24">
-    <rect x="3" y="5" width="11" height="15" rx="1.5" fill="currentColor" opacity=".55"/>
-    <rect x="9" y="3" width="11" height="15" rx="1.5" fill="currentColor"/>
+  <symbol id="i-menu" viewBox="0 0 24 24">
+    <path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 24 24">
+    <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
   </symbol>
   <symbol id="i-picture" viewBox="0 0 24 24">
     <rect x="2.5" y="4.5" width="19" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -69,10 +71,16 @@
 </svg>
 
 <header class="appbar">
+  <div class="appbar-start">
+  <button id="btnMenu" class="appbar-icon" aria-label="Menu" aria-haspopup="true"
+    aria-expanded="false" aria-controls="menu" title="Menu">
+    <svg><use href="#i-menu"/></svg>
+  </button>
   <button id="btnHome" class="appbar-home" aria-label="Home">
     <svg class="crown"><use href="#i-crown"/></svg>
     <span>Kingdom Builder</span>
   </button>
+  </div>
   <div class="appbar-tools">
     <label class="theme-pick" title="Colour scheme">
       <select id="themeSelect" class="theme-select" aria-label="Colour scheme"></select>
@@ -86,6 +94,22 @@
     </button>
   </div>
 </header>
+
+<!-- The screens, in a sidebar that slides in from the left: Generate always,
+     Pick list and Play once something is generated, Settings at the foot. -->
+<div id="menuScrim" class="menu-scrim"></div>
+<nav id="menu" class="drawer" aria-label="Screens" inert>
+  <div class="drawer-head">
+    <svg class="crown"><use href="#i-crown"/></svg>
+    <span>Kingdom Builder</span>
+    <button id="btnMenuClose" class="drawer-close" aria-label="Close menu"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <button data-view="generate"><svg><use href="#i-crown"/></svg><span>Generate</span></button>
+  <button data-view="picklist" hidden><svg><use href="#i-boxes"/></svg><span>Pick list</span></button>
+  <button data-view="play" class="menu-play" hidden><svg><use href="#i-play"/></svg><span>Play</span></button>
+  <hr>
+  <button data-view="settings"><svg><use href="#i-gear"/></svg><span>Settings</span></button>
+</nav>
 
 <main>
 
@@ -143,24 +167,6 @@
     </div>
   </div>
   <div id="pickBody"></div>
-</section>
-
-<!-- ── Kingdoms ─────────────────────────────────────────────────────────── -->
-<section id="view-kingdoms" hidden>
-  <button class="back" data-back><svg><use href="#i-back"/></svg><span>Back</span></button>
-  <div class="view-title"><h2>Kingdoms</h2><p>What each table sets out.</p></div>
-  <div class="panel toolbar">
-    <div class="row between">
-      <span class="seg">
-        <button id="segArt" class="on">Cards</button><button id="segText">List</button>
-      </span>
-      <span class="grow"></span>
-      <button id="btnShare">Copy link</button>
-      <button id="btnTiny" title="A short link to this setup, kept on the server. It does not expire.">Tiny link</button>
-      <button id="btnPrintKingdoms">Print</button>
-    </div>
-  </div>
-  <div id="kingdomBody"></div>
 </section>
 
 <!-- ── Play ────────────────────────────────────────────────────────────── -->
@@ -323,13 +329,6 @@
 
 </main>
 
-<!-- Thumb-reach tabs once there is something generated. Play stands out:
-     it is where the evening goes once the cards are out. -->
-<nav id="nav" class="tabbar" hidden>
-  <button data-view="picklist"><svg><use href="#i-boxes"/></svg><span>Pick list</span></button>
-  <button data-view="kingdoms"><svg><use href="#i-cards"/></svg><span>Kingdoms</span></button>
-  <button data-view="play" class="tab-play"><svg><use href="#i-play"/></svg><span>Play</span></button>
-</nav>
 
 <div id="toast" hidden></div>
 

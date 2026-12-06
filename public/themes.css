@@ -116,16 +116,11 @@
    black tray; anything without one goes gold. */
 :root[data-mode="dark"] .cell.want { background: var(--ktint, linear-gradient(180deg, #f2d27a, #e3b53e)); color: #17181d; }
 :root[data-mode="dark"] .cell.want .cell-pull { color: #5a1712; }
-:root[data-mode="dark"] .entry,
-:root[data-mode="dark"] .member-entries .entry { background: color-mix(in srgb, var(--tint, #b9b2a4) 14%, var(--panel)); }
-:root[data-mode="dark"] .art-body { background: color-mix(in srgb, var(--tint, #b9b2a4) 30%, #2a2d36); }
-:root[data-mode="dark"] .art-cap { background: #f3ead2; }
-:root[data-mode="dark"] .art-types, :root[data-mode="dark"] .art-size { color: #ece7da; }
 /* Black set symbols drawn light on the dark panels; the gold slots keep them black. */
 :root[data-mode="dark"] .setbadge img { filter: invert(1); }
 :root[data-mode="dark"] .cell.want .setbadge img { filter: none; }
 :root[data-mode="dark"] .settings-link > svg { color: var(--dim); }
-:root[data-mode="dark"] .tabbar .tab-play svg, :root[data-mode="dark"] .go-play svg { --play-tri: #5a1712; }
+:root[data-mode="dark"] .drawer .menu-play svg, :root[data-mode="dark"] .go-play svg { --play-tri: #5a1712; }
 /* Kingdom slots keep white names and symbols on their solid fill; the rules
    above are for the gold, kingdom-less ones. */
 :root[data-mode="dark"] .cell.want.tinted { color: var(--ktint-ink); }

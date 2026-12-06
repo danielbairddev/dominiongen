@@ -17,9 +17,9 @@
 (async () => {
   const $ = (s) => document.querySelector(s);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  // Home and Settings are reached from the app bar; the rest are bottom tabs,
-  // which only appear once something has been generated.
-  const views = ["generate", "picklist", "kingdoms", "play", "settings"];
+  // Home and Settings are reached from the app bar; Pick list and Play are in
+  // the sidebar menu, and only once something has been generated.
+  const views = ["generate", "picklist", "play", "settings"];
   const opener = {
     generate: "#btnHome",
     settings: "#btnSettings",
@@ -27,8 +27,10 @@
   const report = {};
 
   for (const view of views) {
-    const tab = $(opener[view] || `#nav button[data-view=${view}]`);
-    if (!tab || tab.hidden || tab.closest("[hidden]")) continue;
+    const tab = $(opener[view] || `#menu button[data-view=${view}]`);
+    if (!tab || tab.hidden) continue;
+    // The sidebar is inert while shut, so open it before using it.
+    if (tab.closest("#menu")) { $("#btnMenu").click(); await sleep(300); }
     tab.click();
     await sleep(500);
     const all = [...document.querySelectorAll(`#view-${view} *`)];
