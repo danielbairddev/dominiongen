@@ -2,45 +2,156 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3a2414">
 <title>Dominion Kingdom Builder</title>
+<link rel="preload" href="fonts/cinzel-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/crimson-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header>
-  <h1>Dominion Kingdom Builder</h1>
-  <nav id="nav">
-    <button data-view="generate" class="on">Generate</button>
-    <button data-view="picklist">Pick list</button>
-    <button data-view="kingdoms">Kingdoms</button>
-    <button data-view="play">Play</button>
-    <button data-view="collection">Collection</button>
-    <button data-view="settings">Settings</button>
-    <button data-view="boxes">Boxes</button>
-  </nav>
+<!-- The crown used by the app bar and the home crest. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-crown" viewBox="0 0 64 48">
+    <path d="M6 40 2 12l16 12L32 4l14 20 16-12-4 28z" fill="currentColor"/>
+    <rect x="6" y="40" width="52" height="6" rx="2" fill="currentColor"/>
+    <circle cx="2" cy="12" r="3.5" fill="currentColor"/><circle cx="32" cy="4" r="3.5" fill="currentColor"/><circle cx="62" cy="12" r="3.5" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.3 7.3 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.3 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/>
+  </symbol>
+  <symbol id="i-boxes" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M3 5h8v14H3zm10 0h8v6h-8zm0 8h8v6h-8z" opacity=".9"/>
+  </symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="11" height="15" rx="1.5" fill="currentColor" opacity=".55"/>
+    <rect x="9" y="3" width="11" height="15" rx="1.5" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-play" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6z"/>
+    <path fill="#fff" d="m10.5 8 5 4-5 4z" opacity=".95"/>
+  </symbol>
+</svg>
+
+<header class="appbar">
+  <button id="btnHome" class="appbar-home" aria-label="Home">
+    <svg class="crown"><use href="#i-crown"/></svg>
+    <span>Kingdom Builder</span>
+  </button>
+  <button id="btnSettings" class="appbar-icon" aria-label="Settings">
+    <svg><use href="#i-gear"/></svg>
+  </button>
 </header>
 
 <main>
 
-<!-- ── Generate ─────────────────────────────────────────────────────────── -->
-<section id="view-generate">
-  <div class="panel">
-    <h2>How many kingdoms?</h2>
-    <div class="row">
-      <label>Kingdoms <input type="number" id="numKingdoms" min="1" max="8" value="2"></label>
+<!-- ── Home ──────────────────────────────────────────────────────────────── -->
+<section id="view-generate" class="home">
+  <div class="crest">
+    <svg class="crest-crown"><use href="#i-crown"/></svg>
+    <h1>Kingdom Builder</h1>
+    <p class="tagline">Deal several Dominion kingdoms at once, then pull every pile in one walk down your boxes.</p>
+  </div>
+
+  <div class="home-card">
+    <div class="stepper" role="group" aria-label="Number of kingdoms">
+      <button id="btnKMinus" class="step" aria-label="One fewer kingdom">−</button>
+      <div class="step-val">
+        <input type="number" id="numKingdoms" min="1" max="8" value="2" inputmode="numeric" aria-label="Kingdoms">
+        <span id="kLabel">kingdoms</span>
+      </div>
+      <button id="btnKPlus" class="step" aria-label="One more kingdom">+</button>
     </div>
 
-    <label class="mode">
-      <input type="checkbox" id="uniquePiles" checked>
-      <span><strong>Never use the same pile twice</strong> — no card appears in
-      two of these kingdoms. Required if the tables are playing at the same
-      time, since a pile can't be in two places.</span>
-    </label>
+    <button id="btnGenerate" class="primary big">Generate</button>
+    <p class="hint" id="poolHint"></p>
+
+    <button id="btnHomeSettings" class="settings-link">
+      <svg><use href="#i-gear"/></svg>
+      <span class="settings-text">
+        <strong>Settings</strong>
+        <span id="ownedSummary">Choose the boxes you own</span>
+      </span>
+      <span class="chev">›</span>
+    </button>
+
+    <button id="btnResume" class="resume" hidden>Back to the current kingdoms ›</button>
+  </div>
+</section>
+
+<!-- ── Pick list ────────────────────────────────────────────────────────── -->
+<section id="view-picklist" hidden>
+  <div class="view-title"><h2>Pick list</h2><p>Every pile to pull, box by box. Tap one when it's out.</p></div>
+  <div id="pickHeader" class="panel toolbar">
+    <div class="row between">
+      <span class="seg">
+        <button id="segBox" class="on">Box view</button><button id="segList">List</button>
+      </span>
+      <span class="grow"></span>
+      <button id="btnClearChecks">Reset ticks</button>
+      <button id="btnSharePick">Copy link</button>
+      <button id="btnTinyPick" title="A short link to this setup, kept on the server. It does not expire.">Tiny link</button>
+      <button id="btnPrint">Print</button>
+    </div>
+  </div>
+  <div id="pickBody"></div>
+</section>
+
+<!-- ── Kingdoms ─────────────────────────────────────────────────────────── -->
+<section id="view-kingdoms" hidden>
+  <div class="view-title"><h2>Kingdoms</h2><p>What each table sets out.</p></div>
+  <div class="panel toolbar">
+    <div class="row between">
+      <span class="seg">
+        <button id="segArt" class="on">Cards</button><button id="segText">List</button>
+      </span>
+      <span class="grow"></span>
+      <button id="btnShare">Copy link</button>
+      <button id="btnTiny" title="A short link to this setup, kept on the server. It does not expire.">Tiny link</button>
+      <button id="btnPrintKingdoms">Print</button>
+    </div>
+  </div>
+  <div id="kingdomBody"></div>
+</section>
+
+<!-- ── Play ────────────────────────────────────────────────────────────── -->
+<section id="view-play" hidden>
+  <div class="view-title"><h2>Play</h2><p>Every card's rules in one place.</p></div>
+  <div class="panel toolbar">
+    <div class="row between">
+      <input type="search" id="playSearch" placeholder="Find a card by name or text…" autocomplete="off">
+    </div>
+    <div class="glance" id="playFilters"></div>
+  </div>
+  <div id="playBody"></div>
+</section>
+
+<!-- ── Settings ───────────────────────────────────────────────────────── -->
+<section id="view-settings" hidden>
+  <div class="view-title"><h2>Settings</h2></div>
+
+  <div class="panel">
+    <h3 class="panel-title">Your boxes</h3>
+    <p class="hint">Tick every expansion on your shelf. Six sets have a second
+      edition that swapped some cards out — pick the one you own, or both if
+      you kept the old cards.</p>
+    <div class="actions">
+      <button id="btnDansSets" title="Base, Seaside, Hinterlands, Empires, Renaissance, Menagerie, Allies, Plunder and Rising Sun.">Dan's collection</button>
+      <button id="btnAllSets">Select all</button>
+      <button id="btnNoSets">Clear</button>
+    </div>
+    <div id="setList" class="set-list"></div>
   </div>
 
   <div class="panel">
-    <h2>Options</h2>
+    <h3 class="panel-title">Generating</h3>
+    <label class="mode">
+      <input type="checkbox" id="uniquePiles" checked>
+      <span><strong>Never use the same pile twice</strong> — no card appears in
+      two kingdoms. Needed when the tables play at the same time, since a pile
+      can't be in two places.</span>
+    </label>
     <div class="row">
       <label>Landscapes
         <select id="maxLandscapes">
@@ -57,82 +168,16 @@
           <option value="set">set</option>
         </select>
       </label>
-      <label>Seed <input type="text" id="seed" placeholder="random" size="10"></label>
+      <label>Seed <input type="text" id="seed" placeholder="random" size="10" inputmode="numeric"></label>
     </div>
     <div class="reqs">
       <span class="reqs-label">Guarantee at least one card with:</span>
       <span id="reqBoxes"></span>
     </div>
-    <p class="hint" id="poolHint"></p>
-    <div class="actions">
-      <button id="btnGenerate" class="primary big">Generate</button>
-    </div>
   </div>
-</section>
 
-<!-- ── Pick list ────────────────────────────────────────────────────────── -->
-<section id="view-picklist" hidden>
-  <div id="pickHeader" class="panel toolbar">
-    <div class="row between">
-      <span class="seg">
-        <button id="segBox" class="on">Box view</button><button id="segList">List</button>
-      </span>
-      <span class="grow"></span>
-      <button id="btnClearChecks">Reset ticks</button>
-      <button id="btnSharePick">Copy link</button>
-      <button id="btnTinyPick" title="A short link to this setup, kept on the server. It does not expire.">Copy tiny link</button>
-      <button id="btnPrint">Print</button>
-    </div>
-  </div>
-  <div id="pickBody"></div>
-</section>
-
-<!-- ── Kingdoms ─────────────────────────────────────────────────────────── -->
-<section id="view-kingdoms" hidden>
-  <div class="panel toolbar">
-    <div class="row between">
-      <span class="seg">
-        <button id="segArt" class="on">Card art</button><button id="segText">List</button>
-      </span>
-      <span class="grow"></span>
-      <button id="btnShare">Copy link</button>
-      <button id="btnTiny" title="A short link to this setup, kept on the server. It does not expire.">Copy tiny link</button>
-      <button id="btnPrintKingdoms">Print</button>
-    </div>
-  </div>
-  <div id="kingdomBody"></div>
-</section>
-
-<!-- ── Play ────────────────────────────────────────────────────────────── -->
-<section id="view-play" hidden>
-  <div class="panel toolbar">
-    <div class="row between">
-      <input type="search" id="playSearch" placeholder="Find a card by name or text…" autocomplete="off">
-    </div>
-    <div class="glance" id="playFilters"></div>
-  </div>
-  <div id="playBody"></div>
-</section>
-
-<!-- ── Collection ───────────────────────────────────────────────────────── -->
-<section id="view-collection" hidden>
   <div class="panel">
-    <h2>What do you own?</h2>
-    <p class="hint">Six sets have a second edition that swapped some cards out.
-      Pick the one on your shelf — or both, if you kept the old cards.</p>
-    <div class="actions">
-      <button id="btnAllSets">Select all</button>
-      <button id="btnDansSets" title="Base, Seaside, Hinterlands, Empires, Renaissance, Menagerie, Allies, Plunder and Rising Sun.">Dan's collection</button>
-      <button id="btnNoSets">Clear</button>
-    </div>
-    <div id="setList" class="set-list"></div>
-  </div>
-</section>
-
-<!-- ── Settings ───────────────────────────────────────────────────────── -->
-<section id="view-settings" hidden>
-  <div class="panel">
-    <h2>Pick list</h2>
+    <h3 class="panel-title">Pick list</h3>
     <label class="inline setting">
       <input type="checkbox" id="setHighlightBasics">
       <span>Light up the base cards that are out every game.
@@ -143,7 +188,7 @@
   </div>
 
   <div class="panel">
-    <h2>Boxes</h2>
+    <h3 class="panel-title">Box layout</h3>
     <div class="row">
       <label>Order every box by
         <select id="boxOrder"></select>
@@ -151,23 +196,25 @@
       <span id="boxOrderHint" class="hint"></span>
     </div>
     <p class="hint">Boxes whose tray has been photographed keep their real
-      slot order whatever you pick here. The Collection page says which those
-      are.</p>
+      slot order whatever you pick here.</p>
     <label class="inline setting">
       <input type="checkbox" id="showBoxes">
-      <span>Show the box layout editor.
-        <em>Only needed if your cards are arranged differently from the
-        factory trays.</em></span>
+      <span>My cards aren't in the factory trays.
+        <em>Turns on the box layout editor, for renaming and reordering boxes
+        and moving piles between them.</em></span>
     </label>
+    <div class="actions">
+      <button id="btnEditBoxes" hidden>Edit box layout ›</button>
+    </div>
   </div>
 </section>
 
 <!-- ── Boxes ────────────────────────────────────────────────────────────── -->
 <section id="view-boxes" hidden>
+  <div class="view-title"><h2>Box layout</h2><p>The pick list follows this order, top to bottom.</p></div>
   <div class="panel">
-    <h2>Your boxes</h2>
-    <p class="hint">The pick list follows this order, top to bottom. Seed it from
-      your collection, then fix it to match how your cards actually sit.</p>
+    <p class="hint">Seed it from your collection, then fix it to match how your
+      cards actually sit.</p>
     <div class="actions">
       <button id="btnSeedPerSet">Seed: one box per expansion</button>
       <button id="btnSeedAlpha">Seed: one A–Z box</button>
@@ -175,7 +222,7 @@
     </div>
   </div>
   <div class="panel">
-    <h2>Find a pile</h2>
+    <h3 class="panel-title">Find a pile</h3>
     <div class="row">
       <input type="search" id="slotSearch" placeholder="Card name…" autocomplete="off">
     </div>
@@ -185,6 +232,14 @@
 </section>
 
 </main>
+
+<!-- Thumb-reach tabs once there is something generated. Play stands out:
+     it is where the evening goes once the cards are out. -->
+<nav id="nav" class="tabbar" hidden>
+  <button data-view="picklist"><svg><use href="#i-boxes"/></svg><span>Pick list</span></button>
+  <button data-view="kingdoms"><svg><use href="#i-cards"/></svg><span>Kingdoms</span></button>
+  <button data-view="play" class="tab-play"><svg><use href="#i-play"/></svg><span>Play</span></button>
+</nav>
 
 <div id="toast" hidden></div>
 

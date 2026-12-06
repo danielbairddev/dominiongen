@@ -91,6 +91,11 @@ async function boot() {
   for (const b of $("#nav").children) {
     b.onclick = () => show(b.dataset.view);
   }
+  $("#btnHome").onclick = () => show("generate");
+  $("#btnSettings").onclick = () => show("settings");
+  $("#btnHomeSettings").onclick = () => show("settings");
+  $("#btnResume").onclick = () => show("picklist");
+  $("#btnEditBoxes").onclick = () => show("boxes");
   wireGenerate();
   wireKingdoms();
   wirePlay();
@@ -121,21 +126,32 @@ async function boot() {
   if (reseeded) toast("Box map re-seeded: each set's landscapes are now one stack");
 }
 
+// Home is just Generate and Settings. Once there is something generated, the
+// three things you do with it -- pull the piles, set out the tables, play --
+// sit in a tab bar at the bottom, in thumb reach.
+const VIEWS = ["generate", "picklist", "kingdoms", "play", "settings", "boxes"];
+
 function show(view) {
-  if (view === "boxes" && !state.showBoxes) view = "collection";
+  // The collection lives inside Settings now; old links still land there.
+  if (view === "collection") view = "settings";
+  if (view === "boxes" && !state.showBoxes) view = "settings";
+  if (!VIEWS.includes(view)) view = "generate";
+  const changed = state.view !== view;
   state.view = view;
-  $('#nav button[data-view="boxes"]').hidden = !state.showBoxes;
-  for (const b of $("#nav").children) b.classList.toggle("on", b.dataset.view === view);
-  for (const name of ["generate", "picklist", "kingdoms", "play", "collection", "settings", "boxes"]) {
-    $(`#view-${name}`).hidden = name !== view;
-  }
+  const nav = $("#nav");
+  nav.hidden = !state.session;
+  document.body.classList.toggle("has-tabs", !!state.session);
+  document.body.dataset.view = view;
+  for (const b of nav.children) b.classList.toggle("on", b.dataset.view === view);
+  $("#btnSettings").classList.toggle("on", view === "settings" || view === "boxes");
+  for (const name of VIEWS) $(`#view-${name}`).hidden = name !== view;
   if (view === "generate") renderGenerate();
   if (view === "picklist") renderPickList();
   if (view === "kingdoms") renderKingdoms();
   if (view === "play") renderPlay();
-  if (view === "collection") renderCollection();
   if (view === "settings") renderSettings();
   if (view === "boxes") renderBoxes();
+  if (changed) window.scrollTo(0, 0);
 }
 
 // One message, not two racing each other.
@@ -175,13 +191,14 @@ function wireGenerate() {
       el("span", { textContent: name }),
     )));
 
-  $("#numKingdoms").onchange = (e) => {
-    const n = Math.max(1, Math.min(8, Number(e.target.value) || 1));
-    e.target.value = n;
-    state.opts.numKingdoms = n;
+  const setKingdoms = (n) => {
+    state.opts.numKingdoms = Math.max(1, Math.min(8, Number(n) || 1));
     save();
     renderGenerate();
   };
+  $("#numKingdoms").onchange = (e) => setKingdoms(e.target.value);
+  $("#btnKMinus").onclick = () => setKingdoms(state.opts.numKingdoms - 1);
+  $("#btnKPlus").onclick = () => setKingdoms(state.opts.numKingdoms + 1);
   $("#uniquePiles").onchange = (e) => {
     state.opts.uniquePiles = e.target.checked;
     save();
@@ -205,6 +222,14 @@ function wireGenerate() {
 
 function renderGenerate() {
   $("#numKingdoms").value = state.opts.numKingdoms;
+  $("#kLabel").textContent = state.opts.numKingdoms === 1 ? "kingdom" : "kingdoms";
+  $("#btnKMinus").disabled = state.opts.numKingdoms <= 1;
+  $("#btnKPlus").disabled = state.opts.numKingdoms >= 8;
+  $("#btnResume").hidden = !state.session;
+  const sets = new Set(state.owned.map((o) => o.set)).size;
+  $("#ownedSummary").textContent = sets
+    ? `${sets} box${sets === 1 ? "" : "es"} owned · options`
+    : "Choose the boxes you own";
   $("#maxLandscapes").value = state.opts.maxLandscapes;
   $("#sortOrder").value = state.opts.sortOrder;
   $("#uniquePiles").checked = state.opts.uniquePiles !== false;
@@ -742,6 +767,7 @@ function renderPickList() {
       ));
     }
     appendBaseCardTable(body, pl, { tickable: false });
+    body.append(playCta(pl, checks));
     return;
   }
 
@@ -782,7 +808,7 @@ function renderPickList() {
         el("div", { className: "pick-main" },
           el("div", {},
             el("span", { className: "pick-name", textContent: r.name }),
-            r.cost ? el("span", { className: "pick-cost", textContent: costString(r.cost) }) : null,
+            r.cost ? costEl(r.cost, "pick-cost") : null,
             r.cards.length
               ? el("span", { className: "pick-pull", textContent: r.cards.join(", ") })
               : null,
@@ -802,6 +828,28 @@ function renderPickList() {
   }
 
   appendBaseCardTable(body, pl, { tickable: true });
+  body.append(playCta(pl, checks));
+}
+
+// The end of the pick list is the start of the game, so it ends on the one
+// thing to do next. It counts what is still to pull, so the button also
+// answers "have we got everything?".
+function playCta(pl, checks) {
+  const rows = [...pl.boxes.flatMap((b) => b.rows), ...pl.unplaced];
+  const left = rows.filter((r) => !checks[r.slotKey]).length;
+  return el("div", { className: "play-cta" },
+    el("p", {
+      className: "play-cta-note",
+      textContent: left
+        ? `${left} pile${left === 1 ? "" : "s"} still to pull.`
+        : "Everything is out.",
+    }),
+    el("button", {
+      className: "primary big",
+      textContent: "Start playing ›",
+      onclick: () => show("play"),
+    }),
+  );
 }
 
 // Base cards: shared across every table, so they get their own table.
@@ -948,8 +996,35 @@ function priceLabel(card) {
   return kind || "";
 }
 
+// A cost drawn the way the card prints it: a gold coin, a potion flask, a
+// debt hexagon. "$4P" as text is something you decode; a coin is something
+// you already recognise from the table.
+function costEl(cost, className = "") {
+  const wrap = el("span", { className: `cost ${className}`.trim(), title: costString(cost) });
+  const coinsShown = cost.coins != null && !((cost.potion || cost.debt) && !cost.coins);
+  if (coinsShown) {
+    wrap.append(el("span", { className: "coin", textContent: `${cost.coins}${cost.extra || ""}` }));
+  }
+  if (cost.potion) wrap.append(el("span", { className: "potion", title: "Potion" }));
+  if (cost.debt) wrap.append(el("span", { className: "debt", textContent: String(cost.debt) }));
+  return wrap;
+}
+
+// A card's price as an element: its cost if it has one, otherwise what kind
+// of landscape it is.
+function priceEl(card, className = "") {
+  const c = card.cost || {};
+  if (c.coins != null || c.potion || c.debt) return costEl(c, className);
+  return el("span", { className: `${className} kind`.trim(), textContent: priceLabel(card) });
+}
+
+// Drawn like the card itself: the name on a banner across the top, the art
+// beneath, and the cost coin and type line along the bottom.
 function artTile(card, size, marks = []) {
   const tile = el("div", { className: "art-tile" });
+  const colours = cardColours(card);
+  tile.style.setProperty("--tint", colours[0]);
+  tile.style.setProperty("--rail", stripes(colours));
   const frame = el("div", { className: "art-frame" });
   const img = el("img", {
     src: `art/${encodeURIComponent(card.name)}`,
@@ -960,18 +1035,18 @@ function artTile(card, size, marks = []) {
   frame.append(img);
   // Built through el(), which drops nulls -- the native append() would turn
   // a null child into the literal text "null".
-  tile.append(el("div", { className: "art-body" },
-    frame,
-    el("div", { className: "art-cap", title: card.name },
-      el("span", {
-        className: "art-cost" + (priceLabel(card).startsWith("$") ? "" : " kind"),
-        textContent: priceLabel(card),
-      }),
+  tile.append(el("div", { className: "art-body", title: card.name },
+    el("div", { className: "art-cap" },
       el("span", { className: "art-name", textContent: card.name }),
+    ),
+    frame,
+    el("div", { className: "art-foot" },
+      priceEl(card, "art-cost"),
+      el("span", { className: "art-types", textContent: card.types.join(" – ") }),
       size ? el("span", { className: "art-size", textContent: `×${size}` }) : null,
     ),
-    marks.length ? el("div", { className: "art-mark", textContent: marks.join(", ") }) : null,
   ));
+  if (marks.length) tile.append(el("div", { className: "art-mark", textContent: marks.join(", ") }));
   return tile;
 }
 
@@ -1031,7 +1106,7 @@ function renderKingdoms() {
       const piles = el("ul", { className: "piles" });
       for (const p of k.kingdomPiles) {
         piles.append(el("li", {},
-          el("span", { className: "cost", textContent: costString(p.card.cost) }),
+          costEl(p.card.cost || {}),
           el("span", { className: "nm", textContent: p.card.name }),
           el("span", { className: "sz", textContent: pileSizeLabel(p, k) }),
           p.marks.length ? el("span", { className: "mk", textContent: p.marks.join(", ") }) : null,
@@ -1252,10 +1327,7 @@ function cardEntry(card, note, parts = null) {
     el("div", { className: "entry-head" },
       setBadge(card.set),
       cardArtChip(card),
-      el("span", {
-        className: "entry-cost" + (priceLabel(card).startsWith("$") ? "" : " kind"),
-        textContent: priceLabel(card),
-      }),
+      priceEl(card, "entry-cost"),
       el("span", { className: "entry-name", textContent: card.name }),
       el("span", { className: "entry-types", textContent: card.types.join(" · ") }),
     ),
@@ -1434,6 +1506,9 @@ function wireSettings() {
 }
 
 function renderSettings() {
+  renderCollection();
+  renderGenerate();
+  $("#btnEditBoxes").hidden = !state.showBoxes;
   $("#boxOrder").value = boxOrder();
   $("#boxOrderHint").textContent = BOX_ORDERS[boxOrder()].hint;
   $("#setHighlightBasics").checked = !!state.highlightBasics;
@@ -1470,6 +1545,7 @@ function afterCollectionChange() {
   state.boxMap = seedBoxMap(db, state.owned, state.boxMap?.style || "per-set", boxOrder());
   save();
   renderCollection();
+  renderGenerate();
 }
 
 function owns(set, edition) {

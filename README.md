@@ -59,20 +59,26 @@ Kingdom piles to landscapes, non-Supply piles and basics.
 
 ## How to use it
 
-1. **Collection** — tick the expansions you own, and which edition. Once.
+The home screen is two buttons: **Generate** and **Settings**. Once
+something is generated, a tab bar along the bottom holds the three things you
+do with it — **Pick list**, **Kingdoms** and **Play** — in thumb reach.
+
+1. **Settings** — tick the boxes you own, and which edition. Once.
    **Dan's collection** is a one-click preset for the shelf this was built
    for: Base, Seaside and Hinterlands (2nd), Empires, Renaissance, Menagerie,
-   Allies, Plunder and Rising Sun.
-2. **Boxes** — hidden by default, since the shipped tray layouts already match
-   the factory boxes. Turn it on at the foot of the Collection screen if your
-   cards are arranged differently: rename and reorder boxes, set how many lanes
-   each has, and move piles between them.
-3. **Generate** — how many kingdoms, landscape count, any guarantees.
+   Allies, Plunder and Rising Sun. The generation options live here too
+   (landscape count, guarantees, no repeated piles, a seed), along with the
+   box layout editor, which is hidden by default since the shipped tray
+   layouts already match the factory boxes. Turn it on if your cards are
+   arranged differently: rename and reorder boxes, set how many lanes each
+   has, and move piles between them.
+2. **Generate** — pick how many kingdoms and press Generate; it opens
+   straight onto the pick list.
    It does **not** ask how many are playing: the base-card table gives every
    count at once, so a table of three and a table of five read different
    columns of the same sheet instead of regenerating. The only piles that
    change are the Victory ones, and the kingdom list prints both numbers.
-4. **Pick list** — box view or list, whichever you prefer. Every box you
+3. **Pick list** — box view or list, whichever you prefer. Every box you
    own gets a heading even when there is nothing in it, because "nothing from
    this one" is the answer that stops you opening it to check. Ticks survive a
    refresh, and **Copy link** shares the setup. Copper through Curse are
@@ -80,9 +86,9 @@ Kingdom piles to landscapes, non-Supply piles and basics.
    Shelters still light up, because those are conditional. **Base cards**
    lights the lot if you want them listed. The same list, walked in reverse,
    is the put-away list.
-5. **Kingdoms** — the card each table takes away, as real card artwork or as a
+4. **Kingdoms** — the card each table takes away, as real card artwork or as a
    plain list, on a toggle. **Copy link** shares the exact kingdoms.
-6. **Play** — every card's rules text in one place, for reading mid-game.
+5. **Play** — every card's rules text in one place, for reading mid-game.
    Search by name or wording, and the filter row answers the question that
    actually comes up: who has +Buy? The counts come from the same predicates
    the generator uses to guarantee them.

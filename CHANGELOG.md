@@ -1,5 +1,25 @@
 # What's new
 
+## A new look, made for a phone
+- **Looks like the game.** Parchment cards, gold coins for costs, a wooden
+  box for the tray view, and title lettering in the style of the box lid.
+- **Home is two buttons:** Generate, and Settings for the boxes you own.
+  Pick how many kingdoms with the − / + and go.
+- **Generate opens straight onto the pick list.**
+- **A tab bar at the bottom** — Pick list, Kingdoms, Play — in thumb reach.
+  Play is the gold coin in the middle, and the pick list ends with a
+  **Start playing** button that tells you how many piles are left to pull.
+- **Kingdom cards are drawn as cards:** name banner, artwork, cost coin and
+  type line, tinted by card type.
+- Costs show as coins, potions and debt tokens, the way the cards print them.
+- Settings now holds everything set-once: your boxes, the generation
+  options, the pick-list options and the box layout editor.
+- The fonts ship with the site, so it still works offline at the table.
+
+## Fixed
+- Split piles like Settlers/Bustling Village showed only their setup text
+  in Play. Every mixed pile now lists its cards' rules inside its own entry.
+
 ## Sharing
 - **Tiny links no longer expire.** They used to last 24 hours and vanish on a
   restart; they are now kept on the server for good.

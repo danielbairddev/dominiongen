@@ -17,12 +17,18 @@
 (async () => {
   const $ = (s) => document.querySelector(s);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const views = ["generate", "picklist", "kingdoms", "play", "collection", "settings"];
+  // Home and Settings are reached from the app bar; the rest are bottom tabs,
+  // which only appear once something has been generated.
+  const views = ["generate", "picklist", "kingdoms", "play", "settings"];
+  const opener = {
+    generate: "#btnHome",
+    settings: "#btnSettings",
+  };
   const report = {};
 
   for (const view of views) {
-    const tab = $(`#nav button[data-view=${view}]`);
-    if (!tab || tab.hidden) continue;
+    const tab = $(opener[view] || `#nav button[data-view=${view}]`);
+    if (!tab || tab.hidden || tab.closest("[hidden]")) continue;
     tab.click();
     await sleep(500);
     const all = [...document.querySelectorAll(`#view-${view} *`)];
