@@ -92,11 +92,25 @@ body.has-tabs main { padding-bottom: calc(var(--tabbar) + 28px + env(safe-area-i
 
 /* Settings and the box editor are detours: a way back at the top, and Done
    at the foot where your thumb ends up after scrolling through. */
+/* Back is the same size and shape as Done, in the quieter parchment style so
+   Done stays the one to press. */
 .back {
-  background: none; border: 0; padding: 4px 2px; min-height: 36px;
-  color: var(--crimson); font: 600 17px var(--serif);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; max-width: 440px; margin: 0 auto 14px;
+  padding: 13px 20px; min-height: 56px;
+  background: linear-gradient(180deg, #fffaf0, #efe2c0);
+  color: var(--crimson-deep);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--line-soft) inset, 0 2px 6px #6b4f2622;
+  font: 800 20px/1 var(--title); letter-spacing: .06em;
 }
-.back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.back svg { width: 22px; height: 22px; flex: none; margin-left: -6px; }
+.back:hover { border-color: var(--gold-deep); }
+/* On a wide screen a full-width bar is too much; it sits at the left. */
+@media (min-width: 681px) {
+  .back { width: auto; margin: 0 0 14px; padding: 10px 22px 10px 16px; min-height: 48px; font-size: 17px; }
+}
 .done { display: block; width: 100%; max-width: 440px; margin: 20px auto 8px; }
 
 .view-title { margin: 4px 2px 12px; }
