@@ -79,6 +79,10 @@
   --chip-on: #e3b53e; --chip-on-ink: #17181d;
   --warn: #e8955a; --good: #7cc47a;
   --slot-icon-filter: none;
+  /* Pale washes all look alike on black, so here a kingdom's slots and rows
+     take its full colour, with white text: K1 solid blue, K2 solid red. */
+  --k1-tint: var(--k1); --k2-tint: var(--k2); --k3-tint: var(--k3);
+  --k4-tint: var(--k4); --k5-tint: var(--k5); --k6-tint: var(--k6);
   color-scheme: dark;
 }
 :root[data-mode="dark"] body { background-image: none; }
@@ -96,4 +100,15 @@
 :root[data-mode="dark"] .cell.want .setbadge img { filter: none; }
 :root[data-mode="dark"] .settings-link > svg { color: var(--dim); }
 :root[data-mode="dark"] .tabbar .tab-play svg, :root[data-mode="dark"] .go-play svg { --play-tri: #5a1712; }
-:root[data-mode="dark"] .pick.tinted .setbadge img { filter: none; }
+/* Kingdom slots and rows in dark mode: full colour, white text and symbols,
+   and the chip outlined so it stands off a fill of its own colour. */
+:root[data-mode="dark"] .cell.want.tinted,
+:root[data-mode="dark"] .pick.tinted { color: #fff; }
+:root[data-mode="dark"] .cell.want.tinted .setbadge img { filter: invert(1); }
+:root[data-mode="dark"] .cell.want.tinted .cell-pull,
+:root[data-mode="dark"] .pick.tinted .pick-pull { color: #fff6d6; }
+:root[data-mode="dark"] .pick.tinted .pick-note { color: #ffd2a8; }
+:root[data-mode="dark"] .pick.tinted .pick-cost .coin { box-shadow: 0 0 0 1px #0006; }
+:root[data-mode="dark"] .tinted .kchip { box-shadow: 0 0 0 1.5px #fff; }
+:root[data-mode="dark"] .cell.want.tinted { border-color: #fff8; }
+:root[data-mode="dark"] .pick.tinted.done .pick-name { color: #fff; }

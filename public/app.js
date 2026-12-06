@@ -720,6 +720,7 @@ function renderBoxView(body) {
         // whole slot washed in that kingdom's colour.
         cell.style.setProperty("--bands", bandGradient(ks));
         cell.style.setProperty("--ktint", tintFor(ks));
+        if (ks.length) cell.classList.add("tinted");
         // For a landscape stack, name the cards to pull out of it.
         const cards = [...entry.cards].sort((a, b) => a.localeCompare(b));
         const pull = group || cards.length > 1 || cards[0] !== label
