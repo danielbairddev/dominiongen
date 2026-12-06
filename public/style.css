@@ -68,12 +68,14 @@
   --good: #3c7a37;
   --warn: #b0531a;
   --bad: #b3261e;
-  --k1: #2e6bb0;
-  --k2: #a87708;
-  --k3: #377f40;
+  /* Kingdom colours: K1 blue and K2 red, as far apart as two colours get
+     and still apart for red-green colour blindness. All take white labels. */
+  --k1: #1d5fc4;
+  --k2: #b3261f;
+  --k3: #2a7d38;
   --k4: #7b47a6;
-  --k5: #bf571b;
-  --k6: #1b857d;
+  --k5: #a85507;
+  --k6: #137872;
 
   --serif: "Crimson Pro", Georgia, "Times New Roman", serif;
   --title: "Cinzel", "Trajan Pro", Georgia, serif;
