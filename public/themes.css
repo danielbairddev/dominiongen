@@ -21,6 +21,7 @@
   --chip-on: #2f6b34; --chip-on-ink: #ffe08a;
   --step-ink: #ffffff;
   --slot-icon-filter: invert(1);
+  --k1-tint: #9cc6ff; --k2-tint: #ff9f90;
 }
 
 /* Blue -- Reaction: the blue frame of Moat and its kin. */
@@ -39,6 +40,8 @@
   --chip-on: #24548a; --chip-on-ink: #ffd770;
   --step-ink: #f4f8fc;
   --slot-icon-filter: invert(1);
+  /* An icier blue for K1, so it stands off this scheme's blue tray. */
+  --k1-tint: #d4eaff; --k2-tint: #ff9a8c;
 }
 
 /* Purple -- Curse: the purple frame of the Curse card. */
@@ -57,6 +60,7 @@
   --chip-on: #5e3f8c; --chip-on-ink: #ffd770;
   --step-ink: #f8f3fd;
   --slot-icon-filter: invert(1);
+  --k1-tint: #a8cdff; --k2-tint: #ffa094;
 }
 
 /* Dark mode: the original Night look, after Nocturne's black frames with
@@ -79,6 +83,10 @@
   --chip-on: #e3b53e; --chip-on-ink: #17181d;
   --warn: #e8955a; --good: #7cc47a;
   --slot-icon-filter: none;
+  /* On the black tray the full kingdom colours read best, with white names. */
+  --k1-tint: var(--k1); --k2-tint: var(--k2); --k3-tint: var(--k3);
+  --k4-tint: var(--k4); --k5-tint: var(--k5); --k6-tint: var(--k6);
+  --ktint-ink: #fff; --ktint-icon: invert(1); --ktint-pull: #fff6d6;
   color-scheme: dark;
 }
 :root[data-mode="dark"] body { background-image: none; }
@@ -98,6 +106,6 @@
 :root[data-mode="dark"] .tabbar .tab-play svg, :root[data-mode="dark"] .go-play svg { --play-tri: #5a1712; }
 /* Kingdom slots keep white names and symbols on their solid fill; the rules
    above are for the gold, kingdom-less ones. */
-:root[data-mode="dark"] .cell.want.tinted { color: #fff; }
-:root[data-mode="dark"] .cell.want.tinted .cell-pull { color: #fff6d6; }
-:root[data-mode="dark"] .cell.want.tinted .setbadge img { filter: invert(1); }
+:root[data-mode="dark"] .cell.want.tinted { color: var(--ktint-ink); }
+:root[data-mode="dark"] .cell.want.tinted .cell-pull { color: var(--ktint-pull); }
+:root[data-mode="dark"] .cell.want.tinted .setbadge img { filter: var(--ktint-icon); }

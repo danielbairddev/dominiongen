@@ -788,8 +788,8 @@ function groupBreaks(lanes, box) {
 // The light wash of a kingdom's colour behind a slot or row, so which table a
 // pile is for reads at a glance: K1's piles blue, K2's red. A pile two tables
 // both need is split, one half each.
-function tintFor(kingdoms) {
-  const tints = kingdoms.map((n) => `var(--k${((n - 1) % 6) + 1}-tint)`);
+function tintFor(kingdoms, { solid = false } = {}) {
+  const tints = kingdoms.map((n) => `var(--k${((n - 1) % 6) + 1}${solid ? "" : "-tint"})`);
   if (tints.length === 1) return tints[0];
   const step = 100 / tints.length;
   const stops = tints.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`);
@@ -919,7 +919,9 @@ function renderPickList() {
         ),
         el("div", { className: "pick-ks" }, ...r.kingdoms.map(kchip)),
       );
-      row.style.setProperty("--ktint", tintFor(r.kingdoms));
+      // On the light page a row needs the solid colour; the tray's lighter
+      // fill would barely show against it.
+      row.style.setProperty("--ktint", tintFor(r.kingdoms, { solid: true }));
       row.style.setProperty("--bands", bandGradient(r.kingdoms));
       cb.onchange = () => {
         checks[r.slotKey] = cb.checked;

@@ -76,14 +76,19 @@
   --k4: #7b47a6;
   --k5: #a85507;
   --k6: #137872;
-  /* A kingdom's piles are filled with its full colour, so which table a
-     pile is for reads at a glance: K1 solid blue, K2 solid red. */
-  --k1-tint: var(--k1);
-  --k2-tint: var(--k2);
-  --k3-tint: var(--k3);
-  --k4-tint: var(--k4);
-  --k5-tint: var(--k5);
-  --k6-tint: var(--k6);
+  /* A kingdom's slots in the tray are filled with a bright, light version of
+     its colour, so they jump off the darker tray: K1 light blue, K2 coral.
+     Each scheme tunes K1 and K2 to its own tray; dark mode uses the full
+     colours. List rows always use the full colours (see tintFor). */
+  --k1-tint: #9cc6ff;
+  --k2-tint: #ff9f90;
+  --k3-tint: #a6dca9;
+  --k4-tint: #d3b8f2;
+  --k5-tint: #ffc58f;
+  --k6-tint: #9fe0d9;
+  --ktint-ink: #1d1b17;
+  --ktint-icon: none;
+  --ktint-pull: #7a1a12;
 
   --serif: "Crimson Pro", Georgia, "Times New Roman", serif;
   --title: "Cinzel", "Trajan Pro", Georgia, serif;
@@ -472,10 +477,13 @@ label.mode input { margin-top: 3px; flex: none; }
 /* A kingdom's slots and rows: full colour, white names and set symbols, a
    light outline to lift them off the tray, and the chip ringed in white so
    it stands off a fill of its own colour. */
-.cell.want.tinted, .pick.tinted { color: #fff; }
+.cell.want.tinted { color: var(--ktint-ink); }
+.pick.tinted { color: #fff; }
 .cell.want.tinted { border-color: #fff; box-shadow: 0 0 0 1px #fff, 0 0 0 2px #0004, 0 2px 6px var(--want-shadow); }
-.cell.want.tinted .setbadge img, .pick.tinted .setbadge img { filter: invert(1); }
-.cell.want.tinted .cell-pull, .pick.tinted .pick-pull { color: #fff6d6; }
+.cell.want.tinted .setbadge img { filter: var(--ktint-icon); }
+.pick.tinted .setbadge img { filter: invert(1); }
+.cell.want.tinted .cell-pull { color: var(--ktint-pull); }
+.pick.tinted .pick-pull { color: #fff6d6; }
 .pick.tinted .pick-note { color: #ffd2a8; }
 .pick.tinted.done .pick-name { color: #fff; }
 .tinted .kchip { box-shadow: 0 0 0 1.5px #fff; }
