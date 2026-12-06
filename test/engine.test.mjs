@@ -607,6 +607,19 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   }
   const orphans = db.mixed.filter((c) => !owned.has(c.name)).map((c) => c.name);
   eq("no mixed-pile card is orphaned", orphans.join(", "), "");
+
+  // The other direction: a pile whose only text is its Setup line says
+  // nothing about what its cards do, so the Play tab lists its cards under
+  // it. Every such pile must resolve to cards, or it shows just the setup.
+  eq("Settlers/Bustling Village breaks down",
+    parts("Settlers/Bustling Village").join(", "), "Settlers, Bustling Village");
+  // Landscapes are not piles: Inherited is a Trait that is all setup.
+  const setupOnly = db.all
+    .filter((c) => c.purpose !== "Landscape")
+    .filter((c) => /^Setup:/.test((c.instructions || "").trim()))
+    .filter((c) => !pileComponents(db, c).length)
+    .map((c) => c.name);
+  eq("no setup-only pile is left without its cards", setupOnly.join(", "), "");
 }
 
 // ── Box ordering ────────────────────────────────────────────────

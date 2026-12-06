@@ -1224,7 +1224,26 @@ function cardArtChip(card) {
   return chip;
 }
 
-function cardEntry(card, note) {
+// The cards inside a mixed pile, listed under it. Settlers/Bustling Village or
+// Castles on their own only carry a Setup line, which names the cards but never
+// says what they do -- so the pile's entry holds its cards' own text too.
+function pileMembers(parent, parts) {
+  const shuffled = pileIsShuffled(parent);
+  const details = el("details", { className: "pile-break pile-members" });
+  details.open = parts.length <= 5;
+  details.append(
+    el("summary", {},
+      el("span", { className: "pile-note",
+        textContent: shuffled
+          ? `${parts.length} different cards, shuffled`
+          : `${parts.length} cards, listed top of the pile first` }),
+    ),
+    el("div", { className: "member-entries" }, ...parts.map((c) => cardEntry(c))),
+  );
+  return details;
+}
+
+function cardEntry(card, note, parts = null) {
   const [text, setup] = splitInstructions(card.instructions);
   const dim = !matchesFilter(card);
   // Built through el(), which drops nulls; native append() would write the
@@ -1243,6 +1262,7 @@ function cardEntry(card, note) {
     text ? el("p", { className: "entry-text", textContent: text }) : null,
     setup ? el("p", { className: "entry-setup", textContent: setup }) : null,
     note ? el("p", { className: "entry-note", textContent: note }) : null,
+    parts && parts.length ? pileMembers(card, parts) : null,
   );
   const colours = cardColours(card);
   entry.style.setProperty("--rail", stripes(colours));
@@ -1303,25 +1323,32 @@ function renderPlayBody() {
 
     const keep = (card) => matchesQuery(card);
 
-    section("Supply", k.kingdomPiles
-      .filter((p) => keep(p.card))
-      .map((p) => {
-        const marks = p.marks.length ? p.marks.join(", ") : null;
-        shown++;
-        return cardEntry(p.card, marks);
-      }));
-
     // A pile made of several different cards is useless as one line: the
-    // Setup text names them but never says what they do. Break it open.
+    // Setup text names them but never says what they do. So wherever such a
+    // pile gets an entry, its cards ride along inside it. A search for one of
+    // the cards ("Bustling") finds the pile; a search for the pile shows all.
+    const pileEntry = (card, note) => {
+      const all = pileComponents(db, card);
+      const parts = keep(card) ? all : all.filter(keep);
+      if (!keep(card) && !parts.length) return null;
+      shown += 1 + parts.length;
+      return cardEntry(card, note, parts);
+    };
+
+    section("Supply", k.kingdomPiles.map((p) =>
+      pileEntry(p.card, p.marks.length ? p.marks.join(", ") : null)));
+
+    // Piles with no entry of their own -- Ruins and Shelters come in as basic
+    // piles -- still get broken open, as a block of their own.
+    const hasEntry = new Set([
+      ...k.kingdomPiles.map((p) => p.card.name),
+      ...k.extraPiles.map((e) => e.card.name),
+      ...k.setAside.map((e) => e.card.name),
+      ...k.nonSupply.map((c) => c.name),
+    ]);
     const seenPile = new Set();
-    for (const parent of [
-      ...k.kingdomPiles.map((p) => p.card),
-      ...k.extraPiles.map((e) => e.card),
-      ...k.setAside.map((e) => e.card),
-      ...k.basicPiles.map((p) => p.card),
-      ...k.nonSupply,
-    ]) {
-      if (seenPile.has(parent.name)) continue;
+    for (const parent of k.basicPiles.map((p) => p.card)) {
+      if (seenPile.has(parent.name) || hasEntry.has(parent.name)) continue;
       seenPile.add(parent.name);
       const parts = pileComponents(db, parent).filter(keep);
       if (!parts.length) continue;
@@ -1358,22 +1385,13 @@ function renderPlayBody() {
         + "the last one is gone.")]);
     }
 
-    section("Extra piles", k.extraPiles
-      .filter((e) => keep(e.card))
-      .map((e) => {
-        shown++;
-        return cardEntry(e.card, `${e.mark}${e.inSupply ? "" : " — not in the Supply"}`);
-      }));
+    section("Extra piles", k.extraPiles.map((e) =>
+      pileEntry(e.card, `${e.mark}${e.inSupply ? "" : " — not in the Supply"}`)));
 
-    section("Set aside", k.setAside.filter((e) => keep(e.card)).map((e) => {
-      shown++;
-      return cardEntry(e.card, `Set aside for ${e.trigger}.`);
-    }));
+    section("Set aside", k.setAside.map((e) =>
+      pileEntry(e.card, `Set aside for ${e.trigger}.`)));
 
-    section("Non-Supply", k.nonSupply.filter(keep).map((c) => {
-      shown++;
-      return cardEntry(c);
-    }));
+    section("Non-Supply", k.nonSupply.map((c) => pileEntry(c)));
 
     section("Druid boons", k.druidBoons.filter(keep).map((c) => {
       shown++;

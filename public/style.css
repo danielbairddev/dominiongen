@@ -547,6 +547,12 @@ ul.piles .sz { color: var(--dim); font-size: 12px; }
 
 @media print { .pile-break > summary::before { display: none; } }
 
+/* A mixed pile's cards, held inside the pile's own entry. */
+.pile-members { margin-top: 10px; }
+.pile-members > summary { padding: 4px 0; margin-bottom: 6px; }
+.member-entries { display: grid; gap: 8px; }
+.member-entries .entry { background: color-mix(in srgb, var(--tint, #000) 11%, var(--panel)); }
+
 /* Card-type colour, the way the cards themselves are coloured: orange for
    Durations, gold for Treasures, green for Victory. Scanning a board for
    "what's the Duration here" should not mean reading every type line. */
