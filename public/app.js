@@ -92,8 +92,9 @@ function applyTheme() {
   btn.title = state.dark ? "Light mode" : "Dark mode";
   btn.setAttribute("aria-label", btn.title);
   $("#setDark").checked = !!state.dark;
-  // The phone's own address bar takes the header's colour.
-  const bar = getComputedStyle(document.documentElement).getPropertyValue("--bar").trim();
+  // The phone's own address bar, and the status bar of the installed app on
+  // an iPhone, take the colour of the header's top edge, which they touch.
+  const bar = getComputedStyle(document.documentElement).getPropertyValue("--bar-hi").trim();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && bar) meta.content = bar;
 }
