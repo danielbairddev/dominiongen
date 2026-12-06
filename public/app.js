@@ -839,7 +839,11 @@ function appendBaseCardTable(body, pl, { tickable = false } = {}) {
     // heirlooms change the Copper count, Shelters the Estates.
     const lines = r.uniform
       ? [{ label: r.name, counts: r.counts }]
-      : r.perKingdom.map((k) => ({ label: `${r.name} (K${k.kingdom})`, counts: k.counts }));
+      : r.perKingdom.map((k) => ({
+        // The reason, where there is one, is the whole point of the split.
+        label: `${r.name} (K${k.kingdom}${k.reason ? `, ${k.reason}` : ""})`,
+        counts: k.counts,
+      }));
 
     for (const [i, line] of lines.entries()) {
       const isDone = !!checks[r.name];

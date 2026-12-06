@@ -1038,6 +1038,59 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   }
 }
 
+// A base card that differs between tables says why, since the reason sits
+// elsewhere on the page and nobody should have to go and find it.
+{
+  let shelterSplit = null;
+  let heirloomSplit = null;
+  for (let seed = 1; seed <= 60 && (!shelterSplit || !heirloomSplit); seed++) {
+    const session = generateSession(db, {
+      owned: ALL, seed, kingdoms: [{ players: 4 }, { players: 4 }],
+    });
+    const pl = buildPickList(db, session, seedBoxMap(db, ALL, "per-set"));
+    const estate = pl.baseCards.find((r) => r.name === "Estate");
+    const copper = pl.baseCards.find((r) => r.name === "Copper");
+    if (estate && !estate.uniform) shelterSplit = shelterSplit || { estate, session };
+    if (copper && !copper.uniform) heirloomSplit = heirloomSplit || { copper, session };
+  }
+
+  ok("found two tables disagreeing on Estates", !!shelterSplit);
+  if (shelterSplit) {
+    const { estate, session } = shelterSplit;
+    for (const k of estate.perKingdom) {
+      const game = session.kingdoms.find((g) => g.index === k.kingdom);
+      if (game.useShelters) {
+        eq(`K${k.kingdom} blames Shelters`, k.reason, "Shelters");
+        // Shelters replace the three starting Estates, so only the pile.
+        eq(`K${k.kingdom} needs the pile alone`, k.counts[4], 12);
+      } else {
+        eq(`K${k.kingdom} has no reason to give`, k.reason, null);
+        eq(`K${k.kingdom} needs pile plus starting decks`, k.counts[4], 12 + 3 * 4);
+      }
+    }
+  }
+
+  if (heirloomSplit) {
+    const { copper, session } = heirloomSplit;
+    for (const k of copper.perKingdom) {
+      const game = session.kingdoms.find((g) => g.index === k.kingdom);
+      if (game.heirlooms.length === 1) {
+        eq(`K${k.kingdom} names its heirloom`, k.reason, game.heirlooms[0].name);
+      } else if (game.heirlooms.length > 1) {
+        eq(`K${k.kingdom} counts its heirlooms`, k.reason,
+          `${game.heirlooms.length} Heirlooms`);
+      } else {
+        eq(`K${k.kingdom} has no reason to give`, k.reason, null);
+      }
+    }
+  }
+
+  // A row that does not split carries no reasons to explain.
+  const session = generateSession(db, { owned: ALL, seed: 2, kingdoms: [{ players: 4 }] });
+  const pl = buildPickList(db, session, seedBoxMap(db, ALL, "per-set"));
+  ok("a single kingdom never splits a row", pl.baseCards.every((r) => r.uniform));
+}
+
 // Empty boxes are kept, so a shared pick list can say "nothing from this one".
 {
   const session = generateSession(db, { owned: ALL, seed: 21, kingdoms: [{ players: 4 }] });

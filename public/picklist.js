@@ -697,9 +697,23 @@ function sameCounts(a, b) {
 function baseCardDemand(db, session) {
   const byName = new Map();
 
-  const add = (name, kingdom, counts, extra = {}) => {
+  const add = (name, kingdom, counts, { reason = null, ...extra } = {}) => {
     if (!byName.has(name)) byName.set(name, { name, perKingdom: [], ...extra });
-    byName.get(name).perKingdom.push({ kingdom, counts });
+    byName.get(name).perKingdom.push({ kingdom, counts, reason });
+  };
+
+  // When two tables need different numbers of the same base card, it is
+  // always because something replaced part of a starting deck. Say which,
+  // so the row explains itself instead of sending you up the page to the
+  // Shelters line to work it out.
+  const whyDifferent = (card, game) => {
+    if (card.name === "Estate" && game.useShelters) return "Shelters";
+    if (card.name === "Copper" && game.heirlooms.length) {
+      return game.heirlooms.length === 1
+        ? game.heirlooms[0].name
+        : `${game.heirlooms.length} Heirlooms`;
+    }
+    return null;
   };
 
   for (const game of session.kingdoms) {
@@ -717,7 +731,7 @@ function baseCardDemand(db, session) {
           : 0;
         counts[players] = size + starting;
       }
-      add(card.name, game.index, counts);
+      add(card.name, game.index, counts, { reason: whyDifferent(card, game) });
     }
 
     // Sun tokens are not a pile, so they never appeared here -- but their
