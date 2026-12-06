@@ -2,10 +2,10 @@
 // signal. The app itself is always fetched fresh when there is a network, so
 // a deploy shows up on the next open; the cache is only the fallback.
 // Card art never changes, so it is served from the cache once it is there.
-const CACHE = "dkb-v1";
+const CACHE = "dkb-v2";
 const SHELL = [
   "/", "/index.html", "/style.css", "/themes.css", "/app.js", "/engine.js",
-  "/picklist.js", "/data/cards.json", "/manifest.webmanifest",
+  "/picklist.js", "/qr.js", "/data/cards.json", "/manifest.webmanifest",
   "/app-icons/icon-192.png",
   "/fonts/cinzel-latin-600-normal.woff2", "/fonts/cinzel-latin-800-normal.woff2",
   "/fonts/crimson-pro-latin-400-italic.woff2", "/fonts/crimson-pro-latin-400-normal.woff2",

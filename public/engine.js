@@ -390,15 +390,23 @@ const MAX_DRAW_ATTEMPTS = 300;
 
 // Draw one kingdom: shuffle kingdom cards and landscapes together, turn them
 // over, collect landscapes (up to maxLandscapes) and keep going until 10
-// kingdom cards -- the rulebook method.
+// kingdom cards -- the rulebook method. Ways count toward the landscapes, and
+// past maxWays a Way is passed over like a landscape past the limit.
 function drawOne(pool, opts, rng) {
   const deck = shuffled([...pool.kingdom, ...pool.landscapes], rng);
   const kingdom = [];
   const landscapes = [];
+  const maxWays = opts.maxWays ?? DEFAULT_OPTIONS.maxWays;
+  let ways = 0;
   for (const card of deck) {
     if (kingdom.length === KINGDOM_PILE_COUNT) break;
     if (card.purpose === "Landscape") {
-      if (landscapes.length < opts.maxLandscapes) landscapes.push(card);
+      if (landscapes.length >= opts.maxLandscapes) continue;
+      if (has(card, "Way")) {
+        if (ways >= maxWays) continue;
+        ways++;
+      }
+      landscapes.push(card);
     } else {
       kingdom.push(card);
     }
@@ -663,6 +671,9 @@ export const DEFAULT_OPTIONS = {
   // repeat across a batch.
   uniquePiles: true,
   maxLandscapes: 2,
+  // Ways (Menagerie) among those landscapes. Two Ways on one table is a lot
+  // to keep in mind, so one by default.
+  maxWays: 1,
   required: [],
   bans: [],
   sortOrder: "cost",

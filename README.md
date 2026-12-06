@@ -145,6 +145,7 @@ public/
   app.js             UI and state
   engine.js          Board -> Game, the 9 setup steps
   picklist.js        (kingdoms, box map) -> ordered pick list
+  qr.js              QR code encoder for the tiny link (no dependencies)
   data/cards.json    855 cards, 17 sets, through Rising Sun
   icons/             the 17 set symbols
   app-icons/         the home-screen crown (npm run make-icons)

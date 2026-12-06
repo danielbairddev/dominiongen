@@ -1,6 +1,12 @@
 # What's new
 
 ## A new look, made for a phone
+- **Ways setting.** Settings → Generating has a Ways option beside
+  Landscapes: none, or up to 1, 2 or 3. It defaults to up to 1, so a
+  kingdom no longer gets two Ways at once unless you ask for it.
+- **QR code** sits next to Tiny link on the pick list. It shortens the
+  link and shows it as a big QR code over the whole screen, so another
+  phone at the table can scan the setup. Back, Escape or the × closes it.
 - **Install it as an app.** Settings has an **Install app** button (on
   Android Chrome; elsewhere it says where the browser keeps it). The
   installed app has its own crown icon, opens full screen with no browser

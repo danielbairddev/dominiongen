@@ -759,6 +759,27 @@ table.base tr.done td.nm { text-decoration: line-through; }
 
 .share-box { flex: 1; min-width: 220px; font-size: 13px; font-family: ui-monospace, monospace; }
 
+/* The tiny link's QR code, over the whole screen. Black on white in every
+   colour scheme: that is what a camera reads best. */
+.qr-screen {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; text-align: center;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background: #fff; color: #17181d;
+}
+.qr-screen[hidden] { display: none; }
+body.qr-open { overflow: hidden; }
+.qr-code svg { display: block; width: min(92vw, 68vh, 560px); height: auto; }
+.qr-caption { margin: 8px 0 0; font-family: var(--title); font-weight: 800; font-size: 20px; letter-spacing: .03em; }
+.qr-url { margin: 0; font-size: 15px; color: #555; word-break: break-all; }
+.qr-close {
+  position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 10px;
+  width: 48px; height: 48px; padding: 10px; border-radius: 50%;
+  background: #f0f0f0; color: #17181d; border: 0; box-shadow: none;
+}
+.qr-close svg { width: 100%; height: 100%; display: block; }
+
 /* ── Play: the whole supply as readable text ── */
 
 #playSearch { max-width: 420px; }
@@ -1062,7 +1083,7 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
 @media print {
   :root { --paper: #fff; --panel: #fff; --panel-2: #fff; --ink: #000; --dim: #555; --line: #bbb; --line-soft: #ddd; --accent: #000; --crimson-deep: #000; }
   body { background: #fff; font-size: 11pt; }
-  header.appbar, .drawer, .menu-scrim, #toast, .actions, button, #pickHeader .row, .view-title p, .play-cta, .switch-button { display: none !important; }
+  header.appbar, .drawer, .menu-scrim, #toast, .qr-screen, .actions, button, #pickHeader .row, .view-title p, .play-cta, .switch-button { display: none !important; }
   main { padding: 0 !important; }
   .panel, .kingdom { border: 0; padding: 0; margin-bottom: 14pt; box-shadow: none; }
   section[hidden] { display: none; }

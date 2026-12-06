@@ -1116,6 +1116,33 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   ok("the ones with rows still have them", pl.boxes.some((b) => b.rows.length));
 }
 
+// ── Ways limit ───────────────────────────────────────────────────────────────
+
+// Menagerie alone has 20 Ways among its landscapes, so with room for three
+// landscapes, two or more Ways turn up often unless the limit stops them.
+{
+  const MENAGERIE = [{ set: "Base", edition: 2 }, { set: "Menagerie", edition: 1 }];
+  const waysIn = (g) => g.landscapes.filter((c) => c.types.includes("Way")).length;
+  const most = {};
+  for (const maxWays of [undefined, 0, 1, 2, 3]) {
+    let top = 0;
+    for (let s = 0; s < 300; s++) {
+      const g = generateSession(db, {
+        owned: MENAGERIE, kingdoms: [{ players: 4 }], seed: s, maxLandscapes: 3,
+        ...(maxWays === undefined ? {} : { maxWays }),
+      }).kingdoms[0];
+      top = Math.max(top, waysIn(g));
+      ok(`max ${maxWays ?? "default"} Ways`, waysIn(g) <= (maxWays ?? 1), `seed ${s} had ${waysIn(g)}`);
+      ok("still no more than 3 landscapes", g.landscapes.length <= 3, `seed ${s}`);
+    }
+    most[maxWays ?? "default"] = top;
+  }
+  eq("Ways default to at most 1", most.default, 1);
+  eq("0 means no Ways", most[0], 0);
+  eq("the limit of 2 is reached", most[2], 2);
+  ok("with a limit of 3, more than one Way turns up", most[3] >= 2, `most was ${most[3]}`);
+}
+
 // ── Report ───────────────────────────────────────────────────────────────────
 
 console.log(`${pass} passed, ${fails.length} failed`);

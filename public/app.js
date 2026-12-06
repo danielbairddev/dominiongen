@@ -6,7 +6,7 @@ import {
   SET_ORDER, SETS_WITH_SECOND_EDITION, REQUIREMENTS, SHELTER_NAMES, SET_META,
   ownsCard, slugify,
   pileComponents, pileIsShuffled,
-  SUN_TOKENS,
+  SUN_TOKENS, DEFAULT_OPTIONS,
 } from "./engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, boxLanes, slotDisplay,
@@ -14,6 +14,7 @@ import {
   isComponentSlot, KNOWN_TRAYS, KNOWN_LAYOUTS,
   DEFAULT_GEOMETRY, BOX_MAP_VERSION, BOX_ORDERS, DEFAULT_BOX_ORDER,
 } from "./picklist.js";
+import { qrSvg } from "./qr.js";
 
 const STORE_KEY = "dkb.v1";
 const $ = (sel) => document.querySelector(sel);
@@ -35,6 +36,7 @@ const state = {
     // One count for every table -- in practice a group splits evenly.
     uniquePiles: true,
     maxLandscapes: 2,
+    maxWays: 1,
     sortOrder: "cost",
     required: [],
   },
@@ -211,6 +213,11 @@ window.addEventListener("popstate", (e) => {
   // Pasting a share link changes the hash, which also fires popstate with no
   // state; the hashchange handler opens that one.
   if (!e.state && window.location.hash) return;
+  // Leaving the QR code's own entry only closes it; the page under it stays.
+  if (!$("#qrScreen").hidden) {
+    closeQr();
+    if (e.state?.view === state.view) return;
+  }
   navDepth = e.state?.depth ?? 0;
   show(e.state?.view || "generate", { fromHistory: true });
 });
@@ -361,6 +368,7 @@ function wireGenerate() {
     renderGenerate();
   };
   $("#maxLandscapes").onchange = (e) => { state.opts.maxLandscapes = Number(e.target.value); save(); };
+  $("#maxWays").onchange = (e) => { state.opts.maxWays = Number(e.target.value); save(); };
   $("#sortOrder").onchange = (e) => { state.opts.sortOrder = e.target.value; save(); };
   $("#btnGenerate").onclick = () => {
     const raw = $("#seed").value.trim();
@@ -388,6 +396,7 @@ function renderGenerate() {
     ? `${sets} box${sets === 1 ? "" : "es"} owned · options`
     : "Choose the boxes you own";
   $("#maxLandscapes").value = state.opts.maxLandscapes;
+  $("#maxWays").value = state.opts.maxWays ?? DEFAULT_OPTIONS.maxWays;
   $("#sortOrder").value = state.opts.sortOrder;
   $("#uniquePiles").checked = state.opts.uniquePiles !== false;
 
@@ -451,6 +460,8 @@ function regenerate({ reuse = false } = {}) {
     kingdoms: kingdomSpecs(),
     uniquePiles: state.opts.uniquePiles,
     maxLandscapes: state.opts.maxLandscapes,
+    // Saved settings from before this option have none: the engine's default.
+    maxWays: state.opts.maxWays ?? DEFAULT_OPTIONS.maxWays,
     sortOrder: state.opts.sortOrder,
     required: state.opts.required,
     seed,
@@ -652,29 +663,61 @@ async function copyShareLink(button) {
 // The full link runs to 800-odd characters. This trades it for a short code
 // the server stores in a file. Codes are permanent, and the same setup always
 // shortens to the same code.
-async function copyTinyLink(button) {
+async function tinyLink() {
   const link = shareLink();
-  if (!link) return;
+  if (!link) return null;
   const hash = new URL(link).hash.replace(/^#g=/, "");
+  const res = await fetch("tiny", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ hash }),
+  });
+  if (!res.ok) throw new Error(`server said ${res.status}`);
+  const { code } = await res.json();
+  return `${window.location.origin}/t/${code}`;
+}
+
+// Runs `then` with the tiny link, showing "Shortening…" on the button meanwhile.
+async function withTinyLink(button, then) {
   const label = button.dataset.label || button.textContent;
   button.dataset.label = label;
   button.textContent = "Shortening…";
   try {
-    const res = await fetch("tiny", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ hash }),
-    });
-    if (!res.ok) throw new Error(`server said ${res.status}`);
-    const { code } = await res.json();
-    const url = new URL(window.location.href);
-    url.hash = "";
-    url.search = "";
-    await copyToClipboard(`${url.origin}/t/${code}`, button);
+    const link = await tinyLink();
+    button.textContent = label;
+    if (link) await then(link);
   } catch (err) {
     button.textContent = label;
     toast(`Could not shorten that link: ${err.message}`);
   }
+}
+
+const copyTinyLink = (button) => withTinyLink(button, (link) => copyToClipboard(link, button));
+
+// The tiny link as a QR code over the whole screen, for another phone at the
+// table to scan. It is a history entry, so the phone's back gesture closes it.
+const showTinyQr = (button) => withTinyLink(button, (link) => {
+  $("#qrCode").innerHTML = qrSvg(link);
+  $("#qrUrl").textContent = link.replace(/^https?:\/\//, "");
+  $("#qrScreen").hidden = false;
+  document.body.classList.add("qr-open");
+  history.pushState({ ...history.state, qr: true }, "");
+  $("#btnQrClose").focus();
+});
+
+function closeQr() {
+  $("#qrScreen").hidden = true;
+  document.body.classList.remove("qr-open");
+}
+
+function wireQr() {
+  // Closing steps back over the entry opening pushed; popstate hides it.
+  const close = () => (history.state?.qr ? history.back() : closeQr());
+  $("#btnQrClose").onclick = close;
+  $("#qrScreen").onclick = (e) => { if (e.target === e.currentTarget) close(); };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("#qrScreen").hidden) close();
+  });
 }
 
 function showShareBox(link, button) {
@@ -701,6 +744,8 @@ function wirePickList() {
   $("#btnPrint").onclick = () => window.print();
   $("#btnSharePick").onclick = (e) => copyShareLink(e.currentTarget);
   $("#btnTinyPick").onclick = (e) => copyTinyLink(e.currentTarget);
+  $("#btnQrPick").onclick = (e) => showTinyQr(e.currentTarget);
+  wireQr();
   $("#segBox").onclick = () => { state.pickView = "box"; save(); renderPickList(); };
   $("#segList").onclick = () => { state.pickView = "list"; save(); renderPickList(); };
 }

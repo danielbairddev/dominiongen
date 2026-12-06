@@ -170,6 +170,7 @@
       </span>
       <span class="grow"></span>
       <button id="btnTinyPick" title="A short link to this setup, kept on the server. It does not expire.">Tiny link</button>
+      <button id="btnQrPick" title="The tiny link as a QR code, full screen, for another phone to scan.">QR code</button>
       <button id="btnClearChecks">Reset ticks</button>
       <button id="btnSharePick">Copy link</button>
       <button id="btnPrint">Print</button>
@@ -256,6 +257,14 @@
           <option value="0">none</option>
           <option value="1">up to 1</option>
           <option value="2" selected>up to 2 (recommended)</option>
+          <option value="3">up to 3</option>
+        </select>
+      </label>
+      <label title="Ways are Menagerie's landscapes that give every Action card another use. They count toward the landscapes.">Ways
+        <select id="maxWays">
+          <option value="0">none</option>
+          <option value="1" selected>up to 1 (recommended)</option>
+          <option value="2">up to 2</option>
           <option value="3">up to 3</option>
         </select>
       </label>
@@ -347,6 +356,15 @@
 
 </main>
 
+
+<!-- The tiny link as a QR code, over the whole screen, for another phone to
+     scan. Black on white whatever the colour scheme, so cameras read it. -->
+<div id="qrScreen" class="qr-screen" role="dialog" aria-modal="true" aria-label="QR code" hidden>
+  <button id="btnQrClose" class="qr-close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  <div id="qrCode" class="qr-code"></div>
+  <p class="qr-caption">Scan to open this setup</p>
+  <p id="qrUrl" class="qr-url"></p>
+</div>
 
 <div id="toast" hidden></div>
 
