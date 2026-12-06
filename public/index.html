@@ -33,7 +33,7 @@
   </symbol>
   <symbol id="i-play" viewBox="0 0 24 24">
     <path fill="currentColor" d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6z"/>
-    <path fill="#fff" d="m10.5 8 5 4-5 4z" opacity=".95"/>
+    <path style="fill: var(--play-tri, #fff)" d="m10.5 8 5 4-5 4z" opacity=".95"/>
   </symbol>
 </svg>
 
@@ -85,7 +85,10 @@
 
 <!-- ── Pick list ────────────────────────────────────────────────────────── -->
 <section id="view-picklist" hidden>
-  <button class="back" data-back><svg><use href="#i-back"/></svg><span>Back</span></button>
+  <div class="top-actions">
+    <button class="back" data-back><svg><use href="#i-back"/></svg><span>Back</span></button>
+    <button id="btnPickPlay" class="primary go-play"><span>Play</span><svg><use href="#i-play"/></svg></button>
+  </div>
   <div class="view-title"><h2>Pick list</h2><p>Every pile to pull, box by box. Tap one when it's out.</p></div>
   <div id="pickHeader" class="panel toolbar">
     <div class="row between">

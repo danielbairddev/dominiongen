@@ -95,6 +95,7 @@ async function boot() {
   $("#btnHomeSettings").onclick = () => show("settings");
   $("#btnResume").onclick = () => show("picklist");
   $("#btnEditBoxes").onclick = () => show("boxes");
+  $("#btnPickPlay").onclick = () => show("play");
   for (const b of document.querySelectorAll("[data-back]")) b.onclick = goBack;
   // The gear toggles: pressed again inside Settings, it closes it.
   $("#btnSettings").onclick = () =>
