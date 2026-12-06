@@ -47,6 +47,9 @@ const state = {
   kingdomView: "art",
   playQuery: "",
   playFilter: null,
+  // Card artwork on the Play tab. Off, the cards are just their text, which
+  // fits far more on a phone screen.
+  playArt: true,
   // The box layout editor is a one-time setup most players never need.
   showBoxes: false,
   // Copper through Curse are out every game, so lighting them up is noise.
@@ -1318,6 +1321,11 @@ function wirePlay() {
     state.playQuery = e.target.value.trim().toLowerCase();
     renderPlayBody();
   };
+  $("#playArt").onchange = (e) => {
+    state.playArt = e.target.checked;
+    save();
+    renderPlayBody();
+  };
 }
 
 function matchesQuery(card) {
@@ -1465,20 +1473,21 @@ function cardTextBox(instructions) {
 function cardFace(card) {
   const landscape = card.types.some((t) => LANDSCAPE_TYPE_SET.has(t));
   const colours = cardColours(card);
-  const face = el("div", { className: "dcard" + (landscape ? " landscape" : "") });
-  face.style.setProperty("--frame", stripes(colours));
-  face.style.setProperty("--tint", colours[0]);
-
-  const art = el("div", { className: "dc-art" });
-  const img = el("img", { src: `art/${encodeURIComponent(card.name)}`, alt: "", loading: "lazy" });
-  img.onerror = () => { art.classList.add("noart"); img.remove(); };
-  art.append(img);
+  // With pictures off there is no image at all, so nothing is downloaded.
+  let art = null;
+  if (state.playArt !== false) {
+    art = el("div", { className: "dc-art" });
+    const img = el("img", { src: `art/${encodeURIComponent(card.name)}`, alt: "", loading: "lazy" });
+    img.onerror = () => { art.classList.add("noart"); img.remove(); };
+    art.append(img);
+  }
 
   // A Way, Landmark or Ally has no cost and prints no coin at all.
   const c = card.cost || {};
   const cost = c.coins != null || c.potion || c.debt ? costEl(c, "dc-cost") : null;
 
-  face.append(
+  // Built through el(), which drops a null art; native append() would not.
+  const face = el("div", { className: "dcard" + (landscape ? " landscape" : "") },
     el("div", { className: "dc-name" }, el("span", { textContent: card.name })),
     art,
     cardTextBox(card.instructions),
@@ -1488,6 +1497,8 @@ function cardFace(card) {
       setBadge(card.set),
     ),
   );
+  face.style.setProperty("--frame", stripes(colours));
+  face.style.setProperty("--tint", colours[0]);
   return face;
 }
 
@@ -1528,6 +1539,7 @@ function cardEntry(card, note, parts = null) {
 
 function renderPlay() {
   $("#playSearch").value = state.playQuery;
+  $("#playArt").checked = state.playArt !== false;
   const bar = $("#playFilters");
   bar.textContent = "";
   if (state.session) {
@@ -1553,6 +1565,7 @@ function renderPlay() {
 function renderPlayBody() {
   const body = $("#playBody");
   body.textContent = "";
+  body.classList.toggle("no-art", state.playArt === false);
   if (!state.session) {
     body.append(el("div", { className: "panel" },
       el("p", { textContent: "Nothing generated yet." })));

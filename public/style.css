@@ -893,6 +893,10 @@ body.has-tabs #toast { bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-b
 .dcard.landscape .dc-art { aspect-ratio: auto; flex: 1; min-height: 80px; }
 .dcard.landscape .dc-text { flex: none; padding: 6px 10px; }
 
+/* Pictures off: just the card's text, framed the same way, and only as
+   tall as that text needs. */
+.no-art .dcard, .no-art .entry.with-members > .dcard { min-height: 0; }
+
 /* A phone holds two cards side by side, like a hand, rather than one card
    that fills the screen. Landscapes still take the full width. */
 @media (max-width: 480px) {

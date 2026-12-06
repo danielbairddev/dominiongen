@@ -16,6 +16,8 @@
   between above- and below-the-line text, and the type banner with the cost
   in one corner and the set icon in the other. Events, Projects and the
   other landscapes are printed wide. On a phone, two cards sit side by side.
+  A **Pictures** switch beside the search turns the artwork off, leaving
+  compact text-only cards; your choice is remembered.
 - Costs show as coins, potions and debt tokens, the way the cards print them.
 - Settings now holds everything set-once: your boxes, the generation
   options, the pick-list options and the box layout editor.
