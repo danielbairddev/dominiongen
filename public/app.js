@@ -716,8 +716,10 @@ function renderBoxView(body) {
 
       if (entry) {
         const ks = [...entry.kingdoms].sort((a, b) => a - b);
-        // A colour band per kingdom down the left edge of the cell.
+        // A colour band per kingdom down the left edge of the cell, and the
+        // whole slot washed in that kingdom's colour.
         cell.style.setProperty("--bands", bandGradient(ks));
+        cell.style.setProperty("--ktint", tintFor(ks));
         // For a landscape stack, name the cards to pull out of it.
         const cards = [...entry.cards].sort((a, b) => a.localeCompare(b));
         const pull = group || cards.length > 1 || cards[0] !== label
@@ -782,6 +784,17 @@ function groupBreaks(lanes, box) {
 }
 
 // Split the left edge of a cell into one band per kingdom that wants it.
+// The light wash of a kingdom's colour behind a slot or row, so which table a
+// pile is for reads at a glance: K1's piles blue, K2's red. A pile two tables
+// both need is split, one half each.
+function tintFor(kingdoms) {
+  const tints = kingdoms.map((n) => `var(--k${((n - 1) % 6) + 1}-tint)`);
+  if (tints.length === 1) return tints[0];
+  const step = 100 / tints.length;
+  const stops = tints.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`);
+  return `linear-gradient(90deg, ${stops.join(", ")})`;
+}
+
 function bandGradient(kingdoms) {
   const colors = kingdoms.map((n) => `var(--k${((n - 1) % 6) + 1})`);
   if (colors.length === 1) return colors[0];
@@ -890,7 +903,7 @@ function renderPickList() {
       const isDone = !!checks[r.slotKey];
       const cb = el("input", { type: "checkbox" });
       cb.checked = isDone;
-      const row = el("label", { className: "pick" + (isDone ? " done" : "") },
+      const row = el("label", { className: "pick tinted" + (isDone ? " done" : "") },
         cb,
         setBadge(r.set),
         el("div", { className: "pick-main" },
@@ -905,6 +918,8 @@ function renderPickList() {
         ),
         el("div", { className: "pick-ks" }, ...r.kingdoms.map(kchip)),
       );
+      row.style.setProperty("--ktint", tintFor(r.kingdoms));
+      row.style.setProperty("--bands", bandGradient(r.kingdoms));
       cb.onchange = () => {
         checks[r.slotKey] = cb.checked;
         save();

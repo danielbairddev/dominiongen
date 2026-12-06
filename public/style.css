@@ -76,6 +76,13 @@
   --k4: #7b47a6;
   --k5: #a85507;
   --k6: #137872;
+  /* The same colours as a light wash behind a slot or row. */
+  --k1-tint: #cfe0fa;
+  --k2-tint: #f8d2cd;
+  --k3-tint: #d3ebd5;
+  --k4-tint: #e5d9f3;
+  --k5-tint: #f6dfc4;
+  --k6-tint: #cdebe8;
 
   --serif: "Crimson Pro", Georgia, "Times New Roman", serif;
   --title: "Cinzel", "Trajan Pro", Georgia, serif;
@@ -449,6 +456,19 @@ label.mode input { margin-top: 3px; flex: none; }
   color: var(--ink);
 }
 .pick:hover { background: #fff6; }
+/* In the list, each row carries its kingdom's wash and edge band too. */
+.pick.tinted {
+  position: relative;
+  background: var(--ktint, transparent);
+  padding-left: 14px;
+  color: #1d1b17;
+}
+.pick.tinted::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 5px;
+  background: var(--bands, transparent);
+}
+.pick.tinted .pick-note { color: #8a3d0a; }
+.pick.tinted .pick-pull { color: #8a1c14; }
 .pick input { width: 24px; height: 24px; margin: 2px 0 0; flex: none; accent-color: var(--good); }
 .pick.done .pick-name { text-decoration: line-through; color: var(--dim); }
 .pick.done { opacity: .5; }
@@ -507,7 +527,7 @@ label.mode input { margin-top: 3px; flex: none; }
   overflow: hidden;
 }
 .cell.want {
-  background: linear-gradient(180deg, var(--cream), var(--cream-2));
+  background: var(--ktint, linear-gradient(180deg, var(--cream), var(--cream-2)));
   border-color: var(--want-edge);
   color: var(--ink);
   font-size: 14.5px;
@@ -522,9 +542,9 @@ label.mode input { margin-top: 3px; flex: none; }
   background: var(--bands, var(--gold));
 }
 .cell.want:hover { border-color: var(--crimson); }
+/* A pulled slot fades but keeps its kingdom's tint. */
 .cell.want.done {
-  opacity: .55;
-  background: var(--slot-done);
+  opacity: .5;
   box-shadow: none;
 }
 .cell.want.done .cell-name { text-decoration: line-through; }

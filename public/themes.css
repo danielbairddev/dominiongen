@@ -82,8 +82,9 @@
   color-scheme: dark;
 }
 :root[data-mode="dark"] body { background-image: none; }
-/* Parchment slots would glare in the dark; the ones to pull go gold instead. */
-:root[data-mode="dark"] .cell.want { background: linear-gradient(180deg, #f2d27a, #e3b53e); color: #17181d; }
+/* The slots to pull keep their kingdom's light wash, bright against the
+   black tray; anything without one goes gold. */
+:root[data-mode="dark"] .cell.want { background: var(--ktint, linear-gradient(180deg, #f2d27a, #e3b53e)); color: #17181d; }
 :root[data-mode="dark"] .cell.want .cell-pull { color: #5a1712; }
 :root[data-mode="dark"] .entry,
 :root[data-mode="dark"] .member-entries .entry { background: color-mix(in srgb, var(--tint, #b9b2a4) 14%, var(--panel)); }
@@ -95,3 +96,4 @@
 :root[data-mode="dark"] .cell.want .setbadge img { filter: none; }
 :root[data-mode="dark"] .settings-link > svg { color: var(--dim); }
 :root[data-mode="dark"] .tabbar .tab-play svg, :root[data-mode="dark"] .go-play svg { --play-tri: #5a1712; }
+:root[data-mode="dark"] .pick.tinted .setbadge img { filter: none; }
