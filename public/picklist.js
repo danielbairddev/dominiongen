@@ -52,6 +52,8 @@ export const KNOWN_TRAYS = {
   "Rising Sun": { columns: 2, rows: 16 },
   "Menagerie": { columns: 2, rows: 16 },
   "Plunder": { columns: 2, rows: 20 },
+  "Empires": { columns: 2, rows: 17 },
+  "Hinterlands/2": { columns: 2, rows: 17 },
 };
 
 function knownTray(set, owned) {
@@ -79,7 +81,10 @@ function knownTray(set, owned) {
 // 13: estimated lane splits and randomizer compartments everywhere.
 // 14: the estimated randomizer sits inside lane two, not at its foot.
 // 15: Intrigue 1E and Prosperity 1E measured.
-export const BOX_MAP_VERSION = 15;
+// 16: estimated boxes put each landscape stack at the foot of a lane.
+// 17: Empires measured.
+// 18: Hinterlands 2E measured.
+export const BOX_MAP_VERSION = 18;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -255,6 +260,73 @@ export const KNOWN_LAYOUTS = {
     ],
   },
 
+  // Hinterlands 2nd edition, from a photograph
+  // (research/trays/hinterlands-2e.jpg). Two lanes of 17 and 10, strictly
+  // alphabetical all the way down -- no pile leaves the run, and the box has
+  // no landscapes to stack. The estimate already had all 26 piles in the
+  // right lane in the right order; the only thing the photo moved was the
+  // randomizer compartment, two slots lower than the derived position.
+  //
+  // The tray prints blank banners either side of the named slots, and a
+  // coloured one at the foot of the first block in each lane. None is a pile,
+  // so none is modelled.
+  "Hinterlands/2": {
+    columns: 2,
+    fill: "column",
+    rows: 17,
+    order: [
+      "Berserker", "Border Village", "Cartographer", "Cauldron", "Crossroads",
+      "Develop",
+      "Farmland", "Fool's Gold", "Guard Dog", "Haggler",
+      "Highway", "Inn", "Jack of All Trades", "Margrave", "Nomads", "Oasis",
+      "Scheme",
+      "Souk", "Spice Merchant", "Stables", "Trader", "Trail", "Tunnel",
+      "Weaver", "Wheelwright", "\u00b7 Randomizers (Hinterlands)",
+      "Witch's Hut",
+    ],
+    gaps: [
+      "Farmland", "Highway", "Scheme",
+      "Weaver", "Witch's Hut",
+    ],
+  },
+
+  // Empires, from a photograph (research/trays/empires.jpg). Two lanes of
+  // 17 and 10, alphabetical down the first then the second -- except Castles,
+  // which leaves the run entirely and sits low in the second lane with its
+  // own block of compartments either side. That is the Horse and Loot
+  // treatment: a pile of eight different Victory cards needs the depth.
+  //
+  // Landmarks ends the first lane and Events the second, which is the same
+  // one-stack-per-lane shape as Menagerie and Rising Sun.
+  //
+  // The tray also prints compartments this does not model: VP tokens at the
+  // foot of the first block in lane one, Debt tokens in the same place in
+  // lane two, and several blank banners around Castles. Only the randomizer
+  // compartment is modelled, as in every other tray here, and here it was
+  // seen rather than derived -- the Dominion card back is in the photo.
+  "Empires": {
+    columns: 2,
+    fill: "column",
+    rows: 17,
+    order: [
+      "Archive", "Capital", "Catapult/Rocks", "Chariot Race", "Charm",
+      "City Quarter",
+      "Crown", "Encampment/Plunder", "Enchantress", "Engineer",
+      "Farmers' Market", "Forum", "Gladiator/Fortune", "Groundskeeper",
+      "Legionary", "Overlord",
+      "Landmarks (Empires)",
+      "Patrician/Emporium", "Royal Blacksmith", "Sacrifice",
+      "Settlers/Bustling Village", "Temple", "Villa",
+      "Wild Hunt", "\u00b7 Randomizers (Empires)",
+      "Castles",
+      "Events (Empires)",
+    ],
+    gaps: [
+      "Crown", "Farmers' Market", "Landmarks (Empires)",
+      "Wild Hunt", "Castles", "Events (Empires)",
+    ],
+  },
+
   // Dominion 2nd edition: two lanes, 18 then 15. Kingdom cards run A-M down
   // the first lane and P-W down the second; the base cards have their own
   // wider slots rather than sitting in the alphabetical run.
@@ -382,6 +454,15 @@ export function isComponentSlot(slot) {
 const GROUP_SLOT = /^(.+) \((.+)\)$/;
 const GROUP_NAMES = new Set(Object.values(LANDSCAPE_GROUPS));
 
+// A landscape stack -- "Events (Menagerie)", "Ways (Menagerie)" -- as opposed
+// to a card pile or a compartment. The trays treat these as a thing of their
+// own, so the box map has to be able to pick them out.
+export function isLandscapeStack(slot) {
+  if (isComponentSlot(slot)) return false;
+  const m = GROUP_SLOT.exec(slot);
+  return !!m && GROUP_NAMES.has(m[1]);
+}
+
 // How a slot should read on screen: its short label and which set it is from.
 export function slotDisplay(db, slot) {
   if (isComponentSlot(slot)) {
@@ -422,14 +503,50 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
   const sorter = slotSorter(db, order);
   // Every tray that has been photographed has a compartment for the
   // randomizer and divider cards, so an unphotographed one is given one too.
-  // Never at the bottom, though: across the six measured trays it sits
-  // between 0.53 and 0.82 of the way down the second lane, median 0.64.
-  const RANDOMIZER_DEPTH = 0.64;
-  const withRandomizers = (list, set, rows) => {
-    const slot = `${COMPONENT_PREFIX}Randomizers (${set})`;
-    const laneTwo = Math.max(0, list.length + 1 - rows);
-    const at = Math.min(list.length, rows + Math.floor(laneTwo * RANDOMIZER_DEPTH));
-    return [...list.slice(0, at), slot, ...list.slice(at)];
+  // Never at the bottom, though: across the nine trays where the compartment
+  // was actually seen it sits between 0.52 and 0.82 of the way down the
+  // second lane, median 0.70.
+  //
+  // Scored against those nine, 0.70 lands on the exact slot three times and
+  // is ten slots out in total; the old 0.64 was never exact and twelve out.
+  // What it is bad at is long lanes -- Plunder's 22 and Menagerie's 17 carry
+  // most of that error, and both of those trays are measured anyway.
+  const RANDOMIZER_DEPTH = 0.70;
+
+  // Lay an estimated box out the way the measured trays are laid out: the
+  // card piles fill the lanes in order, and the landscape stacks sit at the
+  // foot of a lane rather than wherever the alphabet drops them.
+  //
+  // All five photographed trays that hold landscape stacks agree on this.
+  // Renaissance, Menagerie, Rising Sun and Empires put every stack at a
+  // lane's foot; Plunder, the oversized box, puts its two at the same depth
+  // down both lanes. None of the five puts two stacks in one lane, and none
+  // buries a stack in the card run -- which is what sorting them inline
+  // does, leaving Menagerie's Events and Ways at slots 14 and 15 of a
+  // 16-slot lane.
+  //
+  // Replayed against those five as though they had never been measured, this
+  // is exact on Renaissance, Menagerie and Empires, puts Rising Sun's two in
+  // the right lanes but the wrong way round, and gets Plunder's lanes right
+  // at the wrong depth. The old rule was no better anywhere and worse on
+  // four. Empires is the one that was predicted before it was photographed.
+  const withLaneFeet = (list, rows, randomizer) => {
+    const stacks = list.filter(isLandscapeStack);
+    const piles = list.filter((x) => !isLandscapeStack(x));
+    // Which stack heads lane one is the thinnest part of this: Rising Sun,
+    // Plunder and Empires keep Events for the last lane, Menagerie does not.
+    // Three of four.
+    const head = stacks.length > 1
+      ? [stacks.find((x) => !x.startsWith("Events ")) || stacks[0]]
+      : [];
+    const tail = stacks.filter((x) => !head.includes(x));
+
+    const laneOne = [...piles.slice(0, Math.max(0, rows - head.length)), ...head];
+    const rest = piles.slice(Math.max(0, rows - head.length));
+    const laneTwoLength = rest.length + tail.length + 1;
+    // The compartment keeps its measured depth, but never below the stacks.
+    const at = Math.min(rest.length, Math.floor(laneTwoLength * RANDOMIZER_DEPTH));
+    return [...laneOne, ...rest.slice(0, at), randomizer, ...rest.slice(at), ...tail];
   };
   const toSlots = (cards) => {
     const seen = new Set();
@@ -479,7 +596,7 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
         // then place the compartment inside the second lane.
         const rows = tray && tray.rows ? tray.rows : estimateRows(slots.length + 1);
         const randomizer = `${COMPONENT_PREFIX}Randomizers (${set})`;
-        slots = withRandomizers(slots, set, rows);
+        slots = withLaneFeet(slots, rows, randomizer);
         return {
           id: set,
           name: set,
@@ -487,7 +604,8 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
           columns,
           rows,
           measured: !!tray,
-          // Its position is derived, not seen.
+          // Its position is derived, not seen. The whole box is already
+          // flagged unmeasured, so the stacks need no separate mark.
           estimatedSlots: [randomizer],
           slots,
         };

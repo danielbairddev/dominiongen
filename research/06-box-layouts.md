@@ -171,6 +171,84 @@ Three things separate a picture of a box from a two-column list:
   For unmeasured trays a stand-in rule breaks between the kingdom run, the
   landscape stacks and the shared piles.
 
+### A seventh tray: Empires, and a prediction that held
+
+A photo of the **Empires** tray ([`trays/empires.jpg`](trays/empires.jpg)),
+taken after the lane-foot rule below was already shipped -- so for once the
+estimate was on record before the ground truth arrived.
+
+Two lanes, **17 and 10**, alphabetical down the first then the second. What
+it settles:
+
+- **Landmarks ends lane 1, Events ends lane 2.** The estimate had said
+  exactly that, including which of the two goes last, which had been the
+  weakest guess in the whole rule.
+- **The lane split was right too**: the 17-then-the-rest estimate gives
+  17 / 10, and the tray is 17 / 10.
+- **Castles is not in the alphabetical run.** It is third alphabetically and
+  the estimate put it near the head of lane 1; the tray puts it ninth in lane
+  2, in a block of its own with blank compartments either side. That is the
+  Horse and Loot treatment -- a pile of eight different Victory cards needs
+  the depth -- and it is the one thing the estimate got wrong.
+
+So the pattern from Menagerie and Plunder now has a third instance, and it is
+worth stating as a rule even though nothing acts on it yet: **a pile that is
+physically bigger than a normal one leaves the alphabetical run and takes a
+compartment of its own.** Horse, Loot, Castles. There is no way to tell from
+the card data alone which piles those are, so it stays an observation rather
+than something the estimator can apply.
+
+The tray also prints compartments the model ignores, consistent with the
+other boxes: **VP tokens** at the foot of the first block in lane one, **Debt
+tokens** in the same place in lane two, and several blank banners around
+Castles. The randomizer compartment is modelled, and here it was seen rather
+than derived -- the Dominion card back is in the photo, between Wild Hunt and
+the Castles block.
+
+### An eighth tray: Hinterlands 2E, and the estimate's best showing
+
+A photo of the **Hinterlands 2nd edition** tray
+([`trays/hinterlands-2e.jpg`](trays/hinterlands-2e.jpg)). Two lanes, **17 and
+10**, all 26 piles strictly alphabetical down the first then the second.
+Nothing leaves the run -- no base cards, no oversized pile, and the box has no
+landscapes to stack.
+
+The estimate had **26 of its 27 slots already right**: every pile in the
+correct lane in the correct order, and the right lane split. The only thing
+the photo moved was the randomizer compartment, which the derived position
+put between Tunnel and Weaver and which really sits two slots lower, between
+Wheelwright and Witch's Hut.
+
+That is what a box with no awkward piles looks like, and it is the strongest
+evidence yet that plain alphabetical plus a 17-slot first lane is the right
+default. It also means two of the three boxes photographed most recently
+(this and Empires) were predicted almost exactly, and the misses were both
+about *where a particular thing sits*, never about the overall shape.
+
+#### The compartment is now nine trays deep
+
+With Hinterlands added, nine trays have a randomizer compartment whose
+position was seen rather than derived:
+
+| Depth down lane 2 | Trays |
+| --- | --- |
+| 0.53 | Menagerie |
+| 0.55 | Plunder |
+| 0.67 | Prosperity 1E |
+| 0.70 | Intrigue 1E, Empires |
+| 0.73 | Renaissance, Rising Sun |
+| 0.80 | Hinterlands 2E |
+| 0.82 | Seaside 2E |
+
+The median moved from 0.64 to **0.70**, and the estimator moved with it.
+Scored against those nine, 0.70 lands on the exact slot three times and is
+ten slots out in total; 0.64 was never exact and twelve out. Most of the
+remaining error is in the two longest lanes, Plunder's 22 and Menagerie's 17,
+and both of those are measured anyway.
+
+The band 0.52-0.82 is a test. A new tray outside it means rederiving the
+constant, not widening the test.
+
 ### Estimating the trays nobody has photographed
 
 The boxes are the same moulding, so an estimate should be worth drawing. The
@@ -181,6 +259,8 @@ rule, derived from the six measured trays rather than invented:
 - an oversized box (more than 34 slots, like Plunder) splits evenly;
 - a small box splits evenly too, since filling to 17 would leave lane two
   empty, which no tray looks like.
+- the landscape stacks go at the **foot of a lane**, one per lane, after the
+  card piles -- see below.
 
 Checked against the measured trays it is **exact on four of six and one slot
 out on the other two** (Base 17 vs 18, Renaissance 17 vs 16). An even split is
@@ -195,6 +275,54 @@ estimated rather than measured.
 The Collection page labels each owned set **tray layout from a photo** or
 **tray layout estimated**, so it is obvious which boxes are worth photographing.
 
+### Where the landscape stacks go in an estimated box
+
+Sorting the stacks inline with the card piles put them wherever the alphabet
+dropped them, and that disagreed with every tray that has been photographed.
+The five measured trays that hold stacks place them like this:
+
+| Tray | Stacks | Position |
+| --- | --- | --- |
+| Renaissance | Projects | foot of lane 2 |
+| Menagerie | Events, Ways | foot of lane 1, foot of lane 2 |
+| Rising Sun | Prophecies, Events | foot of lane 1, foot of lane 2 |
+| Empires | Landmarks, Events | foot of lane 1, foot of lane 2 |
+| Plunder | Traits, Events | slot 14 of 22, in **both** lanes |
+
+Seven of the nine stacks sit at a lane's foot, the other two at a matching
+block boundary in the one oversized box -- and **no tray puts two stacks in
+the same lane**. So an estimated box now lays its card piles out first and
+hangs the stacks off the ends of the lanes.
+
+Replayed against those five trays as though they had never been measured:
+
+| Tray | Inline sort (old) | Lane feet (new) | Measured |
+| --- | --- | --- | --- |
+| Renaissance | foot of lane 2 | foot of lane 2 | foot of lane 2 |
+| Menagerie | lane 2, slots 14 and 15 of 16 | **exact** | feet of both lanes |
+| Empires | both at the foot of lane 2 | **exact** | feet of both lanes |
+| Rising Sun | both at the foot of lane 2 | right lanes, swapped | one per lane |
+| Plunder | both at the foot of lane 2 | right lanes, wrong depth | slot 14 of both |
+
+Exact on three of five, never worse than the old rule anywhere, and better on
+four. Both are tests.
+
+Empires is the honest test of the lot, because the rule shipped before the
+photo existed. It predicted the lane split, both lane feet and which stack
+goes last, and got all three right; the only thing it missed was Castles
+leaving the alphabetical run.
+
+Which stack heads lane one is still the weakest part: Rising Sun, Plunder and
+Empires keep Events for the last lane and Menagerie does not, so "Events goes
+last" is three out of four. Thin, and written down as thin, but it beats
+alphabetical order, which is one out of four.
+
+Only one shipped box still moves because of this rule. **Adventures** had its
+Events stack at slot 11 of a 20-slot lane with the nine Traveller piles below
+it -- the thing that looked wrong -- and it now ends the lane. Empires was
+the other, and has since been photographed, so it follows its own tray.
+Allies and Promo have a single stack that already landed at a foot.
+
 ### What is actually known
 
 | Box | Lanes | First lane | Source |
@@ -205,7 +333,12 @@ The Collection page labels each owned set **tray layout from a photo** or
 | Rising Sun | 2 | 16 | photo of the tray |
 | Menagerie | 2 | 16 | photo of the tray |
 | Plunder | 2 | 20 | photo of the tray |
+| Empires | 2 | 17 | photo of the tray |
+| Hinterlands 2E | 2 | 17 | photo of the tray |
 | everything else | assumed 2 | even split | **nothing** |
+
+Unmeasured boxes also follow the lane-foot rule for their landscape stacks,
+which is derived from the trays above rather than seen in the box itself.
 
 Every photographed tray is two lanes, so two is a supported default. The first
 lanes hold 18, 17, 16, 16, 16 and 20 cards, so there is no constant to derive;
@@ -242,7 +375,8 @@ Both conventions are offered as orderings in the app, and neither is invented.
 ## What could not be verified
 
 - **The other expansion inlays.** The Prosperity, Plunder and Empires
-  rulebooks reproduce card art rather than their inlay. Scoring every content
+  rulebooks reproduce card art rather than their inlay. (All three trays have
+  since been photographed instead.) Scoring every content
   stream for "looks like an inlay" -- many distinct card names drawn as short
   labels in a couple of x positions -- finds nothing above 12 names at low
   label density in those three, against 33 names at 0.90 density for the

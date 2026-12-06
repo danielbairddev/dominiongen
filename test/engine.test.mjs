@@ -12,7 +12,7 @@ import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
   LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, KNOWN_TRAYS, KNOWN_LAYOUTS,
   BOX_ORDERS, DEFAULT_BOX_ORDER, PLAYER_COUNTS,
-  estimateRows, ESTIMATED_LANE,
+  estimateRows, ESTIMATED_LANE, isLandscapeStack,
   boxLanes,
 } from "../public/picklist.js";
 import { artFileName, wikiUrls, cachePath } from "../lib/art.mjs";
@@ -854,6 +854,85 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   const menLanes = boxLanes(boxOf("Menagerie", 1));
   eq("Menagerie lanes", menLanes.map((l) => l.length).join("/"), "17/17");
   eq("Plunder lanes", boxLanes(boxOf("Plunder", 1)).map((l) => l.length).join("/"), "22/22");
+
+  // Empires, read off research/trays/empires.jpg. Two lanes of 17 and 10,
+  // alphabetical -- except Castles, which leaves the run and sits low in the
+  // second lane in its own block, the way Horse and Loot do in theirs.
+  const emp = boxOf("Empires", 1);
+  ok("Empires is marked measured", emp.measured);
+  const [empL1, empL2] = boxLanes(emp);
+  eq("Empires lanes", `${empL1.length}/${empL2.length}`, "17/10");
+  eq("lane 1 runs Archive to Overlord, then Landmarks",
+    empL1.join("|"),
+    ["Archive", "Capital", "Catapult/Rocks", "Chariot Race", "Charm",
+      "City Quarter", "Crown", "Encampment/Plunder", "Enchantress", "Engineer",
+      "Farmers' Market", "Forum", "Gladiator/Fortune", "Groundskeeper",
+      "Legionary", "Overlord", "Landmarks (Empires)"].join("|"));
+  eq("lane 2 runs Patrician to Events, with Castles out of order",
+    empL2.join("|"),
+    ["Patrician/Emporium", "Royal Blacksmith", "Sacrifice",
+      "Settlers/Bustling Village", "Temple", "Villa", "Wild Hunt",
+      "\u00b7 Randomizers (Empires)", "Castles", "Events (Empires)"].join("|"));
+
+  // The thing a sort would get wrong: Castles is third alphabetically and
+  // would head lane 1, but the tray puts it ninth in lane 2.
+  ok("Castles is not in the alphabetical run", !empL1.includes("Castles"));
+  ok("Castles sits below Wild Hunt", empL2.indexOf("Castles") > empL2.indexOf("Wild Hunt"));
+  eq("all 24 Empires piles", emp.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  }).length, 24);
+
+  // Its randomizer compartment is in the photo, so it is not a guess.
+  ok("the Empires compartment is not flagged estimated",
+    !(emp.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+
+  // And the estimate this replaces had already predicted the lane feet --
+  // which is the point of keeping the estimator honest.
+  eq("Landmarks still ends lane 1", empL1[empL1.length - 1], "Landmarks (Empires)");
+  eq("Events still ends lane 2", empL2[empL2.length - 1], "Events (Empires)");
+
+  // Hinterlands 2E, read off research/trays/hinterlands-2e.jpg. Two lanes of
+  // 17 and 10, strictly alphabetical -- nothing leaves the run, and the box
+  // has no landscapes. The one thing the photo moved was the randomizer.
+  const hint = boxOf("Hinterlands", 2);
+  ok("Hinterlands 2E is marked measured", hint.measured);
+  const [hL1, hL2] = boxLanes(hint);
+  eq("Hinterlands lanes", `${hL1.length}/${hL2.length}`, "17/10");
+  eq("lane 1 runs Berserker to Scheme",
+    hL1.join("|"),
+    ["Berserker", "Border Village", "Cartographer", "Cauldron", "Crossroads",
+      "Develop", "Farmland", "Fool's Gold", "Guard Dog", "Haggler", "Highway",
+      "Inn", "Jack of All Trades", "Margrave", "Nomads", "Oasis",
+      "Scheme"].join("|"));
+  eq("lane 2 runs Souk to Witch's Hut",
+    hL2.join("|"),
+    ["Souk", "Spice Merchant", "Stables", "Trader", "Trail", "Tunnel",
+      "Weaver", "Wheelwright", "\u00b7 Randomizers (Hinterlands)",
+      "Witch's Hut"].join("|"));
+  eq("all 26 Hinterlands 2E piles", hint.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  }).length, 26);
+  // The compartment is in the photo, between Wheelwright and Witch's Hut.
+  ok("the Hinterlands compartment is not flagged estimated",
+    !(hint.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+  eq("and it sits second from the foot of lane 2",
+    hL2.indexOf("\u00b7 Randomizers (Hinterlands)"), hL2.length - 2);
+
+  // Every modelled compartment whose position was actually seen falls in the
+  // band the estimate is derived from. If a new tray breaks this, the
+  // constant above needs rederiving rather than the test relaxing.
+  for (const [key, L] of Object.entries(KNOWN_LAYOUTS)) {
+    const i = L.order.findIndex((x) => x.startsWith("\u00b7 "));
+    if (i < 0) continue;
+    if ((L.estimatedSlots || []).some((x) => x.startsWith("\u00b7 "))) continue;
+    const within = i - L.rows;
+    ok(`${key} keeps its compartment in lane 2`, within >= 0);
+    const depth = within / (L.order.length - L.rows);
+    ok(`${key} compartment depth is in the measured band`,
+      depth >= 0.52 && depth <= 0.82, depth.toFixed(3));
+  }
 }
 
 // ── A measured tray beats the sorting rule ──────────────────────────────
@@ -956,6 +1035,65 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   const plunder = seedBoxMap(db, [{ set: "Plunder", edition: 1 }], "per-set").boxes[0];
   ok("a photographed compartment is not flagged",
     !(plunder.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+}
+
+// ── Landscape stacks sit at a lane's foot ───────────────────────────────────
+//
+// Every photographed tray that holds landscape stacks puts them at the foot of
+// a lane (Renaissance, Menagerie, Rising Sun) or at the same depth down both
+// lanes (Plunder, the oversized box), and none puts two in one lane. Sorting
+// them inline instead buried them: Adventures had its Events stack above nine
+// Traveller piles, and Empires had both of its at the foot of the second lane
+// with none in the first.
+
+{
+  const boxOf = (set, edition = 1) =>
+    seedBoxMap(db, [{ set, edition }], "per-set").boxes[0];
+
+  // Adventures: one stack, so it ends the last lane -- below the Travellers,
+  // which are piles you pick up and so belong in the card run.
+  const adv = boxOf("Adventures");
+  const advLanes = boxLanes(adv);
+  const advLast = advLanes[advLanes.length - 1];
+  eq("Events ends the Adventures box", advLast[advLast.length - 1],
+    "Events (Adventures)");
+  ok("the Travellers stay above it",
+    advLast.indexOf("Warrior") < advLast.indexOf("Events (Adventures)"));
+  ok("no stack is left in lane 1", !advLanes[0].some(isLandscapeStack));
+
+  // Empires: two stacks, so one ends each lane rather than both piling up at
+  // the end of the second.
+  const emp = boxOf("Empires");
+  const [empL1, empL2] = boxLanes(emp);
+  eq("Landmarks ends the first Empires lane", empL1[empL1.length - 1],
+    "Landmarks (Empires)");
+  eq("Events ends the second", empL2[empL2.length - 1], "Events (Empires)");
+  ok("Empires keeps every kingdom pile", emp.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  }).length === 24, `${emp.slots.length} slots`);
+
+  // And the rule holds for every unmeasured box, not just those two.
+  for (const set of SET_ORDER) {
+    const ed = ["Base", "Intrigue", "Seaside", "Prosperity",
+      "Cornucopia & Guilds", "Hinterlands"].includes(set) ? 2 : 1;
+    const b = seedBoxMap(db, [{ set, edition: ed }], "per-set").boxes[0];
+    if (!b || b.measured) continue;
+    const lanes = boxLanes(b);
+    for (const [i, lane] of lanes.entries()) {
+      const stacks = lane.filter(isLandscapeStack);
+      ok(`${set} lane ${i + 1} holds at most one stack`, stacks.length <= 1,
+        stacks.join(", "));
+      if (!stacks.length) continue;
+      eq(`${set} lane ${i + 1} ends with its stack`, lane[lane.length - 1],
+        stacks[0]);
+    }
+    // No box may lose or duplicate a slot in the rearranging.
+    eq(`${set} keeps every slot exactly once`,
+      new Set(b.slots).size, b.slots.length);
+    eq(`${set} lanes hold every slot`,
+      lanes.flat().join("|"), b.slots.join("|"));
+  }
 }
 
 // ── Base cards across every player count ─────────────────────────────────────
