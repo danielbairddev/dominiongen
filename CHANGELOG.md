@@ -18,10 +18,12 @@
 - **Pick your colours:** Green, Blue or Purple, each taken from a card frame
   (Victory, Reaction, Curse). The picker sits in the header next to the gear,
   and in Settings. Green is the default; your choice is saved.
-- **Dark mode is one tap:** the moon in the header (or the switch in
-  Settings) turns the site black and gold, after Nocturne's Night cards.
-  It has its own colours whichever you picked, and your colour comes back
-  when you turn it off.
+- **Dark mode is the default,** black and gold after Nocturne's Night
+  cards. The sun in the header (or the switch in Settings) turns it off in
+  one tap, and that choice is remembered. Your colour shows when it's off.
+- **Kingdoms you can tell apart at a glance:** every pile to pull is filled
+  with its kingdom's colour. In dark mode K1 is blue and K2 red; each light
+  colour scheme has its own pair, a pale colour against its opposite.
 
 ## Fixed
 - Split piles like Settlers/Bustling Village showed only their setup text

@@ -11,14 +11,15 @@
 <link rel="stylesheet" href="themes.css">
 <script>
   // The saved colour scheme and dark mode, applied before paint so the page
-  // never flashes the wrong colours. app.js keeps this list and the default
-  // in step. "night" was a scheme once; it is dark mode now.
+  // never flashes the wrong colours. app.js keeps this list and the defaults
+  // in step. Dark mode is the default; a saved choice only counts if it was
+  // made with the toggle (darkSet). "night" was a scheme once; it is dark now.
   (function () {
-    var themes = ["victory", "reaction", "curse"], t = "victory", dark = false;
+    var themes = ["victory", "reaction", "curse"], t = "victory", dark = true;
     try {
       var saved = JSON.parse(localStorage.getItem("dkb.v1") || "{}");
       if (themes.indexOf(saved.theme) >= 0) t = saved.theme;
-      dark = saved.dark === true || saved.theme === "night";
+      if (saved.darkSet) dark = saved.dark === true;
     } catch (e) { /* no storage: the defaults */ }
     document.documentElement.dataset.theme = t;
     if (dark) document.documentElement.dataset.mode = "dark";

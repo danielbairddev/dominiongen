@@ -52,8 +52,11 @@ const state = {
   // Copper through Curse are out every game, so lighting them up is noise.
   highlightBasics: false,
   theme: "victory",
-  // Dark mode is its own switch, over whichever colour scheme is chosen.
-  dark: false,
+  // Dark mode is its own switch and the default. A saved value only counts
+  // once someone has used the switch (darkSet): until then every visit had
+  // saved dark: false without anyone choosing it.
+  dark: true,
+  darkSet: false,
 };
 
 // The colour schemes, each from a card frame. The inline script in
@@ -67,6 +70,7 @@ const THEMES = [
 function applyTheme() {
   // "Dark" used to be a colour scheme; it is a switch now.
   if (state.theme === "night") { state.theme = THEMES[0].id; state.dark = true; save(); }
+  if (!state.darkSet) state.dark = true;
   if (!THEMES.some((t) => t.id === state.theme)) state.theme = THEMES[0].id;
   const root = document.documentElement;
   root.dataset.theme = state.theme;
@@ -101,7 +105,7 @@ function wireTheme() {
       applyTheme();
     };
   }
-  const setDark = (on) => { state.dark = on; save(); applyTheme(); };
+  const setDark = (on) => { state.dark = on; state.darkSet = true; save(); applyTheme(); };
   $("#btnDark").onclick = () => setDark(!state.dark);
   $("#setDark").onchange = (e) => setDark(e.target.checked);
   applyTheme();
