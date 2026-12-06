@@ -1320,14 +1320,6 @@ function wirePlay() {
   };
 }
 
-// The rules text, split from the trailing "Setup:" line.
-function splitInstructions(text) {
-  const parts = (text || "").split(/\n-{3,}\n/);
-  const main = (parts[0] || "").trim();
-  const rest = parts.slice(1).join("\n").trim();
-  return [main, rest];
-}
-
 function matchesQuery(card) {
   if (!state.playQuery) return true;
   const q = state.playQuery;
@@ -1397,24 +1389,111 @@ function stripes(colours) {
   return `linear-gradient(to bottom, ${stops.join(", ")})`;
 }
 
-// A thumbnail of the card's own art, served through the caching proxy. It is
-// the fastest way to recognise a card you have seen on the table, and it
-// simply disappears for the handful of piles with no artwork.
-function cardArtChip(card) {
-  const chip = el("span", { className: "entry-art" });
-  const img = el("img", {
-    src: `art/${encodeURIComponent(card.name)}`,
-    alt: "",
-    loading: "lazy",
-  });
-  img.onerror = () => chip.remove();
-  chip.append(img);
-  return chip;
+// ── A card drawn the way Dominion prints it ────────────────────────────────
+//
+// Name on a parchment banner across the top, the artwork under it, the rules
+// in a text box with the plain bonuses ("+1 Card", "+$2") set large and bold,
+// a rule between the above- and below-the-line abilities, and the type banner
+// along the bottom with the cost in the left corner and the set's icon in the
+// right. Events, Projects and the rest are printed sideways on the table, so
+// they get the wide landscape frame.
+
+// A whole line that is just a bonus: "+1 Card", "+$2", "+1 VP", "+2D".
+const BONUS_LINE = /^\+(\$?\d+|\d+D|\d+ ?Sun)( [A-Z][A-Za-z]*)?$/;
+
+// Coins, debt and potions inside running text drawn as the symbols the card
+// uses. "$" followed by a number is always a coin; "2D" only ever means debt.
+function richText(line) {
+  const out = [];
+  const re = /\$(\d+\+?)|\b(\d+)D\b/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(line))) {
+    if (m.index > last) out.push(line.slice(last, m.index));
+    out.push(m[1] != null
+      ? el("span", { className: "coin", textContent: m[1] })
+      : el("span", { className: "debt", textContent: m[2] }));
+    last = re.lastIndex;
+  }
+  if (last < line.length) out.push(line.slice(last));
+  return out;
 }
 
-// The cards inside a mixed pile, listed under it. Settlers/Bustling Village or
-// Castles on their own only carry a Setup line, which names the cards but never
-// says what they do -- so the pile's entry holds its cards' own text too.
+function cardTextLine(line, alone) {
+  const t = line.trim();
+  // A Treasure's or Victory card's whole text: one big symbol, as printed.
+  // Inside longer text ("Now and at the start of your next turn: $1") the
+  // same symbol is just a bonus.
+  if (!alone) {
+    if (/^\$\d+$/.test(t) || BONUS_LINE.test(t)) return el("div", { className: "dc-bonus" }, ...richText(t));
+    return el("p", { className: "dc-line" }, ...richText(t));
+  }
+  if (/^\$\d+$/.test(t)) {
+    return el("div", { className: "dc-big" },
+      el("span", { className: "coin", textContent: t.slice(1) }));
+  }
+  if (t === "P") {
+    return el("div", { className: "dc-big" }, el("span", { className: "potion", title: "Potion" }));
+  }
+  if (/^\d+ VP$/.test(t)) {
+    return el("div", { className: "dc-big dc-vp", textContent: t.replace(" VP", "") },
+      el("span", { className: "dc-vp-mark", textContent: "VP" }));
+  }
+  if (BONUS_LINE.test(t)) return el("div", { className: "dc-bonus" }, ...richText(t));
+  return el("p", { className: "dc-line" }, ...richText(t));
+}
+
+// The text box. Sections the card splits with a rule keep that rule; a
+// trailing "Setup:" section is how to lay the game out, not what the card
+// does, so it sits apart in italics.
+function cardTextBox(instructions) {
+  const box = el("div", { className: "dc-text" });
+  const sections = (instructions || "").split(/\n-{3,}\n/);
+  sections.forEach((sec, i) => {
+    const s = sec.trim();
+    if (!s) return;
+    const setup = /^Setup:/i.test(s);
+    const lines = s.split("\n").filter((l) => l.trim());
+    if (i > 0) box.append(el("hr", { className: setup ? "dc-rule dc-rule-setup" : "dc-rule" }));
+    const part = el("div", { className: setup ? "dc-sec dc-setup" : "dc-sec" },
+      ...lines.map((l) => cardTextLine(l, lines.length === 1)));
+    box.append(part);
+  });
+  return box;
+}
+
+function cardFace(card) {
+  const landscape = card.types.some((t) => LANDSCAPE_TYPE_SET.has(t));
+  const colours = cardColours(card);
+  const face = el("div", { className: "dcard" + (landscape ? " landscape" : "") });
+  face.style.setProperty("--frame", stripes(colours));
+  face.style.setProperty("--tint", colours[0]);
+
+  const art = el("div", { className: "dc-art" });
+  const img = el("img", { src: `art/${encodeURIComponent(card.name)}`, alt: "", loading: "lazy" });
+  img.onerror = () => { art.classList.add("noart"); img.remove(); };
+  art.append(img);
+
+  // A Way, Landmark or Ally has no cost and prints no coin at all.
+  const c = card.cost || {};
+  const cost = c.coins != null || c.potion || c.debt ? costEl(c, "dc-cost") : null;
+
+  face.append(
+    el("div", { className: "dc-name" }, el("span", { textContent: card.name })),
+    art,
+    cardTextBox(card.instructions),
+    el("div", { className: "dc-type" },
+      cost,
+      el("span", { className: "dc-types", textContent: card.types.join(" – ") }),
+      setBadge(card.set),
+    ),
+  );
+  return face;
+}
+
+// The cards inside a mixed pile, laid out after it. Settlers/Bustling Village
+// or Castles on their own only carry a Setup line, which names the cards but
+// never says what they do -- so the pile's entry holds its cards too.
 function pileMembers(parent, parts) {
   const shuffled = pileIsShuffled(parent);
   const details = el("details", { className: "pile-break pile-members" });
@@ -1426,33 +1505,25 @@ function pileMembers(parent, parts) {
           ? `${parts.length} different cards, shuffled`
           : `${parts.length} cards, listed top of the pile first` }),
     ),
-    el("div", { className: "member-entries" }, ...parts.map((c) => cardEntry(c))),
+    el("div", { className: "entries member-entries" }, ...parts.map((c) => cardEntry(c))),
   );
   return details;
 }
 
 function cardEntry(card, note, parts = null) {
-  const [text, setup] = splitInstructions(card.instructions);
   const dim = !matchesFilter(card);
+  const landscape = card.types.some((t) => LANDSCAPE_TYPE_SET.has(t));
+  const withParts = parts && parts.length;
   // Built through el(), which drops nulls; native append() would write the
   // literal text "null" for every section a card happens not to have.
-  const entry = el("div", { className: "entry" + (dim ? " dim" : "") },
-    el("div", { className: "entry-head" },
-      setBadge(card.set),
-      cardArtChip(card),
-      priceEl(card, "entry-cost"),
-      el("span", { className: "entry-name", textContent: card.name }),
-      el("span", { className: "entry-types", textContent: card.types.join(" · ") }),
-    ),
-    text ? el("p", { className: "entry-text", textContent: text }) : null,
-    setup ? el("p", { className: "entry-setup", textContent: setup }) : null,
+  return el("div", {
+    className: "entry" + (dim ? " dim" : "") + (landscape ? " wide" : "")
+      + (withParts ? " with-members" : ""),
+  },
+    cardFace(card),
     note ? el("p", { className: "entry-note", textContent: note }) : null,
-    parts && parts.length ? pileMembers(card, parts) : null,
+    withParts ? pileMembers(card, parts) : null,
   );
-  const colours = cardColours(card);
-  entry.style.setProperty("--rail", stripes(colours));
-  entry.style.setProperty("--tint", colours[0]);
-  return entry;
 }
 
 function renderPlay() {

@@ -780,59 +780,138 @@ body.has-tabs #toast { bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-b
   border-bottom: 1px solid var(--line); padding-bottom: 5px;
 }
 
-.entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
-
-/* Card-type colour, the way the cards themselves are coloured: orange for
-   Durations, gold for Treasures, green for Victory. Scanning a board for
-   "what's the Duration here" should not mean reading every type line. */
-.entry {
-  position: relative;
-  border: 1px solid color-mix(in srgb, var(--tint, #b9b2a4) 55%, var(--line));
-  border-radius: 10px;
-  padding: 10px 12px 12px 18px;
-  break-inside: avoid;
-  background: color-mix(in srgb, var(--tint, #b9b2a4) 16%, var(--cream));
+.entries {
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
 }
-/* The rail carries the card's colours. One type is a solid band; two are
-   split, the way the card itself is printed. */
-.entry::before {
-  content: "";
-  position: absolute; inset: 0 auto 0 0; width: 6px;
-  border-radius: 10px 0 0 10px;
-  background: var(--rail, var(--line));
-}
+.entry { display: flex; flex-direction: column; gap: 6px; min-width: 0; container-type: inline-size; }
+/* Landscapes lie sideways on the table, so they take two columns. */
+.entry.wide { grid-column: span 2; }
+/* A mixed pile takes the whole row, with its own cards laid out under it. */
+.entry.with-members { grid-column: 1 / -1; }
+.entry.with-members > .dcard { max-width: 280px; min-height: calc(min(100cqw, 280px) * 91 / 59); }
 /* Filtered out, but kept in place so the supply still reads as a whole. */
 .entry.dim { opacity: .32; }
+/* Cards in a row stand the same height, as they would on the table. */
+.entry > .dcard { flex: 1; }
+.entry.with-members > .dcard { flex: none; }
+.entry-note { margin: 0 4px; font-size: 15px; color: var(--accent); }
 
-.entry-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-.entry-cost { font-size: 16px; }
-.entry-name { font: 600 16px/1.15 var(--title); letter-spacing: .02em; }
-.entry-types {
-  margin-left: auto; font: 600 11px var(--title); letter-spacing: .04em;
-  color: color-mix(in srgb, var(--tint, #999) 45%, var(--dim));
+/* The printed card. The frame is the type colour -- split top and bottom
+   for a card with two, the way Harem is half gold, half green -- and
+   everything sits on it: name banner, art, text box, type banner. */
+.dcard {
+  --parch: #f6ecd2; --parch-lo: #e8d7ae; --parch-edge: #8d7344;
+  position: relative;
+  display: flex; flex-direction: column; gap: 5px;
+  /* A real card is 59 x 91 mm. A minimum rather than an aspect-ratio, which
+     would clip long text instead of letting the card grow. */
+  min-height: calc(100cqw * 91 / 59);
+  padding: 7px 7px 6px;
+  border-radius: 11px;
+  background:
+    linear-gradient(180deg, #ffffff30, #0000 30%, #0000 70%, #00000030),
+    var(--frame, var(--tint, #b9b2a4));
+  border: 2px solid #1c140b;
+  box-shadow: inset 0 0 0 1px #ffffff40, 0 2px 6px #0004;
+  color: #1c140b;
 }
-
-.entry-text {
-  margin: 0; font-size: 17px; line-height: 1.4;
-  white-space: pre-line;   /* the card's own line breaks are the layout */
+.dc-name {
+  display: grid; place-items: center;
+  min-height: 34px; padding: 3px 10px;
+  border-radius: 999px / 50%;
+  background: linear-gradient(180deg, #fffaf0, var(--parch) 55%, var(--parch-lo));
+  border: 1.5px solid var(--parch-edge);
+  box-shadow: 0 1px 0 #0003;
+  text-align: center;
+  font: 600 17px/1.1 var(--title); letter-spacing: .02em;
 }
-.entry-setup {
-  margin: 8px 0 0; font-size: 15px; color: var(--warn); font-style: italic;
-  white-space: pre-line; border-top: 1px solid var(--line); padding-top: 6px;
-}
-.entry-note { margin: 6px 0 0; font-size: 15px; color: var(--accent); }
-
-/* A thumbnail of the card's own artwork. */
-.entry-art {
-  flex: none;
-  width: 38px; height: 29px;
-  border-radius: 3px;
+.dc-art {
+  aspect-ratio: 4 / 3;
+  margin: 0 4px;
+  border: 1.5px solid #1c140b;
+  border-radius: 2px;
   overflow: hidden;
   background: #2a1e12;
-  border: 1px solid #3a2a18;
-  display: block;
+  flex: none;
 }
-.entry-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dc-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dc-art.noart { background: repeating-linear-gradient(135deg, #d9c8a2, #d9c8a2 6px, #cdb98e 6px, #cdb98e 12px); }
+
+/* The rules: centred, on parchment, the bonuses big enough to read across
+   the table. */
+.dc-text {
+  flex: 1;
+  display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fffaf0, var(--parch));
+  border: 1px solid var(--parch-edge);
+  text-align: center;
+  font: 400 15px/1.3 var(--serif);
+}
+.dc-sec { display: flex; flex-direction: column; gap: 4px; }
+.dc-line { margin: 0; }
+.dc-bonus { font: 700 19px/1.15 var(--serif); }
+.dc-big { display: flex; justify-content: center; align-items: center; font-size: 46px; line-height: 1; }
+.dc-big .coin { font-size: .9em; }
+.dc-vp { font: 800 40px/1 var(--title); gap: 4px; }
+.dc-vp-mark {
+  display: inline-grid; place-items: center;
+  font: 800 11px/1 var(--title); color: #fff;
+  background: #3d7a3d; border-radius: 3px 3px 50% 50%; padding: 5px 4px 7px;
+}
+.dc-text .coin { font-size: .95em; vertical-align: -.15em; }
+.dc-text .debt { font-size: .95em; vertical-align: -.2em; }
+.dc-rule { width: 70%; margin: 2px auto; border: 0; border-top: 1.5px solid #1c140b99; }
+.dc-rule-setup { width: 100%; border-top-style: dashed; }
+.dc-setup { font-size: 13px; font-style: italic; color: #5a4520; }
+
+/* The type banner: cost in the left corner, the set's icon in the right. */
+.dc-type {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 30px; padding: 3px 32px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fffaf0, var(--parch) 60%, var(--parch-lo));
+  border: 1px solid var(--parch-edge);
+  flex: none;
+}
+.dc-types { font: 600 13px/1.1 var(--title); letter-spacing: .05em; text-align: center; }
+.dc-cost { position: absolute; left: 3px; top: 50%; transform: translateY(-50%); font-size: 20px; }
+.dc-type .setbadge {
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+  width: 22px; height: 20px; border: 0; opacity: 1;
+}
+.dc-type .setbadge img { max-height: 18px; }
+/* The card is parchment in dark mode too, so its icon stays black. */
+:root .dcard .dc-type .setbadge img { filter: none; }
+
+/* Events, Projects, Ways and the rest: printed landscape. Name across the
+   top with the cost beside it, the art a wide band, the text below. */
+.dcard.landscape { min-height: calc(100cqw * 59 / 91); }
+.dcard.landscape .dc-art { aspect-ratio: auto; flex: 1; min-height: 80px; }
+.dcard.landscape .dc-text { flex: none; padding: 6px 10px; }
+
+/* A phone holds two cards side by side, like a hand, rather than one card
+   that fills the screen. Landscapes still take the full width. */
+@media (max-width: 480px) {
+  .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dcard { padding: 5px 5px 4px; gap: 4px; border-radius: 8px; }
+  .dc-name { min-height: 26px; padding: 2px 6px; font-size: 13px; }
+  .dc-art { margin: 0 2px; }
+  .dc-text { padding: 5px 5px; gap: 4px; font-size: 13px; line-height: 1.22; }
+  .dc-bonus { font-size: 15px; }
+  .dc-big { font-size: 34px; }
+  .dc-vp { font-size: 30px; }
+  .dc-setup { font-size: 11.5px; }
+  .dc-type { min-height: 24px; padding: 2px 22px; }
+  .dc-types { font-size: 10px; letter-spacing: .02em; }
+  .dc-cost { font-size: 15px; left: 2px; }
+  .dc-type .setbadge { width: 16px; height: 15px; right: 3px; }
+  .dc-type .setbadge img { max-height: 13px; }
+  .entry.with-members > .dcard { max-width: calc(50% - 4px); min-height: calc((50cqw - 4px) * 91 / 59); }
+}
 
 /* What's inside a mixed pile. */
 .pile-break { margin-top: 14px; }
@@ -851,10 +930,8 @@ body.has-tabs #toast { bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-b
 .pile-break .pile-note { font-size: 14px; color: var(--dim); font-style: italic; }
 .pile-break > summary:hover .pile-name { color: var(--ink); }
 
-.pile-members { margin-top: 10px; }
+.pile-members { margin-top: 4px; }
 .pile-members > summary { padding: 4px 0; margin-bottom: 6px; }
-.member-entries { display: grid; gap: 8px; }
-.member-entries .entry { background: color-mix(in srgb, var(--tint, #b9b2a4) 12%, #fffdf6); }
 
 /* ── Trays and box notes ── */
 
@@ -946,7 +1023,6 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
   .row > label { flex: 1 1 140px; }
   /* Two cards to a row on a phone, big enough to read the banner. */
   .art-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-  .entries { grid-template-columns: 1fr; }
 
   /* A base-card table with a column per kingdom can outgrow the screen. */
   table.base { display: block; overflow-x: auto; white-space: nowrap; }
@@ -992,11 +1068,9 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
   .art-swap { display: none; }
 
   #playSearch, .glance { display: none; }
-  .entries { grid-template-columns: repeat(2, 1fr); }
-  .entry { border-color: #bbb; background: #fff; }
-  .entry::before { background: #666 !important; }
+  .entries { grid-template-columns: repeat(3, 1fr); }
+  .dcard { box-shadow: none; break-inside: avoid; }
   .entry.dim { opacity: 1; }
-  .entry-art { display: none; }
   .pile-break > summary::before { display: none; }
 
   .kingdom { break-after: page; page-break-after: always; }

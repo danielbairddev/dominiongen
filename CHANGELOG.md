@@ -11,6 +11,11 @@
   **Start playing** button that tells you how many piles are left to pull.
 - **Kingdom cards are drawn as cards:** name banner, artwork, cost coin and
   type line, tinted by card type.
+- **Play shows every card as the printed card:** name banner, artwork,
+  rules in a parchment text box with "+1 Card" and "+$2" set large, a rule
+  between above- and below-the-line text, and the type banner with the cost
+  in one corner and the set icon in the other. Events, Projects and the
+  other landscapes are printed wide. On a phone, two cards sit side by side.
 - Costs show as coins, potions and debt tokens, the way the cards print them.
 - Settings now holds everything set-once: your boxes, the generation
   options, the pick-list options and the box layout editor.
