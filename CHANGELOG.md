@@ -61,6 +61,8 @@
 - **Sun tokens are in that table**, which they never used to be.
 - Victory piles show both numbers (12, or 8 at two players).
 - **Dan's collection** button on Collection, for the usual nine sets.
+- **Ian's collection** button beside it: Base (2nd edition), Intrigue and
+  Prosperity (1st edition), and Menagerie.
 - When two tables need different numbers of a base card, the row says why
   — "Estate (K2, Shelters)".
 

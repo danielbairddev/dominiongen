@@ -66,7 +66,8 @@ do with it — **Pick list**, **Kingdoms** and **Play** — in thumb reach.
 1. **Settings** — tick the boxes you own, and which edition. Once.
    **Dan's collection** is a one-click preset for the shelf this was built
    for: Base, Seaside and Hinterlands (2nd), Empires, Renaissance, Menagerie,
-   Allies, Plunder and Rising Sun. The generation options live here too
+   Allies, Plunder and Rising Sun. **Ian's collection** is Base (2nd),
+   Intrigue and Prosperity (1st) and Menagerie. The generation options live here too
    (landscape count, guarantees, no repeated piles, a seed), along with the
    box layout editor, which is hidden by default since the shipped tray
    layouts already match the factory boxes. Turn it on if your cards are

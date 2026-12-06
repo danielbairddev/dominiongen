@@ -1729,6 +1729,15 @@ const DANS_COLLECTION = [
   "Menagerie", "Allies", "Plunder", "Rising Sun",
 ];
 
+// Ian's shelf: first editions of Intrigue and Prosperity, so their removed
+// cards are in play. Menagerie only ever had the one.
+const IANS_COLLECTION = [
+  { set: "Base", edition: 2 },
+  { set: "Intrigue", edition: 1 },
+  { set: "Prosperity", edition: 1 },
+  { set: "Menagerie", edition: 1 },
+];
+
 function wireCollection() {
   $("#btnAllSets").onclick = () => {
     state.owned = SET_ORDER.map((s) => ({
@@ -1740,6 +1749,10 @@ function wireCollection() {
     state.owned = DANS_COLLECTION.map((s) => ({
       set: s, edition: SETS_WITH_SECOND_EDITION.has(s) ? 2 : 1,
     }));
+    afterCollectionChange();
+  };
+  $("#btnIansSets").onclick = () => {
+    state.owned = IANS_COLLECTION.map((o) => ({ ...o }));
     afterCollectionChange();
   };
   $("#btnNoSets").onclick = () => { state.owned = []; afterCollectionChange(); };
