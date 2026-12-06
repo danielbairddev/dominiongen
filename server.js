@@ -7,6 +7,7 @@ import path from "node:path";
 import {
   ART_CACHE, FETCH_GAP_MS, artFileName, wikiUrls, cachePath, download,
 } from "./lib/art.mjs";
+import { createLinkStore, validHash, DEFAULT_MAX } from "./lib/links.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, "public");
@@ -105,31 +106,15 @@ async function getArt(cardName) {
 
 // ── Tiny links ──────────────────────────────────────────────────────────────
 //
-// A share link carries the whole setup in its hash, which runs to 800-odd
-// characters. This trades that for a short code held in memory for a day --
-// long enough to send someone a kingdom, short enough that nothing has to be
-// stored on disk or cleaned up by hand. A restart drops them all, which is
-// the honest bargain for not having a database.
+// Tiny links. The store keeps them in a file so they survive a restart and a
+// redeploy -- see lib/links.mjs. Point LINKS_DB somewhere outside the app
+// directory on a server, so a deploy cannot take the file with it.
 
-const TINY_TTL_MS = 24 * 60 * 60 * 1000;
-const TINY_MAX = 5000;
-const TINY_MAX_HASH = 8192;
-const tinyLinks = new Map();
-
-function sweepTinyLinks() {
-  const now = Date.now();
-  for (const [code, entry] of tinyLinks) {
-    if (entry.expires <= now) tinyLinks.delete(code);
-  }
-}
-
-function newTinyCode() {
-  for (let i = 0; i < 20; i++) {
-    const code = Math.random().toString(36).slice(2, 9);
-    if (!tinyLinks.has(code)) return code;
-  }
-  return null;
-}
+const LINKS_DB = process.env.LINKS_DB || path.join(ROOT, "data", "links.jsonl");
+const tinyLinks = createLinkStore({
+  file: LINKS_DB,
+  max: Number(process.env.TINY_MAX || DEFAULT_MAX),
+});
 
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
@@ -158,46 +143,48 @@ async function createTinyLink(req, res) {
     hash = null;
   }
   // The hash is base64url, so anything else is not one of ours.
-  if (typeof hash !== "string" || !hash || hash.length > TINY_MAX_HASH
-      || !/^[A-Za-z0-9_-]+$/.test(hash)) {
+  if (!validHash(hash)) {
     res.writeHead(400, { "content-type": "application/json" });
     return res.end(JSON.stringify({ error: "bad hash" }));
   }
 
-  sweepTinyLinks();
-  if (tinyLinks.size >= TINY_MAX) {
-    // Drop the oldest rather than refuse; Map keeps insertion order.
-    tinyLinks.delete(tinyLinks.keys().next().value);
+  let result;
+  try {
+    result = await tinyLinks.put(hash);
+  } catch (err) {
+    const full = err.full === true;
+    if (full) console.error(`tiny link refused: ${err.message}`);
+    else console.error(`tiny link write failed: ${err.message}`);
+    res.writeHead(full ? 507 : 500, { "content-type": "application/json" });
+    return res.end(JSON.stringify({
+      error: full ? "link store is full" : "could not save that link",
+    }));
   }
-  const code = newTinyCode();
-  if (!code) {
-    res.writeHead(503, { "content-type": "application/json" });
-    return res.end(JSON.stringify({ error: "no code available" }));
+
+  if (result.created) {
+    console.log(`tiny link ${result.code} -> ${hash.length} chars, `
+      + `${tinyLinks.size} stored`);
   }
-  const expires = Date.now() + TINY_TTL_MS;
-  tinyLinks.set(code, { hash, expires });
-  console.log(`tiny link ${code} -> ${hash.length} chars, ${tinyLinks.size} held`);
   res.writeHead(200, { "content-type": "application/json" });
-  res.end(JSON.stringify({ code, expires }));
+  res.end(JSON.stringify({ code: result.code }));
 }
 
 function followTinyLink(code, res) {
-  sweepTinyLinks();
-  const entry = tinyLinks.get(code);
-  if (!entry) {
+  const hash = tinyLinks.get(code);
+  if (!hash) {
     res.writeHead(404, { "content-type": "text/html; charset=utf-8" });
     return res.end(
       '<!DOCTYPE html><meta charset="utf-8">'
-      + '<title>Link expired</title>'
+      + '<title>No such link</title>'
       + '<body style="font:16px system-ui;background:#15171c;color:#eef1f6;'
       + 'padding:40px;max-width:32em;margin:0 auto">'
-      + "<h1 style=\"color:#e8b23a;font-size:18px\">That link has expired</h1>"
-      + "<p>Tiny links last 24 hours. Ask for a fresh one, or use the full "
-      + "link, which never expires.</p>"
+      + "<h1 style=\"color:#e8b23a;font-size:18px\">No such link</h1>"
+      + "<p>Tiny links do not expire, so this one was either mistyped or "
+      + "never existed. Ask for a fresh one, or use the full link.</p>"
       + '<p><a href="/" style="color:#e8b23a">Open the kingdom builder</a></p>',
     );
   }
-  res.writeHead(302, { location: `/#g=${entry.hash}`, "cache-control": "no-store" });
+  res.writeHead(302, { location: `/#g=${hash}`, "cache-control": "no-store" });
   res.end();
 }
 
@@ -256,5 +243,8 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, BIND, async () => {
   await loadAllowlist();
+  const { loaded, skipped } = await tinyLinks.load();
+  console.log(`tiny links: ${loaded} loaded from ${LINKS_DB}`
+    + (skipped ? `, ${skipped} unreadable line(s) skipped` : ""));
   console.log(`Dominion Kingdom Builder on http://${BIND}:${PORT}`);
 });

@@ -29,9 +29,6 @@
     <h2>How many kingdoms?</h2>
     <div class="row">
       <label>Kingdoms <input type="number" id="numKingdoms" min="1" max="8" value="2"></label>
-      <label>Players at each table
-        <input type="number" id="players" min="2" max="6" value="4">
-      </label>
     </div>
 
     <label class="mode">
@@ -83,7 +80,7 @@
       <span class="grow"></span>
       <button id="btnClearChecks">Reset ticks</button>
       <button id="btnSharePick">Copy link</button>
-      <button id="btnTinyPick" title="A short link to this setup, held on the server for 24 hours.">Copy tiny link (24h)</button>
+      <button id="btnTinyPick" title="A short link to this setup, kept on the server. It does not expire.">Copy tiny link</button>
       <button id="btnPrint">Print</button>
     </div>
   </div>
@@ -99,7 +96,7 @@
       </span>
       <span class="grow"></span>
       <button id="btnShare">Copy link</button>
-      <button id="btnTiny" title="A short link to this setup, held on the server for 24 hours.">Copy tiny link (24h)</button>
+      <button id="btnTiny" title="A short link to this setup, kept on the server. It does not expire.">Copy tiny link</button>
       <button id="btnPrintKingdoms">Print</button>
     </div>
   </div>
@@ -125,6 +122,7 @@
       Pick the one on your shelf — or both, if you kept the old cards.</p>
     <div class="actions">
       <button id="btnAllSets">Select all</button>
+      <button id="btnDansSets" title="Base, Seaside, Hinterlands, Empires, Renaissance, Menagerie, Allies, Plunder and Rising Sun.">Dan's collection</button>
       <button id="btnNoSets">Clear</button>
     </div>
     <div id="setList" class="set-list"></div>

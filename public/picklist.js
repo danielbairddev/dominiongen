@@ -7,6 +7,7 @@
 
 import {
   SET_ORDER, STARTING_COPPER, STARTING_ESTATES, ALWAYS_OUT_BASICS,
+  pileSize, SUN_TOKENS,
 } from "./engine.js";
 
 // Purposes that correspond to something you physically pick up. Mixed-pile
@@ -668,8 +669,11 @@ export function buildPickList(db, session, boxMap) {
   for (const box of boxes) box.rows.sort((a, b) => a.slot - b.slot);
   unplaced.sort((a, b) => a.name.localeCompare(b.name));
 
+  // Boxes with nothing in them are kept, not dropped. Walking the shelf, you
+  // want each box to tell you something -- "nothing from this one" is an
+  // answer, and it is the one that stops you opening it to check.
   return {
-    boxes: boxes.filter((b) => b.rows.length),
+    boxes,
     unplaced,
     baseCards: baseCardDemand(db, session),
     totalPiles: wanted.size,
@@ -681,28 +685,64 @@ export function buildPickList(db, session, boxMap) {
 const BASE_CARD_ORDER = ["Copper", "Silver", "Gold", "Estate", "Duchy", "Province", "Curse",
   "Potion", "Platinum", "Colony", "Ruins"];
 
+// How many of each base card one table needs, at every player count, rather
+// than at a single count chosen up front. A table of five looks up its own
+// column; nobody has to re-generate to find out.
+export const PLAYER_COUNTS = [2, 3, 4, 5, 6];
+
+function sameCounts(a, b) {
+  return PLAYER_COUNTS.every((n) => a[n] === b[n]);
+}
+
 function baseCardDemand(db, session) {
-  const rows = new Map();
+  const byName = new Map();
+
+  const add = (name, kingdom, counts, extra = {}) => {
+    if (!byName.has(name)) byName.set(name, { name, perKingdom: [], ...extra });
+    byName.get(name).perKingdom.push({ kingdom, counts });
+  };
+
   for (const game of session.kingdoms) {
-    for (const { card, size } of game.basicPiles) {
+    for (const { card } of game.basicPiles) {
       if (card.name === "Shelters") continue;
-      const starting = card.name === "Copper"
-        ? (STARTING_COPPER - game.heirlooms.length) * game.players
-        : card.name === "Estate" && !game.useShelters
-        ? STARTING_ESTATES * game.players
-        : 0;
-      if (!rows.has(card.name)) {
-        rows.set(card.name, { name: card.name, perKingdom: [], total: 0 });
+      const counts = {};
+      for (const players of PLAYER_COUNTS) {
+        // Recomputed per player count rather than read off the generated
+        // pile, whose size was fixed at one count.
+        const size = pileSize(card, players, game.heirlooms.length) || 0;
+        const starting = card.name === "Copper"
+          ? (STARTING_COPPER - game.heirlooms.length) * players
+          : card.name === "Estate" && !game.useShelters
+          ? STARTING_ESTATES * players
+          : 0;
+        counts[players] = size + starting;
       }
-      const row = rows.get(card.name);
-      const need = (size || 0) + starting;
-      row.perKingdom.push({ kingdom: game.index, count: need });
-      row.total += need;
+      add(card.name, game.index, counts);
+    }
+
+    // Sun tokens are not a pile, so they never appeared here -- but their
+    // number depends on the player count just as the base cards do, which is
+    // exactly what this table is for.
+    if (game.prophecy) {
+      const counts = {};
+      for (const players of PLAYER_COUNTS) counts[players] = SUN_TOKENS[players];
+      add("Sun tokens", game.index, counts, { token: true });
     }
   }
+
   const rank = (name) => {
+    if (name === "Sun tokens") return BASE_CARD_ORDER.length + 1;
     const i = BASE_CARD_ORDER.indexOf(name);
     return i === -1 ? BASE_CARD_ORDER.length : i;
   };
-  return [...rows.values()].sort((a, b) => rank(a.name) - rank(b.name));
+
+  return [...byName.values()]
+    .map((row) => {
+      // Heirlooms and Shelters can make two tables differ on the same card,
+      // so a row only collapses to one line when every kingdom agrees.
+      const first = row.perKingdom[0].counts;
+      const uniform = row.perKingdom.every((k) => sameCounts(k.counts, first));
+      return { ...row, uniform, counts: uniform ? first : null };
+    })
+    .sort((a, b) => rank(a.name) - rank(b.name));
 }

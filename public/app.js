@@ -6,10 +6,11 @@ import {
   SET_ORDER, SETS_WITH_SECOND_EDITION, REQUIREMENTS, SHELTER_NAMES, SET_META,
   ownsCard, slugify,
   pileComponents, pileIsShuffled,
-  MIN_PLAYERS, MAX_PLAYERS,
+  SUN_TOKENS,
 } from "./engine.js";
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, boxLanes, slotDisplay,
+  PLAYER_COUNTS,
   isComponentSlot, KNOWN_TRAYS, KNOWN_LAYOUTS,
   DEFAULT_GEOMETRY, BOX_MAP_VERSION, BOX_ORDERS, DEFAULT_BOX_ORDER,
 } from "./picklist.js";
@@ -32,7 +33,6 @@ const state = {
   opts: {
     numKingdoms: 2,
     // One count for every table -- in practice a group splits evenly.
-    players: 4,
     uniquePiles: true,
     maxLandscapes: 2,
     sortOrder: "cost",
@@ -182,12 +182,6 @@ function wireGenerate() {
     save();
     renderGenerate();
   };
-  $("#players").onchange = (e) => {
-    const p = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Number(e.target.value) || 4));
-    e.target.value = p;
-    state.opts.players = p;
-    save();
-  };
   $("#uniquePiles").onchange = (e) => {
     state.opts.uniquePiles = e.target.checked;
     save();
@@ -214,7 +208,6 @@ function renderGenerate() {
   $("#maxLandscapes").value = state.opts.maxLandscapes;
   $("#sortOrder").value = state.opts.sortOrder;
   $("#uniquePiles").checked = state.opts.uniquePiles !== false;
-  $("#players").value = playerCount();
 
   const pool = eligible(db, state.owned);
   const need = state.opts.numKingdoms * 10;
@@ -229,11 +222,14 @@ function renderGenerate() {
     (state.opts.uniquePiles !== false && pool.kingdom.length < need) ? "var(--bad)" : "";
 }
 
-// Tolerates the per-kingdom array that older saved state used.
+// Nobody picks a player count any more -- the base-card table covers every
+// count instead. Generation still needs one number to size piles with, so it
+// uses this: the only piles it changes are the Victory ones, which are 12 for
+// three or more players and 8 for two, and the kingdom list says so.
+const SIZING_PLAYERS = 4;
+
 function playerCount() {
-  const p = state.opts.players;
-  const n = Array.isArray(p) ? p[0] : p;
-  return Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Number(n) || 4));
+  return SIZING_PLAYERS;
 }
 
 // Build the kingdom specs, pinning any kingdom the user has locked in.
@@ -372,7 +368,6 @@ function shareLink() {
   if (!state.session) return null;
   const payload = {
     v: SHARE_VERSION,
-    p: playerCount(),
     k: state.session.kingdoms.map(boardOf),
     // Open where it was copied from: a pick list link is for fetching cards,
     // a kingdoms link is for reading them.
@@ -435,7 +430,6 @@ function loadShared() {
     const payload = decodeShare(hash.slice(2));
     if (!payload || !Array.isArray(payload.k) || !payload.k.length) return null;
     state.opts.numKingdoms = payload.k.length;
-    state.opts.players = payload.p || 4;
     state.pins = payload.k;
     // Tick the expansions this kingdom needs before building anything, or
     // its cards have nowhere to sit.
@@ -505,7 +499,8 @@ async function copyShareLink(button) {
 }
 
 // The full link runs to 800-odd characters. This trades it for a short code
-// the server holds in memory for a day.
+// the server stores in a file. Codes are permanent, and the same setup always
+// shortens to the same code.
 async function copyTinyLink(button) {
   const link = shareLink();
   if (!link) return;
@@ -756,15 +751,26 @@ function renderPickList() {
   }
 
   for (const box of groups) {
-    if (!box.rows.length) continue;
-    const group = el("div", { className: "box-group" });
+    const empty = !box.rows.length;
+    const group = el("div", { className: "box-group" + (empty ? " box-empty" : "") });
     group.append(el("h3", {},
       el("span", { textContent: box.name }),
-      el("span", { className: "muted", textContent: `${box.rows.length} pile${box.rows.length === 1 ? "" : "s"}` }),
+      el("span", {
+        className: "muted",
+        textContent: empty
+          ? "nothing to pull"
+          : `${box.rows.length} pile${box.rows.length === 1 ? "" : "s"}`,
+      }),
       box.unplaced
         ? el("span", { className: "muted", textContent: "— add these to a box so they get sorted next time" })
         : null,
     ));
+    // An empty box still earns its heading: it is how you know to leave it
+    // shut rather than opening it to check.
+    if (empty) {
+      body.append(group);
+      continue;
+    }
 
     for (const r of box.rows) {
       const isDone = !!checks[r.slotKey];
@@ -799,48 +805,82 @@ function renderPickList() {
 }
 
 // Base cards: shared across every table, so they get their own table.
+// Sun tokens scale with the table like the base cards do, so they are quoted
+// the same way: one number per player count.
+function sunTokenSummary() {
+  return `${PLAYER_COUNTS.map((n) => SUN_TOKENS[n]).join(" / ")} `
+    + `at ${PLAYER_COUNTS[0]}\u2013${PLAYER_COUNTS[PLAYER_COUNTS.length - 1]} players`;
+}
+
+// One column per player count, because the number of people at each table is
+// not known when the kingdoms are generated -- each table reads its own.
 function appendBaseCardTable(body, pl, { tickable = false } = {}) {
   const checks = checksFor();
-  if (pl.baseCards.length) {
-    const t = el("table", { className: "base" });
-    const multi = state.session.kingdoms.length > 1;
-    t.append(el("thead", {}, el("tr", {},
+  if (!pl.baseCards.length) return;
+
+  const multi = state.session.kingdoms.length > 1;
+  const t = el("table", { className: "base" });
+  t.append(el("thead", {},
+    el("tr", {},
       ...(tickable ? [el("th", { textContent: "" })] : []),
-      el("th", { className: "nm", textContent: "Base cards" }),
-      ...(multi ? state.session.kingdoms.map((k) => el("th", { textContent: `K${k.index}` })) : []),
-      el("th", { textContent: "Total" }),
-    )));
-    const tb = el("tbody");
-    for (const r of pl.baseCards) {
+      el("th", { className: "nm", textContent: "" }),
+      el("th", { className: "players-head", colSpan: PLAYER_COUNTS.length, textContent: "players at that table" }),
+    ),
+    el("tr", {},
+      ...(tickable ? [el("th", { textContent: "" })] : []),
+      el("th", { className: "nm", textContent: "" }),
+      ...PLAYER_COUNTS.map((n) => el("th", { textContent: String(n) })),
+    ),
+  ));
+
+  const tb = el("tbody");
+  for (const r of pl.baseCards) {
+    // A row splits only when two tables genuinely need different numbers --
+    // heirlooms change the Copper count, Shelters the Estates.
+    const lines = r.uniform
+      ? [{ label: r.name, counts: r.counts }]
+      : r.perKingdom.map((k) => ({ label: `${r.name} (K${k.kingdom})`, counts: k.counts }));
+
+    for (const [i, line] of lines.entries()) {
       const isDone = !!checks[r.name];
       let tick = null;
-      if (tickable) {
+      if (tickable && i === 0) {
         const cb = el("input", { type: "checkbox" });
         cb.checked = isDone;
         cb.onchange = () => togglePile(r.name, cb.checked);
         tick = el("td", { className: "tick" }, cb);
+      } else if (tickable) {
+        tick = el("td", { className: "tick" });
       }
       tb.append(el("tr", { className: tickable && isDone ? "done" : "" },
         ...(tick ? [tick] : []),
-        el("td", { className: "nm", textContent: r.name }),
-        ...(multi ? state.session.kingdoms.map((k) => {
-          const hit = r.perKingdom.find((p) => p.kingdom === k.index);
-          return el("td", { textContent: hit ? String(hit.count) : "—" });
-        }) : []),
-        el("td", { textContent: String(r.total) }),
+        el("td", { className: "nm" + (r.token ? " token" : ""), textContent: line.label }),
+        ...PLAYER_COUNTS.map((n) => el("td", { textContent: String(line.counts[n]) })),
       ));
     }
-    t.append(tb);
-    body.append(el("div", { className: "panel" },
-      el("h2", { textContent: "Base cards" }),
-      t,
-      el("p", {
-        className: "hint",
-        textContent: "Counts include the cards that go into starting decks."
-          + (multi ? " Split your base cards between the tables along these columns." : ""),
-      }),
-    ));
   }
+  t.append(tb);
+
+  body.append(el("div", { className: "panel" },
+    el("h2", { textContent: "Base cards" }),
+    t,
+    el("p", {
+      className: "hint",
+      textContent: "Per table, including the cards that go into starting decks."
+        + " Find the column for however many people are sitting down."
+        + (multi ? " Each table needs its own set of these." : ""),
+    }),
+  ));
+}
+
+// Victory piles are 12 for three or more players and 8 for two. Nobody picks
+// a player count any more, so a pile that changes says both numbers rather
+// than quietly quoting the one it was sized at.
+function pileSizeLabel(pile, game) {
+  const twoPlayer = pileSize(pile.card, 2, (game.heirlooms || []).length);
+  return twoPlayer !== pile.size
+    ? `\u00d7${pile.size} (\u00d7${twoPlayer} at 2p)`
+    : `\u00d7${pile.size}`;
 }
 
 // ── Kingdom cards ────────────────────────────────────────────────────────────
@@ -963,7 +1003,7 @@ function renderKingdoms() {
     card.append(el("header", {},
       kchip(k.index),
       el("h3", { textContent: `Kingdom ${k.index}` }),
-      el("span", { className: "sets", textContent: `${k.players} players · ${k.sets.join(", ")}` }),
+      el("span", { className: "sets", textContent: k.sets.join(", ") }),
       el("span", { className: "grow" }),
       el("button", {
         className: "tiny", textContent: "Re-roll kingdom",
@@ -989,7 +1029,7 @@ function renderKingdoms() {
         piles.append(el("li", {},
           el("span", { className: "cost", textContent: costString(p.card.cost) }),
           el("span", { className: "nm", textContent: p.card.name }),
-          el("span", { className: "sz", textContent: `×${p.size}` }),
+          el("span", { className: "sz", textContent: pileSizeLabel(p, k) }),
           p.marks.length ? el("span", { className: "mk", textContent: p.marks.join(", ") }) : null,
           el("button", {
             className: "tiny", textContent: "↻", title: `Swap ${p.card.name}`,
@@ -1032,7 +1072,7 @@ function renderKingdoms() {
       kv("Ally", art ? artRow([k.ally]) : el("p", { textContent: k.ally.name }));
     }
     if (k.prophecy) {
-      const sun = `${k.sunTokens} Sun tokens for ${k.players} players`;
+      const sun = `Sun tokens: ${sunTokenSummary()}`;
       kv("Prophecy", art
         ? artRow([k.prophecy], () => [sun])
         : el("p", { textContent: `${k.prophecy.name} — ${sun}` }));
@@ -1245,7 +1285,7 @@ function renderPlayBody() {
     panel.append(el("header", {},
       kchip(k.index),
       el("h3", { textContent: `Kingdom ${k.index}` }),
-      el("span", { className: "sets", textContent: `${k.players} players` }),
+      el("span", { className: "sets", textContent: k.sets.join(", ") }),
     ));
 
     const section = (heading, entries) => {
@@ -1310,7 +1350,8 @@ function renderPlayBody() {
     if (k.prophecy && keep(k.prophecy)) {
       shown++;
       section("Prophecy", [cardEntry(k.prophecy,
-        `Starts with ${k.sunTokens} Sun tokens; nothing happens until the last one is gone.`)]);
+        `Starts with ${sunTokenSummary()} Sun tokens; nothing happens until `
+        + "the last one is gone.")]);
     }
 
     section("Extra piles", k.extraPiles
@@ -1379,9 +1420,23 @@ function renderSettings() {
 
 // ── Collection ───────────────────────────────────────────────────────────────
 
+// The shelf this was built for. Second editions where Daniel's photographs of
+// the trays showed one (Base and Seaside); Hinterlands is assumed 2nd too,
+// since that is the common case -- tick the 1st edition box if yours is older.
+const DANS_COLLECTION = [
+  "Base", "Seaside", "Hinterlands", "Empires", "Renaissance",
+  "Menagerie", "Allies", "Plunder", "Rising Sun",
+];
+
 function wireCollection() {
   $("#btnAllSets").onclick = () => {
     state.owned = SET_ORDER.map((s) => ({
+      set: s, edition: SETS_WITH_SECOND_EDITION.has(s) ? 2 : 1,
+    }));
+    afterCollectionChange();
+  };
+  $("#btnDansSets").onclick = () => {
+    state.owned = DANS_COLLECTION.map((s) => ({
       set: s, edition: SETS_WITH_SECOND_EDITION.has(s) ? 2 : 1,
     }));
     afterCollectionChange();

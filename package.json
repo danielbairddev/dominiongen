@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "deploy": "bash deploy/deploy.sh",
-    "test": "node test/engine.test.mjs",
+    "test": "node test/engine.test.mjs && node test/links.test.mjs",
     "warm-art": "node bin/warm-art.mjs"
   }
 }

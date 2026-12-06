@@ -11,7 +11,7 @@ import {
 import {
   seedBoxMap, buildPickList, collectWanted, boxRows, slotFor, slotDisplay,
   LANDSCAPE_GROUPS, DEFAULT_GEOMETRY, KNOWN_TRAYS, KNOWN_LAYOUTS,
-  BOX_ORDERS, DEFAULT_BOX_ORDER,
+  BOX_ORDERS, DEFAULT_BOX_ORDER, PLAYER_COUNTS,
   estimateRows, ESTIMATED_LANE,
   boxLanes,
 } from "../public/picklist.js";
@@ -943,6 +943,111 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   const plunder = seedBoxMap(db, [{ set: "Plunder", edition: 1 }], "per-set").boxes[0];
   ok("a photographed compartment is not flagged",
     !(plunder.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+}
+
+// ── Base cards across every player count ─────────────────────────────────────
+//
+// The picker no longer asks how many are playing, so the base-card table has
+// to answer for all of them -- and Sun tokens have to be in it, since they
+// scale with the table exactly as the base cards do.
+
+{
+  eq("five player counts", PLAYER_COUNTS.join(","), "2,3,4,5,6");
+
+  const session = generateSession(db, { owned: ALL, seed: 11, kingdoms: [{ players: 4 }] });
+  const pl = buildPickList(db, session, seedBoxMap(db, ALL, "per-set"));
+  const row = (name) => pl.baseCards.find((r) => r.name === name);
+
+  for (const r of pl.baseCards) {
+    ok(`${r.name} has a count for every player count`,
+      PLAYER_COUNTS.every((n) => Number.isInteger(r.uniform ? r.counts[n]
+        : r.perKingdom[0].counts[n])),
+      JSON.stringify(r.uniform ? r.counts : r.perKingdom[0].counts));
+  }
+
+  // The rulebook numbers, which is the whole point of the table.
+  const curse = row("Curse");
+  ok("Curse is in the table", !!curse);
+  if (curse && curse.uniform) {
+    eq("10 Curses at two players", curse.counts[2], 10);
+    eq("20 at three", curse.counts[3], 20);
+    eq("30 at four", curse.counts[4], 30);
+    eq("40 at five", curse.counts[5], 40);
+    eq("50 at six", curse.counts[6], 50);
+  }
+
+  const province = row("Province");
+  if (province && province.uniform) {
+    eq("8 Provinces at two players", province.counts[2], 8);
+    eq("12 at four", province.counts[4], 12);
+    eq("15 at five", province.counts[5], 15);
+    eq("18 at six", province.counts[6], 18);
+  }
+
+  const estate = row("Estate");
+  if (estate && estate.uniform) {
+    // 8 in the supply plus 3 each in the starting decks.
+    eq("14 Estates at two players", estate.counts[2], 8 + 3 * 2);
+    eq("24 at four", estate.counts[4], 12 + 3 * 4);
+  }
+
+  const duchy = row("Duchy");
+  if (duchy && duchy.uniform) {
+    eq("8 Duchies at two players", duchy.counts[2], 8);
+    eq("12 at six", duchy.counts[6], 12);
+  }
+
+  const copper = row("Copper");
+  if (copper && copper.uniform) {
+    ok("Copper does not change with the table",
+      PLAYER_COUNTS.every((n) => copper.counts[n] === copper.counts[2]),
+      JSON.stringify(copper.counts));
+  }
+}
+
+// Sun tokens appear exactly when a Prophecy does, and carry the right counts.
+{
+  let withProphecy = null;
+  let without = null;
+  for (let seed = 1; seed < 150 && (!withProphecy || !without); seed++) {
+    const session = generateSession(db, { owned: ALL, seed, kingdoms: [{ players: 4 }] });
+    const pl = buildPickList(db, session, seedBoxMap(db, ALL, "per-set"));
+    if (session.kingdoms[0].prophecy) withProphecy = withProphecy || pl;
+    else without = without || pl;
+  }
+
+  ok("found a kingdom with a Prophecy to check", !!withProphecy);
+  ok("found one without", !!without);
+
+  if (withProphecy) {
+    const sun = withProphecy.baseCards.find((r) => r.name === "Sun tokens");
+    ok("a Prophecy puts Sun tokens in the base-card table", !!sun);
+    if (sun && sun.uniform) {
+      eq("5 Sun tokens at two players", sun.counts[2], SUN_TOKENS[2]);
+      eq("8 at three", sun.counts[3], SUN_TOKENS[3]);
+      eq("10 at four", sun.counts[4], SUN_TOKENS[4]);
+      eq("12 at five", sun.counts[5], SUN_TOKENS[5]);
+      eq("13 at six", sun.counts[6], SUN_TOKENS[6]);
+    }
+    ok("Sun tokens are marked as a token, not a pile",
+      !!(sun && sun.token));
+  }
+  if (without) {
+    ok("no Prophecy means no Sun tokens row",
+      !without.baseCards.some((r) => r.name === "Sun tokens"));
+  }
+}
+
+// Empty boxes are kept, so a shared pick list can say "nothing from this one".
+{
+  const session = generateSession(db, { owned: ALL, seed: 21, kingdoms: [{ players: 4 }] });
+  const map = seedBoxMap(db, ALL, "per-set");
+  const pl = buildPickList(db, session, map);
+  eq("every box in the map is listed", pl.boxes.length, map.boxes.length);
+  ok("and at least one of them is empty",
+    pl.boxes.some((b) => !b.rows.length),
+    `${pl.boxes.filter((b) => !b.rows.length).length} empty`);
+  ok("the ones with rows still have them", pl.boxes.some((b) => b.rows.length));
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────

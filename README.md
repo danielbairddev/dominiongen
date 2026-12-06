@@ -60,13 +60,21 @@ Kingdom piles to landscapes, non-Supply piles and basics.
 ## How to use it
 
 1. **Collection** — tick the expansions you own, and which edition. Once.
+   **Dan's collection** is a one-click preset for the shelf this was built
+   for: Base, Seaside and Hinterlands (2nd), Empires, Renaissance, Menagerie,
+   Allies, Plunder and Rising Sun.
 2. **Boxes** — hidden by default, since the shipped tray layouts already match
    the factory boxes. Turn it on at the foot of the Collection screen if your
    cards are arranged differently: rename and reorder boxes, set how many lanes
    each has, and move piles between them.
-3. **Generate** — how many kingdoms, players per kingdom, all-at-once vs.
-   one-after-another, landscape count, any guarantees.
-4. **Pick list** — box view or list, whichever you prefer. Ticks survive a
+3. **Generate** — how many kingdoms, landscape count, any guarantees.
+   It does **not** ask how many are playing: the base-card table gives every
+   count at once, so a table of three and a table of five read different
+   columns of the same sheet instead of regenerating. The only piles that
+   change are the Victory ones, and the kingdom list prints both numbers.
+4. **Pick list** — box view or list, whichever you prefer. Every box you
+   own gets a heading even when there is nothing in it, because "nothing from
+   this one" is the answer that stops you opening it to check. Ticks survive a
    refresh, and **Copy link** shares the setup. Copper through Curse are
    dimmed, since they are out every game; Potion, Platinum, Colony, Ruins and
    Shelters still light up, because those are conditional. **Base cards**
@@ -120,6 +128,9 @@ itself be a Liaison or an Omen.
 
 ```
 server.js            static server + /healthz + the card-art proxy
+lib/
+  art.mjs            wiki art paths, shared with bin/warm-art.mjs
+  links.mjs          the short-link store
 public/
   index.html
   app.js             UI and state
@@ -170,10 +181,17 @@ progress count stays pinned.
 ## Sharing
 
 **Copy link** on the Kingdoms screen and the Pick list puts the whole setup
-in the URL. **Copy tiny link (24h)** posts it to the server instead and
-copies a ~30 character code in its place; the server holds it in memory for
-a day, so a restart drops them and an expired one gets a page saying so. The
-full link never expires.
+in the URL. **Copy tiny link** posts it to the server instead and copies a
+~30 character code in its place. Neither expires.
+
+Short links live in an append-only JSONL file (`LINKS_DB`, one
+`{code, hash, at}` per line), loaded into memory at boot, so they survive a
+restart and a redeploy. Sharing the same setup twice returns the same code,
+which keeps the file from growing on repeats. On the server the store sits at
+`/var/lib/dominion/links.jsonl` — deliberately **outside** the app directory,
+since a deploy rsyncs over that. There is a cap (`TINY_MAX`, 50k) purely so a
+public write endpoint cannot fill a disk; past it the server returns 507
+rather than quietly dropping someone's old link.
 
 The long version: The link
 carries the kingdoms themselves — the ten piles, the landscapes, the Bane, the

@@ -7,6 +7,9 @@ Type=simple
 WorkingDirectory=__APP_DIR__
 Environment=PORT=__PORT__
 Environment=BIND=__BIND__
+# Outside the app directory on purpose: a deploy rsyncs over the app dir,
+# so the short-link store must not live inside it.
+Environment=LINKS_DB=__LINKS_DB__
 Environment=NODE_ENV=production
 ExecStart=__NODE__ __APP_DIR__/server.js
 Restart=always

@@ -9,3 +9,6 @@ node_modules/
 
 # Machine-local Claude Code settings; launch.json is kept deliberately.
 .claude/settings.local.json
+
+# Short-link store when running locally; the server keeps its own.
+data/
