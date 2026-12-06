@@ -92,10 +92,13 @@ async function boot() {
     b.onclick = () => show(b.dataset.view);
   }
   $("#btnHome").onclick = () => show("generate");
-  $("#btnSettings").onclick = () => show("settings");
   $("#btnHomeSettings").onclick = () => show("settings");
   $("#btnResume").onclick = () => show("picklist");
   $("#btnEditBoxes").onclick = () => show("boxes");
+  for (const b of document.querySelectorAll("[data-back]")) b.onclick = goBack;
+  // The gear toggles: pressed again inside Settings, it closes it.
+  $("#btnSettings").onclick = () =>
+    (state.view === "settings" || state.view === "boxes") ? goBack() : show("settings");
   wireGenerate();
   wireKingdoms();
   wirePlay();
@@ -130,12 +133,24 @@ async function boot() {
 // three things you do with it -- pull the piles, set out the tables, play --
 // sit in a tab bar at the bottom, in thumb reach.
 const VIEWS = ["generate", "picklist", "kingdoms", "play", "settings", "boxes"];
+let settingsReturn = "generate";
+
+// Back from the box editor is Settings; back from Settings is wherever you
+// were before it.
+function goBack() {
+  show(state.view === "boxes" ? "settings" : settingsReturn);
+}
 
 function show(view) {
   // The collection lives inside Settings now; old links still land there.
   if (view === "collection") view = "settings";
   if (view === "boxes" && !state.showBoxes) view = "settings";
   if (!VIEWS.includes(view)) view = "generate";
+  // Settings is a detour, so remember where it was opened from: Back and
+  // Done return there, not always to Home.
+  if (view === "settings" && !["settings", "boxes"].includes(state.view)) {
+    settingsReturn = state.view || "generate";
+  }
   const changed = state.view !== view;
   state.view = view;
   const nav = $("#nav");

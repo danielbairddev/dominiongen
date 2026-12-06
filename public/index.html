@@ -129,7 +129,8 @@
 
 <!-- ── Settings ───────────────────────────────────────────────────────── -->
 <section id="view-settings" hidden>
-  <div class="view-title"><h2>Settings</h2></div>
+  <button class="back" data-back>‹ Back</button>
+  <div class="view-title"><h2>Settings</h2><p>Changes are saved as you make them.</p></div>
 
   <div class="panel">
     <h3 class="panel-title">Your boxes</h3>
@@ -207,10 +208,13 @@
       <button id="btnEditBoxes" hidden>Edit box layout ›</button>
     </div>
   </div>
+
+  <button class="primary big done" data-back>Done</button>
 </section>
 
 <!-- ── Boxes ────────────────────────────────────────────────────────────── -->
 <section id="view-boxes" hidden>
+  <button class="back" data-back>‹ Settings</button>
   <div class="view-title"><h2>Box layout</h2><p>The pick list follows this order, top to bottom.</p></div>
   <div class="panel">
     <p class="hint">Seed it from your collection, then fix it to match how your
@@ -229,6 +233,8 @@
     <div id="slotSearchResults"></div>
   </div>
   <div id="boxBody"></div>
+
+  <button class="primary big done" data-back>Done</button>
 </section>
 
 </main>
