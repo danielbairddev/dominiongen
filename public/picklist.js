@@ -54,6 +54,7 @@ export const KNOWN_TRAYS = {
   "Plunder": { columns: 2, rows: 20 },
   "Empires": { columns: 2, rows: 17 },
   "Hinterlands/2": { columns: 2, rows: 17 },
+  "Allies": { columns: 2, rows: 17 },
 };
 
 function knownTray(set, owned) {
@@ -84,7 +85,8 @@ function knownTray(set, owned) {
 // 16: estimated boxes put each landscape stack at the foot of a lane.
 // 17: Empires measured.
 // 18: Hinterlands 2E measured.
-export const BOX_MAP_VERSION = 18;
+// 19: Allies measured.
+export const BOX_MAP_VERSION = 19;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -257,6 +259,35 @@ export const KNOWN_LAYOUTS = {
     gaps: [
       "Fishmonger", "Litter", "Prophecies (Rising Sun)",
       "Snake Witch", "\u00b7 Randomizers (Rising Sun)", "Tea House", "Events (Rising Sun)",
+    ],
+  },
+
+  // Allies, from a photograph (research/trays/allies.jpg). Two lanes of 17
+  // and 16, all 31 piles alphabetical down the first then the second.
+  //
+  // The Allies stack ends the FIRST lane, not the second. That is the one
+  // thing the estimate got wrong here, and it is worth keeping in view: a
+  // box with a single landscape stack now has Renaissance putting it at the
+  // foot of lane two and Allies at the foot of lane one, so which lane gets
+  // it is a coin flip the evidence cannot call. The stack is at a lane's
+  // foot either way, which is the part the rule does get right.
+  "Allies": {
+    columns: 2,
+    fill: "column",
+    rows: 17,
+    order: [
+      "Augurs", "Barbarian", "Bauble", "Broker", "Capital City", "Carpenter",
+      "Clashes", "Contract", "Courier", "Emissary",
+      "Forts", "Galleria", "Guildmaster", "Highwayman", "Hunter", "Importer",
+      "Allies (Allies)",
+      "Innkeeper", "Marquis", "Merchant Camp", "Modify", "Odysseys",
+      "Royal Galley", "Sentinel",
+      "Skirmisher", "Specialist", "\u00b7 Randomizers (Allies)",
+      "Swap", "Sycophant", "Town", "Townsfolk", "Underling", "Wizards",
+    ],
+    gaps: [
+      "Clashes", "Forts", "Allies (Allies)",
+      "Skirmisher", "Swap",
     ],
   },
 
@@ -503,15 +534,17 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
   const sorter = slotSorter(db, order);
   // Every tray that has been photographed has a compartment for the
   // randomizer and divider cards, so an unphotographed one is given one too.
-  // Never at the bottom, though: across the nine trays where the compartment
+  // Never at the bottom, though: across the ten trays where the compartment
   // was actually seen it sits between 0.52 and 0.82 of the way down the
-  // second lane, median 0.70.
+  // second lane.
   //
-  // Scored against those nine, 0.70 lands on the exact slot three times and
-  // is ten slots out in total; the old 0.64 was never exact and twelve out.
-  // What it is bad at is long lanes -- Plunder's 22 and Menagerie's 17 carry
-  // most of that error, and both of those trays are measured anyway.
-  const RANDOMIZER_DEPTH = 0.70;
+  // 0.73 is the value that fits those ten best -- it lands on the exact slot
+  // five times and is eleven slots out in total, against the median 0.70's
+  // three and twelve, and the 0.64 this started as, which was never exact
+  // and thirteen out. It is chosen to fit rather than derived, so a new tray
+  // can move it; what it is worst at is long lanes, and Plunder's 22 and
+  // Menagerie's 17 carry most of the remaining error. Both are measured.
+  const RANDOMIZER_DEPTH = 0.73;
 
   // Lay an estimated box out the way the measured trays are laid out: the
   // card piles fill the lanes in order, and the landscape stacks sit at the

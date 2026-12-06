@@ -85,10 +85,10 @@
 ## Box view
 - Boxes with nothing to pull still appear, marked "nothing to pull", so you
   know to leave them shut.
-- Ten trays now match the real boxes, down to the compartment walls. The
+- Eleven trays now match the real boxes, down to the compartment walls. The
   newest are Empires — whose Castles pile turns out to sit low in the second
-  lane rather than under C — and Hinterlands, which is alphabetical the whole
-  way down.
+  lane rather than under C — Hinterlands, alphabetical the whole way down,
+  and Allies, which keeps its Allies stack at the foot of the first lane.
 - The rest are estimated, and labelled as such on Collection.
 - Events, Ways, Landmarks and the like now sit at the foot of a lane in the
   estimated boxes, the way they do in every tray we have photographed.

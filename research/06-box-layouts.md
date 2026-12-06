@@ -225,29 +225,62 @@ default. It also means two of the three boxes photographed most recently
 (this and Empires) were predicted almost exactly, and the misses were both
 about *where a particular thing sits*, never about the overall shape.
 
-#### The compartment is now nine trays deep
+#### The compartment is now ten trays deep
 
-With Hinterlands added, nine trays have a randomizer compartment whose
-position was seen rather than derived:
+Ten trays have a randomizer compartment whose position was seen rather than
+derived:
 
 | Depth down lane 2 | Trays |
 | --- | --- |
 | 0.53 | Menagerie |
 | 0.55 | Plunder |
+| 0.56 | Allies |
 | 0.67 | Prosperity 1E |
 | 0.70 | Intrigue 1E, Empires |
 | 0.73 | Renaissance, Rising Sun |
 | 0.80 | Hinterlands 2E |
 | 0.82 | Seaside 2E |
 
-The median moved from 0.64 to **0.70**, and the estimator moved with it.
-Scored against those nine, 0.70 lands on the exact slot three times and is
-ten slots out in total; 0.64 was never exact and twelve out. Most of the
-remaining error is in the two longest lanes, Plunder's 22 and Menagerie's 17,
-and both of those are measured anyway.
+The constant is now **0.73**, which is the value that fits those ten best:
+exact on five of them and eleven slots out in total, against the median
+0.70's three and twelve, and the 0.64 this started as, which was never exact
+and thirteen out.
+
+Worth being clear that 0.73 is *chosen to fit* rather than derived, which the
+earlier medians were not -- one parameter against ten observations is a mild
+risk, not none, and a new tray can move it. Most of the remaining error is in
+the two longest lanes, Plunder's 22 and Menagerie's 17, and both of those are
+measured anyway.
 
 The band 0.52-0.82 is a test. A new tray outside it means rederiving the
 constant, not widening the test.
+
+### A ninth tray: Allies, and the lane the rule cannot call
+
+A photo of the **Allies** tray ([`trays/allies.jpg`](trays/allies.jpg)). Two
+lanes, **17 and 16**, all 31 piles alphabetical down the first then the
+second. The estimate had the split right and every pile in the right order.
+
+What it got wrong is which lane the stack goes in. **The Allies stack ends
+the first lane**, and the estimate put it at the foot of the second.
+
+That matters because it is the second tray with exactly one landscape stack,
+and the two disagree:
+
+| Tray | Its one stack | Lane |
+| --- | --- | --- |
+| Renaissance | Projects | foot of lane 2 |
+| Allies | Allies | foot of lane 1 |
+
+So for a single stack the lane is a coin flip on the evidence available, and
+the rule stays as it is -- it claims *a lane's foot*, which both trays agree
+on, and takes the second lane because that is where appending lands. Nothing
+here justifies changing that; it justifies writing down that it is arbitrary.
+Both positions are tests, so if a third single-stack tray ever breaks the
+tie, the failure will say so.
+
+The compartment sits ten slots down a sixteen-slot second lane, depth 0.56,
+which is the third shallowest of the ten seen.
 
 ### Estimating the trays nobody has photographed
 
@@ -279,22 +312,23 @@ The Collection page labels each owned set **tray layout from a photo** or
 
 Sorting the stacks inline with the card piles put them wherever the alphabet
 dropped them, and that disagreed with every tray that has been photographed.
-The five measured trays that hold stacks place them like this:
+The six measured trays that hold stacks place them like this:
 
 | Tray | Stacks | Position |
 | --- | --- | --- |
 | Renaissance | Projects | foot of lane 2 |
+| Allies | Allies | foot of lane 1 |
 | Menagerie | Events, Ways | foot of lane 1, foot of lane 2 |
 | Rising Sun | Prophecies, Events | foot of lane 1, foot of lane 2 |
 | Empires | Landmarks, Events | foot of lane 1, foot of lane 2 |
 | Plunder | Traits, Events | slot 14 of 22, in **both** lanes |
 
-Seven of the nine stacks sit at a lane's foot, the other two at a matching
+Eight of the ten stacks sit at a lane's foot, the other two at a matching
 block boundary in the one oversized box -- and **no tray puts two stacks in
 the same lane**. So an estimated box now lays its card piles out first and
 hangs the stacks off the ends of the lanes.
 
-Replayed against those five trays as though they had never been measured:
+Replayed against those six trays as though they had never been measured:
 
 | Tray | Inline sort (old) | Lane feet (new) | Measured |
 | --- | --- | --- | --- |
@@ -302,10 +336,13 @@ Replayed against those five trays as though they had never been measured:
 | Menagerie | lane 2, slots 14 and 15 of 16 | **exact** | feet of both lanes |
 | Empires | both at the foot of lane 2 | **exact** | feet of both lanes |
 | Rising Sun | both at the foot of lane 2 | right lanes, swapped | one per lane |
+| Allies | foot of lane 2 | foot of lane 2 -- wrong lane | foot of lane 1 |
 | Plunder | both at the foot of lane 2 | right lanes, wrong depth | slot 14 of both |
 
-Exact on three of five, never worse than the old rule anywhere, and better on
-four. Both are tests.
+Exact on three of six, never worse than the old rule anywhere, and better on
+four. Both are tests. Allies is the one where old and new agree and both are
+wrong, because with a single stack there is nothing for the rule to
+distribute -- see below.
 
 Empires is the honest test of the lot, because the rule shipped before the
 photo existed. It predicted the lane split, both lane feet and which stack
@@ -315,7 +352,9 @@ leaving the alphabetical run.
 Which stack heads lane one is still the weakest part: Rising Sun, Plunder and
 Empires keep Events for the last lane and Menagerie does not, so "Events goes
 last" is three out of four. Thin, and written down as thin, but it beats
-alphabetical order, which is one out of four.
+alphabetical order, which is one out of four. For a box with only *one*
+stack the question is different and the evidence is split two ways -- see the
+Allies section.
 
 Only one shipped box still moves because of this rule. **Adventures** had its
 Events stack at slot 11 of a 20-slot lane with the nine Traveller piles below
@@ -335,6 +374,7 @@ Allies and Promo have a single stack that already landed at a foot.
 | Plunder | 2 | 20 | photo of the tray |
 | Empires | 2 | 17 | photo of the tray |
 | Hinterlands 2E | 2 | 17 | photo of the tray |
+| Allies | 2 | 17 | photo of the tray |
 | everything else | assumed 2 | even split | **nothing** |
 
 Unmeasured boxes also follow the lane-foot rule for their landscape stacks,

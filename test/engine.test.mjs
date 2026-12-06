@@ -824,7 +824,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 
   // Everything else is an honest even split over two lanes, flagged as a guess.
   const unmeasured = [["Intrigue", 2], ["Alchemy", 1], ["Prosperity", 2],
-    ["Dark Ages", 1], ["Nocturne", 1], ["Allies", 1]];
+    ["Dark Ages", 1], ["Nocturne", 1], ["Adventures", 1]];
   for (const [set, ed] of unmeasured) {
     const b = boxOf(set, ed);
     eq(`${set} defaults to two lanes`, b.columns, 2);
@@ -919,6 +919,35 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     !(hint.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
   eq("and it sits second from the foot of lane 2",
     hL2.indexOf("\u00b7 Randomizers (Hinterlands)"), hL2.length - 2);
+
+  // Allies, read off research/trays/allies.jpg. Two lanes of 17 and 16, all
+  // 31 piles alphabetical -- and the Allies stack ends the FIRST lane, which
+  // is the lane the estimate did not pick.
+  const ally = boxOf("Allies", 1);
+  ok("Allies is marked measured", ally.measured);
+  const [aL1, aL2] = boxLanes(ally);
+  eq("Allies lanes", `${aL1.length}/${aL2.length}`, "17/16");
+  eq("the Allies stack ends lane 1", aL1[aL1.length - 1], "Allies (Allies)");
+  ok("and is not in lane 2", !aL2.includes("Allies (Allies)"));
+  eq("lane 1 starts at Augurs", aL1[0], "Augurs");
+  eq("lane 2 starts at Innkeeper", aL2[0], "Innkeeper");
+  eq("lane 2 ends at Wizards", aL2[aL2.length - 1], "Wizards");
+  eq("all 31 Allies piles", ally.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  }).length, 31);
+  ok("the Allies compartment is not flagged estimated",
+    !(ally.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+
+  // A single landscape stack is at a lane's foot in both trays that have
+  // one, but in different lanes -- Renaissance's in the second, Allies' in
+  // the first. The rule claims the foot, not the lane, and these two are
+  // why. If a third single-stack tray ever settles it, change the rule.
+  const ren = boxLanes(boxOf("Renaissance", 1));
+  eq("Renaissance puts its one stack at the foot of lane 2",
+    ren[ren.length - 1].at(-1), "Projects (Renaissance)");
+  eq("Allies puts its one stack at the foot of lane 1",
+    boxLanes(boxOf("Allies", 1))[0].at(-1), "Allies (Allies)");
 
   // Every modelled compartment whose position was actually seen falls in the
   // band the estimate is derived from. If a new tray breaks this, the
@@ -1029,9 +1058,9 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   }
 
   // An estimated position is flagged as such; a measured one is not.
-  const allies = seedBoxMap(db, [{ set: "Allies", edition: 1 }], "per-set").boxes[0];
+  const adventures = seedBoxMap(db, [{ set: "Adventures", edition: 1 }], "per-set").boxes[0];
   ok("an estimated compartment is flagged",
-    (allies.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+    (adventures.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
   const plunder = seedBoxMap(db, [{ set: "Plunder", edition: 1 }], "per-set").boxes[0];
   ok("a photographed compartment is not flagged",
     !(plunder.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
