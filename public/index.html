@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#d9a938">
 <title>Dominion Kingdom Builder</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="app-icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="app-icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kingdoms">
 <link rel="preload" href="fonts/cinzel-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/crimson-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -193,6 +200,29 @@
   <div class="view-title"><h2>Settings</h2><p>Changes are saved as you make them.</p></div>
 
   <div class="panel">
+    <h3 class="panel-title">Your boxes</h3>
+    <p class="hint">Tick every expansion on your shelf. Six sets have a second
+      edition that swapped some cards out — pick the one you own, or both if
+      you kept the old cards.</p>
+    <div class="actions">
+      <button id="btnDansSets" title="Base, Seaside, Hinterlands, Empires, Renaissance, Menagerie, Allies, Plunder and Rising Sun.">Dan's collection</button>
+      <button id="btnIansSets" title="Base (2nd edition), Intrigue and Prosperity (1st edition), and Menagerie.">Ian's collection</button>
+      <button id="btnAllSets">Select all</button>
+      <button id="btnNoSets">Clear</button>
+    </div>
+    <div id="setList" class="set-list"></div>
+  </div>
+
+  <div class="panel" id="installPanel">
+    <h3 class="panel-title">App</h3>
+    <p id="installText" class="hint">Put Kingdom Builder on your home screen. It
+      opens full screen, like any other app, and works without a signal.</p>
+    <div class="actions">
+      <button id="btnInstall" class="primary" hidden>Install app</button>
+    </div>
+  </div>
+
+  <div class="panel">
     <h3 class="panel-title">Colour scheme</h3>
     <div class="row">
       <label>Colours, from the card frames
@@ -208,20 +238,6 @@
         moon in the header switches it with one tap.</em></span>
     </label>
     <p class="hint">Both are also in the header, next to the gear.</p>
-  </div>
-
-  <div class="panel">
-    <h3 class="panel-title">Your boxes</h3>
-    <p class="hint">Tick every expansion on your shelf. Six sets have a second
-      edition that swapped some cards out — pick the one you own, or both if
-      you kept the old cards.</p>
-    <div class="actions">
-      <button id="btnDansSets" title="Base, Seaside, Hinterlands, Empires, Renaissance, Menagerie, Allies, Plunder and Rising Sun.">Dan's collection</button>
-      <button id="btnIansSets" title="Base (2nd edition), Intrigue and Prosperity (1st edition), and Menagerie.">Ian's collection</button>
-      <button id="btnAllSets">Select all</button>
-      <button id="btnNoSets">Clear</button>
-    </div>
-    <div id="setList" class="set-list"></div>
   </div>
 
   <div class="panel">

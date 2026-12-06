@@ -147,6 +147,8 @@ public/
   picklist.js        (kingdoms, box map) -> ordered pick list
   data/cards.json    855 cards, 17 sets, through Rising Sun
   icons/             the 17 set symbols
+  app-icons/         the home-screen crown (npm run make-icons)
+  manifest.webmanifest, sw.js   install as a full-screen app, offline
 cache/art/           card art, fetched once and kept
 test/engine.test.mjs
 deploy/              deploy.sh + systemd unit

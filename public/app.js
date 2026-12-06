@@ -163,6 +163,7 @@ async function boot() {
   wirePlay();
   wireCollection();
   wireSettings();
+  wireInstall();
   wireBoxes();
   wirePickList();
 
@@ -1493,6 +1494,71 @@ function kingdomSetup(k) {
   const details = el("details", { className: "kingdom-setup", open: true },
     el("summary", { textContent: "Setup" }), ...rows);
   return details;
+}
+
+// ── Install as an app ───────────────────────────────────────────────────────
+//
+// Chrome on Android offers the install through beforeinstallprompt; the
+// event is kept so the Settings button can show the prompt when tapped. The
+// manifest opens the installed app full screen. Elsewhere (iPhone, Firefox)
+// there is no prompt to show, so Settings says where the browser keeps it.
+
+let installPrompt = null;
+
+const runningInstalled = () =>
+  matchMedia("(display-mode: fullscreen)").matches
+  || matchMedia("(display-mode: standalone)").matches
+  || navigator.standalone === true;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  renderInstall();
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  renderInstall(true);
+  toast("Installed. Kingdom Builder is on your home screen.");
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => { /* no offline, still works */ });
+}
+
+function wireInstall() {
+  $("#btnInstall").onclick = async () => {
+    if (!installPrompt) return renderInstall();
+    const prompt = installPrompt;
+    installPrompt = null;
+    prompt.prompt();
+    await prompt.userChoice.catch(() => null);
+    renderInstall();
+  };
+  renderInstall();
+}
+
+function renderInstall(justInstalled = false) {
+  const btn = $("#btnInstall"), text = $("#installText");
+  if (!btn) return;
+  btn.hidden = !installPrompt;
+  if (runningInstalled()) {
+    text.textContent = "You're in the app. Your boxes and settings are the "
+      + "same ones the website uses on this phone.";
+  } else if (justInstalled) {
+    text.textContent = "Installed. Open Kingdom Builder from your home screen "
+      + "to play full screen.";
+  } else if (installPrompt) {
+    text.textContent = "Put Kingdom Builder on your home screen. It opens full "
+      + "screen, like any other app, and works without a signal.";
+  } else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    text.textContent = "To put Kingdom Builder on your home screen, tap Share "
+      + "in Safari, then Add to Home Screen.";
+  } else {
+    text.textContent = "To put Kingdom Builder on your home screen, open the "
+      + "browser menu (⋮ in Chrome) and choose Install app or Add to home "
+      + "screen. It opens full screen and works without a signal.";
+  }
 }
 
 // ── Settings ────────────────────────────────────────────────────────────────
