@@ -5,6 +5,8 @@
   Android Chrome; elsewhere it says where the browser keeps it). The
   installed app has its own crown icon, opens full screen with no browser
   bar or status bar, and opens without a signal.
+  On an iPhone or iPad, Settings explains how to add it from the Share
+  button; it opens without Safari's bars, clear of the notch and home bar.
 - **Looks like the game.** Parchment cards, gold coins for costs, a wooden
   box for the tray view, and title lettering in the style of the box lid.
 - **Home is two buttons:** Generate, and Settings for the boxes you own.

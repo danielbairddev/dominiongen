@@ -1510,6 +1510,11 @@ const runningInstalled = () =>
   || matchMedia("(display-mode: standalone)").matches
   || navigator.standalone === true;
 
+// iPhone, or an iPad, which asks for desktop pages as a Mac with a touch screen.
+const isApple = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   installPrompt = e;
@@ -1542,7 +1547,11 @@ function renderInstall(justInstalled = false) {
   const btn = $("#btnInstall"), text = $("#installText");
   if (!btn) return;
   btn.hidden = !installPrompt;
-  if (runningInstalled()) {
+  if (runningInstalled() && isApple()) {
+    // A home-screen app on iOS gets its own storage, apart from Safari's.
+    text.textContent = "You're in the app. It keeps its own settings, apart "
+      + "from Safari's, so tick your boxes here once.";
+  } else if (runningInstalled()) {
     text.textContent = "You're in the app. Your boxes and settings are the "
       + "same ones the website uses on this phone.";
   } else if (justInstalled) {
@@ -1551,9 +1560,11 @@ function renderInstall(justInstalled = false) {
   } else if (installPrompt) {
     text.textContent = "Put Kingdom Builder on your home screen. It opens full "
       + "screen, like any other app, and works without a signal.";
-  } else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
-    text.textContent = "To put Kingdom Builder on your home screen, tap Share "
-      + "in Safari, then Add to Home Screen.";
+  } else if (isApple()) {
+    // iOS has no install prompt to show: it is always the Share sheet.
+    text.textContent = "To put Kingdom Builder on your home screen, tap the "
+      + "Share button (the square with an arrow), scroll down and tap Add to "
+      + "Home Screen. It opens without Safari's bars and works without a signal.";
   } else {
     text.textContent = "To put Kingdom Builder on your home screen, open the "
       + "browser menu (⋮ in Chrome) and choose Install app or Add to home "

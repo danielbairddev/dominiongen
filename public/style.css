@@ -235,7 +235,20 @@ body.menu-open { overflow: hidden; }
 .appbar-icon.on { color: var(--bar-accent); border-color: #6a1d1255; background: #fff3; }
 body[data-view="generate"] .appbar-home span { visibility: hidden; }
 
-main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+/* The insets are zero in a browser tab; in the installed app they keep the
+   page clear of the notch, the rounded corners and the home bar. */
+main {
+  padding: 16px max(16px, env(safe-area-inset-right))
+    calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  max-width: 1100px; margin: 0 auto;
+}
+/* On an iPhone the installed app draws under the clock and battery. When the
+   top bar slides away, this strip stays, so the page never scrolls under them. */
+body::before {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 31;
+  height: env(safe-area-inset-top); background: var(--bar-hi);
+  pointer-events: none;
+}
 
 /* Settings and the box editor are detours: a way back at the top, and Done
    at the foot where your thumb ends up after scrolling through. */
@@ -1007,7 +1020,10 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
 /* ── Phone ── */
 
 @media (max-width: 680px) {
-  main { padding: 12px; }
+  main {
+    padding: 12px max(12px, env(safe-area-inset-right))
+      calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
   .panel { padding: 12px; margin-bottom: 12px; }
 
   /* The toolbar's controls go on one line that scrolls sideways rather than
@@ -1050,6 +1066,7 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
   body { background: #fff; font-size: 11pt; }
   header.appbar, .drawer, .menu-scrim, #toast, .actions, button, #pickHeader .row, .view-title p, .play-cta, .switch-button { display: none !important; }
   main { padding: 0 !important; }
+  body::before { display: none; }
   .panel, .kingdom { border: 0; padding: 0; margin-bottom: 14pt; box-shadow: none; }
   section[hidden] { display: none; }
   .box-group { break-inside: avoid; }
