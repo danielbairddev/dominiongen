@@ -21,11 +21,13 @@
   --chip-on: #2f6b34; --chip-on-ink: #ffe08a;
   --step-ink: #ffffff;
   --slot-icon-filter: invert(1);
-  /* Kingdom colours here: K1 yellow, K2 light green. The solid ones are the
-     chips and list rows; the tints fill the slots in the tray. */
-  --k1: #7d6000; --k1-tint: #ffe066;
-  --k2: #2c7a2a; --k2-tint: #b9f0a6;
+  /* Kingdom colours here: K1 magenta, K2 pale green -- opposite sides of the
+     colour wheel, and a light against a stronger shade. The solid ones are
+     the chips and list rows; the tints fill the slots in the tray. */
+  --k1: #8e2a9e; --k1-tint: #eea6f3;
+  --k2: #2c7a2a; --k2-tint: #e0f9d4;
   --k3: #1d5fc4; --k3-tint: #bfe0ff;   /* K3 blue, not a second green */
+  --k4: #b3261f; --k4-tint: #ffb3a6;   /* K4 coral, not a second magenta-purple */
 }
 
 /* Blue -- Reaction: the blue frame of Moat and its kin. */
@@ -44,10 +46,11 @@
   --chip-on: #24548a; --chip-on-ink: #ffd770;
   --step-ink: #f4f8fc;
   --slot-icon-filter: invert(1);
-  /* Kingdom colours here: K1 green, K2 light blue. */
-  --k1: #237534; --k1-tint: #a8ecaa;
-  --k2: #1b5cb8; --k2-tint: #cfe8ff;
-  --k3: #b3261f; --k3-tint: #ffb3a6;   /* K3 coral, not a second green */
+  /* Kingdom colours here: K1 orange, K2 pale blue -- opposite sides of the
+     colour wheel. K5's orange moves to coral so it is not a second orange. */
+  --k1: #9c4a00; --k1-tint: #ffb66e;
+  --k2: #1b5cb8; --k2-tint: #e6f3ff;
+  --k5: #b3261f; --k5-tint: #ffb3a6;
 }
 
 /* Purple -- Curse: the purple frame of the Curse card. */
@@ -66,9 +69,11 @@
   --chip-on: #5e3f8c; --chip-on-ink: #ffd770;
   --step-ink: #f8f3fd;
   --slot-icon-filter: invert(1);
-  /* Kingdom colours here: K1 light purple, K2 pink. */
-  --k1: #6a3fb5; --k1-tint: #dcc6ff;
-  --k2: #a8296a; --k2-tint: #ffb8dc;
+  /* Kingdom colours here: K1 pale purple, K2 lime -- opposite sides of the
+     colour wheel. K3 and K4 move off green and purple to stay apart. */
+  --k1: #6a3fb5; --k1-tint: #f0e6ff;
+  --k2: #4d6b00; --k2-tint: #a8d43a;
+  --k3: #b3261f; --k3-tint: #ffb3a6;   /* K3 coral, not a second green */
   --k4: #1d5fc4; --k4-tint: #bfe0ff;   /* K4 blue, not a second purple */
 }
 
@@ -93,7 +98,7 @@
   --warn: #e8955a; --good: #7cc47a;
   --slot-icon-filter: none;
   /* On the black tray: K1 solid blue, K2 solid red, with white names. */
-  --k1: #1d5fc4; --k2: #b3261f; --k3: #2a7d38; --k4: #7b47a6;
+  --k1: #1d5fc4; --k2: #b3261f; --k3: #2a7d38; --k4: #7b47a6; --k5: #a85507;
   --k1-tint: var(--k1); --k2-tint: var(--k2); --k3-tint: var(--k3);
   --k4-tint: var(--k4); --k5-tint: var(--k5); --k6-tint: var(--k6);
   --ktint-ink: #fff; --ktint-icon: invert(1); --ktint-pull: #fff6d6;
