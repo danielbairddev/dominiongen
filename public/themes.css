@@ -21,7 +21,11 @@
   --chip-on: #2f6b34; --chip-on-ink: #ffe08a;
   --step-ink: #ffffff;
   --slot-icon-filter: invert(1);
-  --k1-tint: #9cc6ff; --k2-tint: #ff9f90;
+  /* Kingdom colours here: K1 yellow, K2 light green. The solid ones are the
+     chips and list rows; the tints fill the slots in the tray. */
+  --k1: #7d6000; --k1-tint: #ffe066;
+  --k2: #2c7a2a; --k2-tint: #b9f0a6;
+  --k3: #1d5fc4; --k3-tint: #bfe0ff;   /* K3 blue, not a second green */
 }
 
 /* Blue -- Reaction: the blue frame of Moat and its kin. */
@@ -40,8 +44,10 @@
   --chip-on: #24548a; --chip-on-ink: #ffd770;
   --step-ink: #f4f8fc;
   --slot-icon-filter: invert(1);
-  /* An icier blue for K1, so it stands off this scheme's blue tray. */
-  --k1-tint: #d4eaff; --k2-tint: #ff9a8c;
+  /* Kingdom colours here: K1 green, K2 light blue. */
+  --k1: #237534; --k1-tint: #a8ecaa;
+  --k2: #1b5cb8; --k2-tint: #cfe8ff;
+  --k3: #b3261f; --k3-tint: #ffb3a6;   /* K3 coral, not a second green */
 }
 
 /* Purple -- Curse: the purple frame of the Curse card. */
@@ -60,7 +66,10 @@
   --chip-on: #5e3f8c; --chip-on-ink: #ffd770;
   --step-ink: #f8f3fd;
   --slot-icon-filter: invert(1);
-  --k1-tint: #a8cdff; --k2-tint: #ffa094;
+  /* Kingdom colours here: K1 light purple, K2 pink. */
+  --k1: #6a3fb5; --k1-tint: #dcc6ff;
+  --k2: #a8296a; --k2-tint: #ffb8dc;
+  --k4: #1d5fc4; --k4-tint: #bfe0ff;   /* K4 blue, not a second purple */
 }
 
 /* Dark mode: the original Night look, after Nocturne's black frames with
@@ -83,7 +92,8 @@
   --chip-on: #e3b53e; --chip-on-ink: #17181d;
   --warn: #e8955a; --good: #7cc47a;
   --slot-icon-filter: none;
-  /* On the black tray the full kingdom colours read best, with white names. */
+  /* On the black tray: K1 solid blue, K2 solid red, with white names. */
+  --k1: #1d5fc4; --k2: #b3261f; --k3: #2a7d38; --k4: #7b47a6;
   --k1-tint: var(--k1); --k2-tint: var(--k2); --k3-tint: var(--k3);
   --k4-tint: var(--k4); --k5-tint: var(--k5); --k6-tint: var(--k6);
   --ktint-ink: #fff; --ktint-icon: invert(1); --ktint-pull: #fff6d6;
