@@ -1732,20 +1732,24 @@ function vsAiPanel() {
   return el("div", { className: "panel vs-ai" },
     el("h3", { className: "panel-title", textContent: "Play the hard AI" }),
     el("p", { className: "hint", textContent:
-      "Rematch on the Dominion app. Copy a kingdom, then in the app:" }),
+      "Rematch on the Dominion app. The button copies the kingdom and opens "
+      + "the app's store page; tap Open (or Play) there, then in the app:" }),
     el("ol", { className: "hint" },
       el("li", { textContent: "New Game → Players: you and Hard AI (it remembers this)." }),
       el("li", { textContent: "Kingdom → Clear, tap Specify Card and paste." }),
       el("li", { textContent: "Play." })),
+    // The copy starts before the store page opens, both inside the tap,
+    // which an iPhone needs for either.
     el("div", { className: "actions" }, ...kingdoms.map(({ k, list }) => el("button", {
       className: "primary",
-      textContent: many ? `Copy Kingdom ${k.index}` : "Copy the kingdom",
-      onclick: (e) => copyToClipboard(list, e.currentTarget),
+      textContent: many ? `Open Kingdom ${k.index} in the app` : "Open the Dominion app",
+      onclick: () => {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(list).catch(() => legacyCopy(list));
+        } else legacyCopy(list);
+        window.open(dominionAppStore(), "_blank", "noopener");
+      },
     }))),
-    el("div", { className: "actions" }, el("button", {
-      textContent: "Open the Dominion app",
-      onclick: () => window.open(dominionAppStore(), "_blank", "noopener"),
-    })),
     ...kingdoms.filter((x) => x.swaps.length).map(({ k, swaps }) =>
       el("div", { className: "hint vs-ai-swaps" },
         el("p", { textContent: `${many ? `Kingdom ${k.index}: f` : "F"}ill-ins for `

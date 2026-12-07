@@ -5,16 +5,17 @@
   setup another phone is showing. An iPhone opens a scanned link in
   Safari, never in the app added to the Home Screen, so this is how a
   shared setup gets into the app there.
-- **Play the hard AI.** The foot of Play has a Copy button for each
-  kingdom. It copies the kingdom as a list the Dominion app takes: in the
-  app, New Game → Kingdom → Clear, tap Specify Card and paste, and every
-  card and landscape goes in. Set Hard AI on the app's Players tab once;
-  it remembers. First-edition cards like Great Hall and Mountebank, which
-  the app only has with its 1st Edition packs, are swapped in the copy for
-  the lowest-rated cards in the Dominion Card Glicko (Philosopher's Stone,
-  Transmute, Mine, Bureaucrat and on down), which the AI has no reason to
-  buy. The swaps are listed under the buttons. Below them, **Open the
-  Dominion app** goes to its App Store or Google Play page, which opens it.
+- **Play the hard AI.** The foot of Play has an Open in the app button for
+  each kingdom. It copies the kingdom as a list the Dominion app takes and
+  opens the app's App Store or Google Play page, whose Open button starts
+  it. In the app, New Game → Kingdom → Clear, tap Specify Card and paste,
+  and every card and landscape goes in. Set Hard AI on the app's Players
+  tab once; it remembers. First-edition cards like Great Hall and
+  Mountebank, which the app only has with its 1st Edition packs, are
+  swapped in the copy for the lowest-rated cards in the Dominion Card
+  Glicko (Philosopher's Stone, Transmute, Mine, Bureaucrat and on down),
+  which the AI has no reason to buy. The swaps are listed under the
+  buttons.
 - **Record the game.** Play ends with an Open BG Stats button that opens
   the BG Stats app on a new play of Dominion, ready to log, and copies the
   kingdom's tiny link to paste in the play's Comments.
