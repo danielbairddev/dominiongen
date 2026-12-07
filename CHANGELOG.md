@@ -15,6 +15,9 @@
   Transmute, Mine, Bureaucrat and on down), which the AI has no reason to
   buy. The swaps are listed under the buttons. Below them, **Open the
   Dominion app** goes to its App Store or Google Play page, which opens it.
+- **Record the game.** Play ends with an Open BG Stats button that opens
+  the BG Stats app on a new play of Dominion, ready to log, and copies the
+  kingdom's tiny link to paste in the play's Comments.
 - **Chwazi.** On an Android phone, Play has a Chwazi button at the top
   that opens the Chwazi finger chooser, so everyone puts a finger
   on the screen and it picks who goes first. Chwazi from the Play Store

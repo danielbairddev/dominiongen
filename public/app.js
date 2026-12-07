@@ -1624,7 +1624,7 @@ function renderPlayBody() {
     body.append(el("div", { className: "panel" },
       el("p", { textContent: `Nothing matches “${state.playQuery}”.` })));
   }
-  if (!state.playQuery && !state.playFilter) body.append(vsAiPanel());
+  if (!state.playQuery && !state.playFilter) body.append(vsAiPanel(), bgStatsPanel());
   body.append(el("p", { className: "hint play-seed",
     textContent: `Seed ${state.session.seed} — reuse it to get these kingdoms back.` }));
 }
@@ -1693,6 +1693,38 @@ function appKingdom(k) {
 const dominionAppStore = () => isApple()
   ? "https://apps.apple.com/app/id1476461085"
   : "https://play.google.com/store/apps/details?id=com.templegatesgames.DominionAndroid";
+
+// BG Stats documents this link: it opens the app on its New Play screen
+// with the game already picked (36218 is Dominion on BoardGameGeek). Both
+// stores' copies claim app.bgstatsapp.com, so a tap opens the app; without
+// it, the page offers the App Store and Google Play.
+// https://www.bgstatsapp.com/support/push-plays-to-bg-stats-from-other-apps-or-websites/
+const BG_STATS_NEW_PLAY = "https://app.bgstatsapp.com/addPlay.html?gameId=36218";
+
+// The tap also copies the kingdom's tiny link, to paste in the play's
+// Comments: the New Play link takes only gameId and location. The link is
+// made when the panel is drawn, since a copy after waiting on the server
+// would lose the tap, and iPhones refuse it then.
+function bgStatsPanel() {
+  const hint = el("p", { className: "hint", textContent:
+    "Log the play in BG Stats. It opens on a new Dominion play." });
+  let tiny = null;
+  const link = el("a", {
+    className: "button", href: BG_STATS_NEW_PLAY, target: "_blank", rel: "noopener",
+    textContent: "Open BG Stats",
+    onclick: () => { if (tiny) navigator.clipboard?.writeText(tiny).catch(() => {}); },
+  });
+  tinyLink().then((made) => {
+    if (!made) return;
+    tiny = made;
+    hint.textContent = "Log the play in BG Stats. It opens on a new Dominion "
+      + "play, and copies the kingdom's tiny link to paste in Comments.";
+  }).catch(() => {});
+  return el("div", { className: "panel" },
+    el("h3", { className: "panel-title", textContent: "Record the game" }),
+    hint,
+    el("div", { className: "actions" }, link));
+}
 
 function vsAiPanel() {
   const kingdoms = state.session.kingdoms.map((k) => ({ k, ...appKingdom(k) }));

@@ -374,7 +374,7 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   outline: 2px solid var(--gold-deep); outline-offset: 2px;
 }
 
-button {
+button, a.button {
   background: var(--panel-2);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -385,8 +385,9 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
-button:hover { border-color: var(--gold-deep); }
-button:active { transform: translateY(1px); }
+button:hover, a.button:hover { border-color: var(--gold-deep); }
+button:active, a.button:active { transform: translateY(1px); }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }
 button:disabled { opacity: .4; cursor: default; transform: none; }
 button.primary {
   background: linear-gradient(180deg, var(--primary-hi), var(--crimson) 55%, var(--primary-lo));
