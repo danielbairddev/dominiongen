@@ -1382,14 +1382,17 @@ function cardEntry(card, note, parts = null) {
   const withParts = parts && parts.length;
   // Built through el(), which drops nulls; native append() would write the
   // literal text "null" for every section a card happens not to have.
-  return el("div", {
-    className: "entry" + (dim ? " dim" : "") + (landscape ? " wide" : "")
-      + (withParts ? " with-members" : ""),
+  const entry = el("div", {
+    className: "entry" + (dim ? " dim" : "") + (landscape ? " wide" : ""),
   },
     cardFace(card),
     note ? el("p", { className: "entry-note", textContent: note }) : null,
-    withParts ? pileMembers(card, parts) : null,
   );
+  if (!withParts) return entry;
+  // A mixed pile is a card like any other, so it takes one slot in the row;
+  // its own cards follow on a full-width row of their own. The wrapper is
+  // display: contents, so both are items of the surrounding grid.
+  return el("div", { className: "entry-group" }, entry, pileMembers(card, parts));
 }
 
 function renderPlay() {

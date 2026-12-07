@@ -802,18 +802,22 @@ body.qr-open { overflow: hidden; }
 .entries {
   display: grid; gap: 14px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  /* A mixed pile takes a whole row and a landscape two columns; without
+     this, the card before one is left alone on a half-empty row. Dense lets
+     the next card fill the gap, at the cost of strict cost order. */
+  grid-auto-flow: row dense;
 }
 .entry { display: flex; flex-direction: column; gap: 6px; min-width: 0; container-type: inline-size; }
 /* Landscapes lie sideways on the table, so they take two columns. */
 .entry.wide { grid-column: span 2; }
-/* A mixed pile takes the whole row, with its own cards laid out under it. */
-.entry.with-members { grid-column: 1 / -1; }
-.entry.with-members > .dcard { max-width: 280px; min-height: calc(min(100cqw, 280px) * 91 / 59); }
+/* A mixed pile is one card in the row like any other; the wrapper drops out
+   of the layout, and its own cards take a full-width row after it. */
+.entry-group { display: contents; }
+.entry-group > .pile-members { grid-column: 1 / -1; }
 /* Filtered out, but kept in place so the supply still reads as a whole. */
 .entry.dim { opacity: .32; }
 /* Cards in a row stand the same height, as they would on the table. */
 .entry > .dcard { flex: 1; }
-.entry.with-members > .dcard { flex: none; }
 .entry-note { margin: 0 4px; font-size: 15px; color: var(--accent); }
 
 /* What the table lays out besides the piles. Folds away once read. */
@@ -926,7 +930,7 @@ body.qr-open { overflow: hidden; }
 
 /* Pictures off: just the card's text, framed the same way, and only as
    tall as that text needs. */
-.no-art .dcard, .no-art .entry.with-members > .dcard { min-height: 0; }
+.no-art .dcard { min-height: 0; }
 
 /* A phone holds two cards side by side, like a hand, rather than one card
    that fills the screen. Landscapes still take the full width. */
@@ -945,7 +949,12 @@ body.qr-open { overflow: hidden; }
   .dc-cost { font-size: 15px; left: 2px; }
   .dc-type .setbadge { width: 16px; height: 15px; right: 3px; }
   .dc-type .setbadge img { max-height: 13px; }
-  .entry.with-members > .dcard { max-width: calc(50% - 4px); min-height: calc((50cqw - 4px) * 91 / 59); }
+}
+
+/* A phone held upright always shows two cards across, whatever its width:
+   the auto-fill above would give a wide one three, or a narrow one one. */
+@media (max-width: 680px) and (orientation: portrait) {
+  .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* What's inside a mixed pile. */

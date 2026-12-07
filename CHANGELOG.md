@@ -58,6 +58,10 @@
 - **Setup on the pick list.** The Setup lines sit just above Base cards, so
   they are read while the cards are being laid out. A kingdom with none
   says "Nothing extra to set up."
+- **Two cards across on any phone.** Play always shows two cards side by
+  side on a phone held upright, whatever its width. A mixed pile like Forts
+  takes one slot like any other card, with its own cards on a row below,
+  so the card before it is no longer left alone on a half-empty row.
 - Split piles like Settlers/Bustling Village showed only their setup text
   in Play. Every mixed pile now lists its cards' rules inside its own entry.
 
