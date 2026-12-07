@@ -77,6 +77,9 @@
     <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
     <path fill="currentColor" d="M7 7h4v4H7zm6 0h4v4h-4zM7 13h4v4H7zm7 1h3v3h-3z"/>
   </symbol>
+  <symbol id="i-straws" viewBox="0 0 24 24">
+    <path d="M7 20V7M12 20V4M17 20V9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+  </symbol>
   <symbol id="i-play" viewBox="0 0 24 24">
     <path fill="currentColor" d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6z"/>
     <path style="fill: var(--play-tri, #fff)" d="m10.5 8 5 4-5 4z" opacity=".95"/>
@@ -203,6 +206,15 @@
     <img src="img/chwazi.png" alt="" width="28" height="28">
     <span>Chwazi</span>
   </a>
+  <!-- Every device. Ours is a website, so this is a plain https link rather
+       than an intent: no package name, no Play Store fallback and no
+       repackaged APK, and it works on iOS and desktop as well as Android.
+       It sits beside the Chwazi button, not in place of it. -->
+  <a id="playStraws" class="switch-button" href="https://straws.snowyvillage.net/"
+    target="_blank" rel="noopener">
+    <svg><use href="#i-straws"/></svg>
+    <span>Draw straws</span>
+  </a>
   <label class="switch-button">
     <svg><use href="#i-picture"/></svg>
     <span>Pictures</span>
@@ -314,7 +326,13 @@
     </label>
     <details class="hint chwazi-note">
       <summary>The Chwazi button</summary>
-      <p>On Android, Play has a Chwazi button for picking who goes first. It
+      <p>Play has a <b>Draw straws</b> button on every device, which opens our
+        own finger chooser at
+        <a href="https://straws.snowyvillage.net/" target="_blank"
+        rel="noopener">straws.snowyvillage.net</a> &mdash; everyone puts a
+        finger on the screen and it picks one, or splits you into teams. Being
+        a website, it needs no app and works on iPhone as well as Android.</p>
+      <p>On Android, Play also has a Chwazi button for picking who goes first. It
         opens the <a href="https://play.google.com/store/apps/details?id=com.tendadigital.chwaziApp"
         target="_blank" rel="noopener">Chwazi finger chooser</a>, but only if
         your copy of Chwazi accepts a <code>chwazi://</code> link. The Play

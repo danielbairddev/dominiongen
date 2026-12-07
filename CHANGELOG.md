@@ -111,6 +111,13 @@
 - Split piles broken open, so you see what the four cards actually do.
 - Card art rows are balanced: ten cards sit 5 + 5, not 7 + 3.
 
+## Who goes first
+- **Draw straws** on Play opens our own finger chooser at
+  straws.snowyvillage.net: everyone puts a finger on the screen, and it picks
+  one or splits you into teams. It is a website, not an app, so it works on an
+  iPhone, on Android and on a laptop, and needs nothing installed.
+- The Chwazi button is still there on Android, unchanged.
+
 ## Setting up
 - **No more picking a player count.** The base-card table now gives every
   count from 2 to 6 at once — each table reads its own column.
