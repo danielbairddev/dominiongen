@@ -64,6 +64,7 @@
   so the card before it is no longer left alone on a half-empty row.
 - **Five cards across on a phone on its side.** Turn the phone and Play
   shows five cards to a row, each as wide as two-across held upright.
+  The installed app turns with the phone now; it was held upright.
 - Split piles like Settlers/Bustling Village showed only their setup text
   in Play. Every mixed pile now lists its cards' rules inside its own entry.
 
