@@ -179,7 +179,12 @@ async function boot() {
   }
   // A reload keeps the browser's history, so pick up where it was counting.
   navDepth = history.state?.depth ?? 0;
-  show(shared ? shared.view : state.session ? "picklist" : "generate", { replace: true });
+  // Opening the app starts on Generate; only a shared link opens on its
+  // kingdom. The last one is still there behind Resume and the menu. A
+  // reload stays on the screen it was showing, which its history entry holds.
+  const reloaded = performance.getEntriesByType("navigation")[0]?.type === "reload";
+  const was = reloaded ? history.state?.view : null;
+  show(shared ? shared.view : was || "generate", { replace: true });
   if (shared) toast(sharedMessage(shared));
 
   // Pasting a link into a tab that already has the app open only changes the

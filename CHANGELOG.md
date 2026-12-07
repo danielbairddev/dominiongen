@@ -43,6 +43,9 @@
 - **Home is two buttons:** Generate, and Settings for the boxes you own.
   Pick how many kingdoms with the − / + and go.
 - **Generate opens straight onto the pick list.**
+- **The app opens on Generate,** not on the last pick list; a shared link
+  still opens on its kingdom, and a reload stays on the screen you were
+  on. The last kingdom is a tap away under Resume.
 - **A ☰ menu at the top left** opens a sidebar — Generate, Pick list, Play,
   Settings — instead of a bar along the bottom, and the top bar slides away as you scroll down
   and back when you scroll up, so the whole screen is the page. The pick
