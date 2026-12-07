@@ -13,7 +13,8 @@
   the app only has with its 1st Edition packs, are swapped in the copy for
   the lowest-rated cards in the Dominion Card Glicko (Philosopher's Stone,
   Transmute, Mine, Bureaucrat and on down), which the AI has no reason to
-  buy. The swaps are listed under the buttons.
+  buy. The swaps are listed under the buttons. Below them, **Open the
+  Dominion app** goes to its App Store or Google Play page, which opens it.
 - **Chwazi.** On an Android phone, Play has a Chwazi button at the top
   that opens the Chwazi finger chooser, so everyone puts a finger
   on the screen and it picks who goes first. Chwazi from the Play Store

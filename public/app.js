@@ -1688,6 +1688,12 @@ function appKingdom(k) {
   return { list, swaps };
 }
 
+// The Dominion app has no link that opens it from a web page, so this goes to
+// its store page, whose button says Open (or Play) once it is installed.
+const dominionAppStore = () => isApple()
+  ? "https://apps.apple.com/app/id1476461085"
+  : "https://play.google.com/store/apps/details?id=com.templegatesgames.DominionAndroid";
+
 function vsAiPanel() {
   const kingdoms = state.session.kingdoms.map((k) => ({ k, ...appKingdom(k) }));
   const many = kingdoms.length > 1;
@@ -1704,6 +1710,10 @@ function vsAiPanel() {
       textContent: many ? `Copy Kingdom ${k.index}` : "Copy the kingdom",
       onclick: (e) => copyToClipboard(list, e.currentTarget),
     }))),
+    el("div", { className: "actions" }, el("button", {
+      textContent: "Open the Dominion app",
+      onclick: () => window.open(dominionAppStore(), "_blank", "noopener"),
+    })),
     ...kingdoms.filter((x) => x.swaps.length).map(({ k, swaps }) =>
       el("div", { className: "hint vs-ai-swaps" },
         el("p", { textContent: `${many ? `Kingdom ${k.index}: f` : "F"}ill-ins for `
