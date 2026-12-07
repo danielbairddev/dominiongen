@@ -1,0 +1,154 @@
+/* The screen is the interface: everything here exists to stop the browser
+   doing something helpful (scroll, zoom, select, highlight) on top of it. */
+
+:root {
+  --bg: #0c0d11;
+  --ink: #f2f3f7;
+  --dim: #8b8fa0;
+  --panel: rgba(255, 255, 255, 0.07);
+  --panel-on: rgba(255, 255, 255, 0.16);
+  --edge: rgba(255, 255, 255, 0.12);
+  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+/* .seg sets display:flex, which would otherwise beat the hidden attribute. */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;      /* survives the iOS address bar collapsing */
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  overscroll-behavior: none;   /* no pull-to-refresh mid-round */
+  touch-action: none;          /* no scroll, no pan, no double-tap zoom */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none; /* no long-press "Copy / Look Up" bubble */
+  -webkit-tap-highlight-color: transparent;
+}
+
+body { position: fixed; inset: 0; }
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- the two bits of text -------------------------------------------- */
+
+.hint, .result {
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+  padding-left: calc(16px + env(safe-area-inset-left));
+  padding-right: calc(16px + env(safe-area-inset-right));
+  transition: opacity 260ms ease;
+}
+
+.hint {
+  top: calc(50% - 1.2em);
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--dim);
+  opacity: 1;
+}
+
+.result {
+  top: calc(22px + env(safe-area-inset-top));
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  opacity: 0;
+}
+
+.hint.gone { opacity: 0; }
+.result.shown { opacity: 1; }
+
+/* ---- the one control ------------------------------------------------- */
+
+.ui {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  /* wrap-reverse: on a narrow phone the group counts stack ABOVE the mode
+     pill rather than below it, so the mode pill keeps its place. */
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  max-width: calc(100vw - 20px);
+  gap: 8px;
+  align-items: center;
+  z-index: 3;
+  touch-action: manipulation;  /* taps still work; no double-tap zoom */
+  transition: opacity 220ms ease;
+}
+
+.ui.faded { opacity: 0.18; }
+
+.seg {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.segbtn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  /* 40px tall and never narrower than a fingertip, not a cursor. */
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.counts .segbtn { padding: 0; min-width: 38px; }
+
+/* The mute toggle. Sound is on by default, so the button shows the state it
+   is in: speaker with waves when audible, speaker with a cross when not. */
+/* Mode and mute, kept together on one line whatever the screen width. */
+.row { display: flex; gap: 8px; align-items: center; }
+
+.mute { padding: 0; min-width: 44px; display: grid; place-items: center; }
+.mute svg { display: block; }
+.mute .off { display: none; }
+.mute[aria-pressed="true"] { color: var(--ink); background: var(--panel-on); }
+.mute[aria-pressed="true"] .on { display: none; }
+.mute[aria-pressed="true"] .off { display: inline; }
+
+.segbtn[aria-checked="true"] {
+  background: var(--panel-on);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint, .result, .ui { transition: none; }
+}

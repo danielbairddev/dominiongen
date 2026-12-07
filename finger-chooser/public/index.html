@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- user-scalable=no + viewport-fit=cover: the whole screen is the control
+     surface, so a pinch-zoom or a notch-clipped ring would both be bugs. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c0d11">
+<meta name="color-scheme" content="dark">
+<title>Who Goes First</title>
+<meta name="description" content="Everyone puts a finger on the phone. It picks one, or splits you into teams.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="app-icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="app-icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- Not black-translucent: since iOS 26 the system lays a glass blur over a
+     page drawn under the status bar, and it reaches down over the top of it. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Who Goes First">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<p id="hint" class="hint">Everyone put a finger down</p>
+<p id="result" class="result" role="status" aria-live="polite"></p>
+
+<div id="controls" class="ui">
+  <!-- Source order matters: .ui wraps with wrap-reverse, so the group counts
+       (later) stack ABOVE the mode row rather than below it. Mode and mute
+       live in one .row so they can never be split across two lines. -->
+  <div class="row">
+    <div class="seg" role="radiogroup" aria-label="Mode">
+      <button type="button" class="segbtn" data-mode="one" role="radio" aria-checked="true">Pick&nbsp;one</button>
+      <button type="button" class="segbtn" data-mode="groups" role="radio" aria-checked="false">Groups</button>
+    </div>
+    <div class="seg">
+      <button type="button" class="segbtn mute" id="mute" aria-pressed="false" aria-label="Sound on">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false">
+          <path d="M4 9h3.5L12 5v14l-4.5-4H4z" fill="currentColor"/>
+          <g class="on" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.9a7.4 7.4 0 0 1 0 10.2"/>
+          </g>
+          <g class="off" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/>
+          </g>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="seg counts" id="counts" role="radiogroup" aria-label="Number of groups" hidden>
+    <button type="button" class="segbtn" data-count="2" role="radio" aria-checked="true">2</button>
+    <button type="button" class="segbtn" data-count="3" role="radio" aria-checked="false">3</button>
+    <button type="button" class="segbtn" data-count="4" role="radio" aria-checked="false">4</button>
+    <button type="button" class="segbtn" data-count="5" role="radio" aria-checked="false">5</button>
+    <button type="button" class="segbtn" data-count="6" role="radio" aria-checked="false">6</button>
+  </div>
+</div>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>
