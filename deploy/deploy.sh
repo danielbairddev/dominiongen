@@ -22,12 +22,23 @@ echo "==> Deploying $ROOT  ->  $SERVER:$APP_DIR  (port $PORT, bind $BIND)"
 ssh "$SERVER" "mkdir -p '$APP_DIR'"
 # The warmed art cache ships with the app, so the server never has to fetch a
 # card itself -- the wiki sees one request per card, from one machine, ever.
-rsync -az --delete \
-  --include 'server.js' --include 'package.json' \
-  --include 'deploy/***' --include 'lib/***' --include 'bin/***' \
-  --include 'public/***' --include 'cache/***' \
-  --exclude '*' \
-  "$ROOT/" "$SERVER:$APP_DIR/"
+if command -v rsync >/dev/null 2>&1; then
+  rsync -az --delete \
+    --include 'server.js' --include 'package.json' \
+    --include 'deploy/***' --include 'lib/***' --include 'bin/***' \
+    --include 'public/***' --include 'cache/***' \
+    --exclude '*' \
+    "$ROOT/" "$SERVER:$APP_DIR/"
+else
+  # Git Bash on Windows has no rsync. Send a tarball instead and swap in the
+  # same folders rsync would mirror, leaving anything else in APP_DIR alone.
+  echo "==> rsync not found; copying with tar over ssh"
+  STAGE="$APP_DIR.incoming"
+  tar -C "$ROOT" -czf - server.js package.json deploy lib bin public cache \
+    | ssh "$SERVER" "set -e; rm -rf '$STAGE'; mkdir -p '$STAGE'; tar -xzf - -C '$STAGE'
+        for d in deploy lib bin public cache; do rm -rf '$APP_DIR'/\$d; done
+        cp -a '$STAGE'/. '$APP_DIR'/; rm -rf '$STAGE'"
+fi
 
 ssh "$SERVER" "APP_DIR='$APP_DIR' PORT='$PORT' BIND='$BIND' LINKS_DB='$LINKS_DB' SERVICE='$SERVICE' bash -s" <<'REMOTE'
 set -euo pipefail
