@@ -1545,8 +1545,46 @@ function renderPlayBody() {
     body.append(el("div", { className: "panel" },
       el("p", { textContent: `Nothing matches “${state.playQuery}”.` })));
   }
+  if (!state.playQuery && !state.playFilter) body.append(vsAiPanel());
   body.append(el("p", { className: "hint play-seed",
     textContent: `Seed ${state.session.seed} — reuse it to get these kingdoms back.` }));
+}
+
+// ── Against the AI in the Dominion app ──────────────────────────────────────
+//
+// The Dominion app takes no links, so a page can't start a game in it. What
+// it does take is a comma-separated list typed or pasted into Specify Card on
+// New Game → Kingdom: it adds every name it knows, landscapes included, and
+// skips the rest. Split piles go in by their top card ("Catapult", not
+// "Catapult/Rocks"); mixed piles by the pile's name ("Knights", "Augurs").
+// The Players tab keeps its last line-up, so Hard AI only has to be set once.
+
+function appKingdomList(k) {
+  return [
+    ...k.kingdomPiles.map((p) => p.card.name.split("/")[0].trim()),
+    ...k.landscapes.map((l) => l.name),
+    ...(k.ally ? [k.ally.name] : []),
+    ...(k.prophecy ? [k.prophecy.name] : []),
+  ].join(", ");
+}
+
+function vsAiPanel() {
+  const kingdoms = state.session.kingdoms;
+  return el("div", { className: "panel vs-ai" },
+    el("h3", { className: "panel-title", textContent: "Play the hard AI" }),
+    el("p", { className: "hint", textContent:
+      "Rematch on the Dominion app. Copy a kingdom, then in the app:" }),
+    el("ol", { className: "hint" },
+      el("li", { textContent: "New Game → Players: you and Hard AI (it remembers this)." }),
+      el("li", { textContent: "Kingdom → Clear, tap Specify Card and paste." }),
+      el("li", { textContent: "Play." })),
+    el("div", { className: "actions" }, ...kingdoms.map((k) => el("button", {
+      className: "primary",
+      textContent: kingdoms.length > 1 ? `Copy Kingdom ${k.index}` : "Copy the kingdom",
+      onclick: (e) => copyToClipboard(appKingdomList(k), e.currentTarget),
+    }))),
+    el("p", { className: "hint", textContent:
+      "The app skips any card from an expansion it doesn't have." }));
 }
 
 // Everything a table lays out besides the piles: the starting deck, mats and

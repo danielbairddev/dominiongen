@@ -1,6 +1,11 @@
 # What's new
 
 ## A new look, made for a phone
+- **Play the hard AI.** The foot of Play has a Copy button for each
+  kingdom. It copies the kingdom as a list the Dominion app takes: in the
+  app, New Game → Kingdom → Clear, tap Specify Card and paste, and every
+  card and landscape goes in. Set Hard AI on the app's Players tab once;
+  it remembers.
 - **Chwazi.** On an Android phone, Play has a Chwazi button at the top
   that opens the Chwazi finger chooser, so everyone puts a finger
   on the screen and it picks who goes first. Chwazi from the Play Store
