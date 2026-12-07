@@ -98,7 +98,12 @@ body { position: fixed; inset: 0; }
   transition: opacity 220ms ease;
 }
 
-.ui.faded { opacity: 0.18; }
+/* Once anybody has a finger down, the pill stops being a touch target: a
+   later finger landing on it falls through to the screen and joins the draw
+   instead of being swallowed by a button nobody meant to press. It is already
+   faded almost to nothing at that point. The first touch of a round still
+   works as a button, which is when you would actually mean it. */
+.ui.faded { opacity: 0.18; pointer-events: none; }
 
 .seg {
   display: flex;

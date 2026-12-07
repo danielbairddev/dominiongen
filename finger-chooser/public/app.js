@@ -387,13 +387,37 @@ function kick() {
 
 // ---------------------------------------------------------------- touch
 
-function fromUI(e) {
-  const t = e.target;
-  return !!(t && t.closest && t.closest(".ui"));
+// Which touches in this event are the screen's business, and which belong to
+// the control pill.
+//
+// This MUST be decided per touch rather than per event. iOS delivers several
+// fingers landing at once as ONE touchstart carrying several changedTouches,
+// and the event's own `target` is merely where the FIRST of them happened to
+// land. Testing that and returning early threw away every other finger in the
+// same event -- so one person resting a finger near the pill silently deleted
+// everybody else's. That is what "it misses touches" was.
+//
+// Touch.target is fixed at the moment that touch began, which is exactly the
+// question being asked, and stays correct on touchend after a finger has
+// moved somewhere else entirely.
+function onUI(t) {
+  const el = t.target;
+  return !!(el && el.closest && el.closest(".ui"));
+}
+
+// The touches in this event that belong to the draw.
+function ours(e) {
+  const list = [];
+  for (const t of e.changedTouches) if (!onUI(t)) list.push(t);
+  return list;
 }
 
 function onStart(e) {
-  if (fromUI(e)) return;       // let the buttons be buttons
+  const touches = ours(e);
+  // Every touch in this event was on the pill: leave it alone so it can be a
+  // button. (A mixed event still has to preventDefault for the fingers that
+  // are playing, which costs that one pill tap -- the right trade.)
+  if (!touches.length) return;
   e.preventDefault();
 
   // The one reliable user gesture in this app: the only moment an
@@ -404,7 +428,7 @@ function onStart(e) {
   if (state === "decided" && down.size === 0) { clearRound(); }
 
   let added = 0;
-  for (const t of e.changedTouches) {
+  for (const t of touches) {
     if (state === "decided") {
       // Someone else is still holding on, so the round is not over. Remember
       // this finger instead of dropping it -- clearRound() promotes it.
@@ -428,9 +452,10 @@ function onStart(e) {
 }
 
 function onMove(e) {
-  if (fromUI(e)) return;
+  const touches = ours(e);
+  if (!touches.length) return;
   e.preventDefault();
-  for (const t of e.changedTouches) {
+  for (const t of touches) {
     const r = rings.get(t.identifier);
     if (r) { r.x = t.clientX; r.y = t.clientY; }
     const q = pending.get(t.identifier);
@@ -439,8 +464,12 @@ function onMove(e) {
 }
 
 function onEnd(e) {
-  if (fromUI(e)) return;
-  e.preventDefault();
+  // A lift is NEVER skipped, whatever it began on. Deleting an identifier
+  // that was never tracked costs nothing, whereas missing one leaves a
+  // phantom finger in `down` for ever: enough() stays satisfied by fingers
+  // that are not on the glass, the round never resets, and every real touch
+  // afterwards lands in a state machine that thinks the table is still full.
+  if (ours(e).length) e.preventDefault();
 
   for (const t of e.changedTouches) {
     down.delete(t.identifier);
@@ -477,8 +506,7 @@ function onEnd(e) {
 // so that if the finger is still there and iOS picks it up again, its owner
 // is back in the draw before anything is settled.
 function onCancel(e) {
-  if (fromUI(e)) return;
-  e.preventDefault();
+  if (ours(e).length) e.preventDefault();   // same reasoning as onEnd
 
   let lost = 0;
   for (const t of e.changedTouches) {

@@ -172,6 +172,25 @@
   </div>
 </section>
 
+<!-- Generate is the section that renders without script, so it is the one the
+     browser paints first. When the app is about to open on the pick list
+     instead -- a shared link, or a kingdom still in progress -- that paint is
+     a flash of the wrong screen, and coming back from another site it is long
+     enough to see, because re-deriving the kingdom runs before the swap. This
+     runs while parsing, before the first paint, and hides it. show() sets
+     hidden on every view a moment later, so whichever screen wins, this is
+     corrected rather than sticky. It mirrors the rule in app.js: a g= link or
+     a stored seed opens the pick list. -->
+<script>
+  try {
+    var dkbHash = window.location.hash.indexOf("#g=") === 0;
+    var dkbRaw = dkbHash ? null : window.localStorage.getItem("dkb.v1");
+    if (dkbHash || (dkbRaw && JSON.parse(dkbRaw).seed != null)) {
+      document.getElementById("view-generate").hidden = true;
+    }
+  } catch (e) { /* a flash is better than a blank app */ }
+</script>
+
 <!-- ── Pick list ────────────────────────────────────────────────────────── -->
 <section id="view-picklist" hidden>
   <div class="top-actions">
