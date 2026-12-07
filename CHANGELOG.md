@@ -49,6 +49,15 @@
   colour scheme has its own pair, a pale colour against its opposite.
 
 ## Fixed
+- **Setup says what was chosen.** Cards like Approaching Army, Young Witch
+  and Obelisk showed their printed instruction ("Add an Attack kingdom card
+  pile to the Supply"), which read as a step still to do. The Setup list
+  now names the pile: "Militia is added to the Supply as an extra pile."
+  Traits say which pile they go on, and Defiled Shrine and Trade Route list
+  their piles.
+- **Setup on the pick list.** The Setup lines sit just above Base cards, so
+  they are read while the cards are being laid out. A kingdom with none
+  says "Nothing extra to set up."
 - Split piles like Settlers/Bustling Village showed only their setup text
   in Play. Every mixed pile now lists its cards' rules inside its own entry.
 

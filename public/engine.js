@@ -369,9 +369,17 @@ export function pileSize(card, players, heirloomCount = 0) {
 const SETUP_LINE = /Setup: ([\s\S]*)$/;
 const VP_PER_PLAYER = /Put (\d+) VP here per player\./;
 
-function setupInstructions(cardsInUse, players) {
+// `done` maps a card name to what the engine already did for its setup line.
+// Printing the card's own "Add an Attack kingdom card pile to the Supply"
+// reads at the table as a step still to do, so a resolved line says what was
+// chosen instead.
+function setupInstructions(cardsInUse, players, done = new Map()) {
   const out = [];
   for (const c of cardsInUse) {
+    if (done.has(c.name)) {
+      out.push({ label: c.name, text: done.get(c.name), resolved: true });
+      continue;
+    }
     const m = c.instructions.match(SETUP_LINE);
     if (!m) continue;
     let text = m[1].trim().replace(/\s+/g, " ");
@@ -615,7 +623,46 @@ function resolveKingdom(db, owned, board, players, opts, rng, claimed) {
 
   // ── 7 & 8 ──
   const mats = materials(cardsInUse.concat(nonSupply), prophecy);
-  const setup = setupInstructions(cardsInUse, players);
+  const done = new Map();
+  for (const e of extraPiles) {
+    done.set(e.trigger, e.inSupply
+      ? `${e.card.name} is added to the Supply as an extra pile${e.mark === "Bane" ? "; its cards are Banes" : ""}.`
+      : `Set out the ${e.card.name} pile beside the Supply (not in it); `
+        + `gain one when you gain a ${e.trigger}.`);
+  }
+  // A split pile such as Patrician/Emporium sets aside its top card.
+  for (const e of setAside) done.set(e.trigger, `Set aside one ${e.card.name.split("/")[0]}.`);
+  if (obelisk) done.set("Obelisk", `${obelisk} is the Obelisk pile.`);
+  // A Trait has no Setup line of its own (bar Inherited), but it still has
+  // to be put on a pile, so it gets one.
+  for (const a of traitAssignments) {
+    const trait = landscapes.find((c) => c.name === a.trait);
+    const own = trait && trait.instructions.match(SETUP_LINE);
+    done.set(a.trait, `Put it on the ${a.pile} pile.`
+      + (own ? ` ${own[1].trim().replace(/\s+/g, " ")}` : ""));
+  }
+  // Landmarks and the like that act on particular piles: name them.
+  const supplyPiles = [...supplyKingdom.map((p) => p.card), ...basicPiles.map((p) => p.card)];
+  const pileList = (cards) => cards.map((c) => c.name).join(", ");
+  if (landscapes.some((c) => c.name === "Defiled Shrine")) {
+    const piles = supplyPiles.filter((c) => has(c, "Action") && !has(c, "Gathering"));
+    if (piles.length) done.set("Defiled Shrine", `Put 2 VP on each of: ${pileList(piles)}.`);
+  }
+  if (allKingdomCards.some((c) => c.name === "Trade Route")) {
+    const piles = supplyPiles.filter((c) => has(c, "Victory"));
+    if (piles.length) {
+      done.set("Trade Route", `Put a Coin token on each of: ${pileList(piles)}; `
+        + "move it to the Trade Route mat when a card is gained from that pile.");
+    }
+  }
+  if (druidBoons.length) {
+    done.set("Druid", `Set aside ${druidBoons.map((b) => b.name).join(", ")} face up.`);
+  }
+  if (blackMarket.length) {
+    done.set("Black Market", `Make the Black Market deck from these ${blackMarket.length} cards: `
+      + `${blackMarket.map((c) => c.name).join(", ")}.`);
+  }
+  const setup = setupInstructions(cardsInUse, players, done);
 
   const startingDeck = useShelters
     ? `${STARTING_COPPER - heirloomList.length} Copper + ${SHELTER_NAMES.join(", ")}`

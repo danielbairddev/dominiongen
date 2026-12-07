@@ -955,6 +955,7 @@ function renderPickList() {
         el("p", { textContent: pl.unplaced.map((r) => r.name).join(", ") }),
       ));
     }
+    appendSetupPanel(body);
     appendBaseCardTable(body, pl, { tickable: false });
     body.append(playCta(pl, checks));
     return;
@@ -1020,8 +1021,28 @@ function renderPickList() {
     body.append(group);
   }
 
+  appendSetupPanel(body);
   appendBaseCardTable(body, pl, { tickable: true });
   body.append(playCta(pl, checks));
+}
+
+// Each kingdom's Setup lines -- where the Trait goes, which pile is the Bane
+// -- so they are read while the cards are still being laid out, not later
+// on the Play screen.
+// Shown even when there is nothing to do, so "no special setup" reads as an
+// answer rather than as a missing panel.
+function appendSetupPanel(body) {
+  const multi = state.session.kingdoms.length > 1;
+  const none = el("p", { className: "hint", textContent: "Nothing extra to set up." });
+  body.append(el("div", { className: "panel pick-setup" },
+    el("h2", { textContent: "Setup" }),
+    ...state.session.kingdoms.map((k) => el("div", { className: "kv" },
+      multi ? el("h4", {}, kchip(k.index)) : null,
+      k.setup.length
+        ? el("ul", {}, ...k.setup.map((s) => el("li", { textContent: `${s.label}: ${s.text}` })))
+        : none.cloneNode(true),
+    )),
+  ));
 }
 
 // The end of the pick list is the start of the game, so it ends on the one
@@ -1535,8 +1556,8 @@ function kingdomSetup(k) {
     ? ` (Heirlooms: ${k.heirlooms.map((h) => `${h.heirloom.name} from ${h.from}`).join(", ")})`
     : ""));
   if (k.materials.length) kv("Mats and tokens", k.materials.join(", "));
-  if (k.obelisk) kv("Obelisk", `Names ${k.obelisk}.`);
-  if (k.blackMarket.length) kv("Black Market deck", k.blackMarket.map((c) => c.name).join(", "));
+  // Obelisk's pile, the Black Market deck, a Bane and the like are resolved
+  // by the engine and named in their Setup line.
   if (k.setup.length) {
     kv("Setup", el("ul", {}, ...k.setup.map(
       (s) => el("li", { textContent: `${s.label}: ${s.text}` }))));

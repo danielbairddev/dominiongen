@@ -138,6 +138,31 @@ for (let s = 0; s < N; s++) {
     const extra = g.extraPiles.find((e) => e.mark === "Approaching Army");
     ok("Approaching Army adds a pile", !!extra, `seed ${s}`);
     if (extra) ok("…and it is an Attack", extra.card.types.includes("Attack"), `seed ${s}`);
+    // The Setup line names the pile rather than asking the table to pick one.
+    const line = g.setup.find((x) => x.label === "Approaching Army");
+    ok("Approaching Army setup names its pile",
+      line && extra && line.text.includes(extra.card.name) && !/Add an Attack/.test(line.text),
+      `seed ${s}: ${line && line.text}`);
+  }
+  // Every extra pile, set-aside card and Obelisk is named in its Setup line,
+  // never left as the card's own "choose / add a pile" instruction.
+  for (const e of [...g.extraPiles, ...g.setAside]) {
+    const line = g.setup.find((x) => x.label === e.trigger);
+    ok(`${e.trigger} setup names ${e.card.name}`, line && line.resolved && line.text.includes(e.card.name.split("/")[0]),
+      `seed ${s}: ${line && line.text}`);
+  }
+  for (const a of g.traitAssignments) {
+    const line = g.setup.find((x) => x.label === a.trait);
+    ok(`${a.trait} setup says which pile`, line && line.text.includes(`on the ${a.pile} pile`),
+      `seed ${s}: ${line && line.text}`);
+  }
+  for (const name of ["Defiled Shrine", "Trade Route"]) {
+    const line = g.setup.find((x) => x.label === name);
+    if (line) ok(`${name} setup lists its piles`, line.resolved && /each of: /.test(line.text), `seed ${s}`);
+  }
+  if (g.obelisk) {
+    const line = g.setup.find((x) => x.label === "Obelisk");
+    ok("Obelisk setup names its pile", line && line.text.includes(g.obelisk), `seed ${s}`);
   }
   // Traits sit on an Action or Treasure pile, at most one per pile.
   const traits = g.landscapes.filter((l) => l.types.includes("Trait"));
