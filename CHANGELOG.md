@@ -1,6 +1,13 @@
 # What's new
 
 ## A new look, made for a phone
+- **Chwazi.** On an Android phone, Play has a Chwazi button at the top
+  that opens the Chwazi finger chooser, so everyone puts a finger
+  on the screen and it picks who goes first. Chwazi from the Play Store
+  can't be opened from a web page, so this needs a copy of Chwazi rebuilt
+  with a `chwazi://` link; with the Play Store copy, or none, the button
+  opens Chwazi's Play Store page instead. Settings → Play explains how to
+  add the link to your own copy.
 - **Ways setting.** Settings → Generating has a Ways option beside
   Landscapes: none, or up to 1, 2 or 3. It defaults to up to 1, so a
   kingdom no longer gets two Ways at once unless you ask for it.

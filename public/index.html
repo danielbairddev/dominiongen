@@ -181,6 +181,15 @@
 <section id="view-play" hidden>
   <button class="back" data-back><svg><use href="#i-back"/></svg><span>Back</span></button>
   <div class="view-title"><h2>Play</h2><p>Every card's rules in one place.</p></div>
+  <!-- Android only: opens the Chwazi finger chooser to pick who goes first.
+       Chwazi from the Play Store takes no links from a browser, so this needs
+       a copy rebuilt with a chwazi:// link filter; without one, Chrome falls
+       back to Chwazi's Play Store page. -->
+  <a id="playChwazi" class="switch-button" hidden
+    href="intent://open#Intent;scheme=chwazi;package=com.tendadigital.chwaziApp;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.tendadigital.chwaziApp;end">
+    <img src="img/chwazi.png" alt="" width="28" height="28">
+    <span>Chwazi</span>
+  </a>
   <label class="switch-button">
     <svg><use href="#i-picture"/></svg>
     <span>Pictures</span>
@@ -290,6 +299,43 @@
         fit on a phone screen and no artwork is downloaded. The same switch
         sits at the top of Play.</em></span>
     </label>
+    <details class="hint chwazi-note">
+      <summary>The Chwazi button</summary>
+      <p>On Android, Play has a Chwazi button for picking who goes first. It
+        opens the <a href="https://play.google.com/store/apps/details?id=com.tendadigital.chwaziApp"
+        target="_blank" rel="noopener">Chwazi finger chooser</a>, but only if
+        your copy of Chwazi accepts a <code>chwazi://</code> link. The Play
+        Store copy doesn't, so the button takes you to the Play Store page
+        instead.</p>
+      <p>To add the link to your own copy, on a computer with Java,
+        <a href="https://developer.android.com/tools/releases/platform-tools"
+        target="_blank" rel="noopener">adb</a>,
+        <a href="https://apktool.org/" target="_blank" rel="noopener">apktool</a> and
+        <a href="https://github.com/patrickfav/uber-apk-signer" target="_blank"
+        rel="noopener">uber-apk-signer</a>:</p>
+      <ol>
+        <li>Turn on USB debugging on the phone and plug it in.</li>
+        <li><code>adb shell pm path com.tendadigital.chwaziApp</code> lists
+          Chwazi's APK files; <code>adb pull</code> each one into a folder.</li>
+        <li><code>apktool d base.apk -o decoded</code>, then in
+          <code>decoded/AndroidManifest.xml</code> add this inside the
+          MainActivity <code>&lt;activity&gt;</code>:
+<pre>&lt;intent-filter&gt;
+  &lt;action android:name="android.intent.action.VIEW"/&gt;
+  &lt;category android:name="android.intent.category.DEFAULT"/&gt;
+  &lt;category android:name="android.intent.category.BROWSABLE"/&gt;
+  &lt;data android:scheme="chwazi"/&gt;
+&lt;/intent-filter&gt;</pre></li>
+        <li><code>apktool b decoded -o unsigned/base.apk</code>, copy the
+          <code>split_config</code> APKs into <code>unsigned</code>, and sign
+          them all together:
+          <code>java -jar uber-apk-signer.jar -a unsigned -o signed --allowResign</code>.</li>
+        <li>Uninstall Chwazi (this clears its settings), then
+          <code>adb install-multiple</code> every APK in <code>signed</code>.</li>
+      </ol>
+      <p>Your copy won't update from the Play Store after that. To go back,
+        uninstall it and install Chwazi from the Play Store again.</p>
+    </details>
   </div>
 
   <div class="panel">

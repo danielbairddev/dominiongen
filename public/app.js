@@ -1176,6 +1176,8 @@ function setPlayArt(on) {
 }
 
 function wirePlay() {
+  // Chwazi is an Android app, opened through an intent: link (see index.html).
+  $("#playChwazi").hidden = !/Android/.test(navigator.userAgent);
   $("#playSearch").oninput = (e) => {
     state.playQuery = e.target.value.trim().toLowerCase();
     renderPlayBody();
