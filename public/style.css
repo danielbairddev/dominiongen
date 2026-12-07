@@ -933,8 +933,9 @@ body.qr-open { overflow: hidden; }
 .no-art .dcard { min-height: 0; }
 
 /* A phone holds two cards side by side, like a hand, rather than one card
-   that fills the screen. Landscapes still take the full width. */
-@media (max-width: 480px) {
+   that fills the screen. Landscapes still take the full width. A phone on
+   its side gets the same compact card, five across (below). */
+@media (max-width: 480px), (orientation: landscape) and (max-height: 500px) {
   .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .dcard { padding: 5px 5px 4px; gap: 4px; border-radius: 8px; }
   .dc-name { min-height: 26px; padding: 2px 6px; font-size: 13px; }
@@ -955,6 +956,12 @@ body.qr-open { overflow: hidden; }
    the auto-fill above would give a wide one three, or a narrow one one. */
 @media (max-width: 680px) and (orientation: portrait) {
   .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* A phone on its side shows five cards across: as wide as each is held
+   upright, and the row fits on the short screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .entries { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 /* What's inside a mixed pile. */

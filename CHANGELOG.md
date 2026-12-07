@@ -62,6 +62,8 @@
   side on a phone held upright, whatever its width. A mixed pile like Forts
   takes one slot like any other card, with its own cards on a row below,
   so the card before it is no longer left alone on a half-empty row.
+- **Five cards across on a phone on its side.** Turn the phone and Play
+  shows five cards to a row, each as wide as two-across held upright.
 - Split piles like Settlers/Bustling Village showed only their setup text
   in Play. Every mixed pile now lists its cards' rules inside its own entry.
 
