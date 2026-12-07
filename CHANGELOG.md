@@ -5,7 +5,11 @@
   kingdom. It copies the kingdom as a list the Dominion app takes: in the
   app, New Game → Kingdom → Clear, tap Specify Card and paste, and every
   card and landscape goes in. Set Hard AI on the app's Players tab once;
-  it remembers.
+  it remembers. First-edition cards like Great Hall and Mountebank, which
+  the app only has with its 1st Edition packs, are swapped in the copy for
+  the lowest-rated cards in the Dominion Card Glicko (Philosopher's Stone,
+  Transmute, Mine, Bureaucrat and on down), which the AI has no reason to
+  buy. The swaps are listed under the buttons.
 - **Chwazi.** On an Android phone, Play has a Chwazi button at the top
   that opens the Chwazi finger chooser, so everyone puts a finger
   on the screen and it picks who goes first. Chwazi from the Play Store

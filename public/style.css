@@ -401,6 +401,9 @@ button.tiny { padding: 3px 9px; min-height: 30px; font-size: 14px; font-weight: 
 
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .hint { color: var(--dim); font-size: 15px; margin: 10px 0 0; }
+.vs-ai-swaps { margin-top: 12px; }
+.vs-ai-swaps p { margin: 0; }
+.vs-ai-swaps ul { margin: 4px 0 0; padding-left: 22px; }
 .chwazi-note { margin-top: 16px; }
 .chwazi-note summary { cursor: pointer; color: var(--gold-deep); font-weight: 600; }
 .chwazi-note p, .chwazi-note ol { margin: 8px 0 0; }

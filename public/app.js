@@ -1559,17 +1559,59 @@ function renderPlayBody() {
 // "Catapult/Rocks"); mixed piles by the pile's name ("Knights", "Augurs").
 // The Players tab keeps its last line-up, so Hard AI only has to be set once.
 
-function appKingdomList(k) {
-  return [
-    ...k.kingdomPiles.map((p) => p.card.name.split("/")[0].trim()),
+// Cards a second edition dropped (Great Hall, Mountebank...). The app sells
+// these apart, in 1st Edition packs for these five sets, so without the pack
+// it skips them and the kingdom comes up short.
+const APP_FIRST_EDITION_PACKS = new Set(["Base", "Intrigue", "Seaside", "Prosperity", "Hinterlands"]);
+const firstEditionOnly = (card) =>
+  APP_FIRST_EDITION_PACKS.has(card.set) && !card.editions.includes(2);
+
+// What goes in their place: the lowest-rated kingdom cards of all, whatever
+// they cost, from the Dominion Card Glicko on the Dominion Strategy wiki
+// (ratings as read in December 2026), so the hard AI has no reason to buy them and
+// the game plays as if the pile weren't there. Worst first. Skipped on
+// purpose: cards the app may not have (first-edition-only cards, Promos),
+// Victory cards (the AI buys those for points), and sets whose cards change
+// setup (Dark Ages brings Shelters; Prosperity, Platinum and Colony).
+const APP_FILL_INS = [
+  "Philosopher's Stone", // -4.70
+  "Transmute",           // -4.08
+  "Mine",                // -2.95
+  "Bureaucrat",          // -2.85
+  "Raider",              // -2.84
+  "Merchant Ship",       // -2.61
+  "Miser",               // -2.36
+  "Crypt",               // -2.35
+  "Harbinger",           // -2.31
+  "Herbalist",           // -2.16
+  "Treasure Map",        // -2.08
+];
+
+// The kingdom as the app's Specify Card field wants it, and which
+// first-edition piles were swapped for which fill-ins.
+function appKingdom(k) {
+  const inKingdom = new Set(k.kingdomPiles.map((p) => p.card.name));
+  const spare = APP_FILL_INS.filter((n) => !inKingdom.has(n));
+  const swaps = [];
+  const piles = k.kingdomPiles.map((p) => {
+    const name = p.card.name.split("/")[0].trim();
+    if (!firstEditionOnly(p.card) || !spare.length) return name;
+    const fill = spare.shift();
+    swaps.push({ out: p.card.name, in: fill });
+    return fill;
+  });
+  const list = [
+    ...piles,
     ...k.landscapes.map((l) => l.name),
     ...(k.ally ? [k.ally.name] : []),
     ...(k.prophecy ? [k.prophecy.name] : []),
   ].join(", ");
+  return { list, swaps };
 }
 
 function vsAiPanel() {
-  const kingdoms = state.session.kingdoms;
+  const kingdoms = state.session.kingdoms.map((k) => ({ k, ...appKingdom(k) }));
+  const many = kingdoms.length > 1;
   return el("div", { className: "panel vs-ai" },
     el("h3", { className: "panel-title", textContent: "Play the hard AI" }),
     el("p", { className: "hint", textContent:
@@ -1578,13 +1620,24 @@ function vsAiPanel() {
       el("li", { textContent: "New Game → Players: you and Hard AI (it remembers this)." }),
       el("li", { textContent: "Kingdom → Clear, tap Specify Card and paste." }),
       el("li", { textContent: "Play." })),
-    el("div", { className: "actions" }, ...kingdoms.map((k) => el("button", {
+    el("div", { className: "actions" }, ...kingdoms.map(({ k, list }) => el("button", {
       className: "primary",
-      textContent: kingdoms.length > 1 ? `Copy Kingdom ${k.index}` : "Copy the kingdom",
-      onclick: (e) => copyToClipboard(appKingdomList(k), e.currentTarget),
+      textContent: many ? `Copy Kingdom ${k.index}` : "Copy the kingdom",
+      onclick: (e) => copyToClipboard(list, e.currentTarget),
     }))),
+    ...kingdoms.filter((x) => x.swaps.length).map(({ k, swaps }) =>
+      el("div", { className: "hint vs-ai-swaps" },
+        el("p", { textContent: `${many ? `Kingdom ${k.index}: f` : "F"}ill-ins for `
+          + "first-edition cards the app only has with its 1st Edition packs:" }),
+        el("ul", {}, ...swaps.map((s) =>
+          el("li", {}, el("s", { textContent: s.out }), ` → ${s.in}`))))),
+    kingdoms.some((x) => x.swaps.length) ? el("p", { className: "hint", textContent:
+      "The fill-ins are the lowest-rated cards in Dominion (Dominion Card "
+      + "Glicko), so the AI shouldn't buy them and the game plays as if the "
+      + "pile weren't there. If you own the 1st Edition pack, put the real card "
+      + "back on the Kingdom tab." }) : null,
     el("p", { className: "hint", textContent:
-      "The app skips any card from an expansion it doesn't have." }));
+      "The app skips any card it doesn't have." }));
 }
 
 // Everything a table lays out besides the piles: the starting deck, mats and
