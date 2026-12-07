@@ -1,6 +1,10 @@
 # What's new
 
 ## A new look, made for a phone
+- **Scan a QR code** on Home opens the camera inside the app and loads the
+  setup another phone is showing. An iPhone opens a scanned link in
+  Safari, never in the app added to the Home Screen, so this is how a
+  shared setup gets into the app there.
 - **Play the hard AI.** The foot of Play has a Copy button for each
   kingdom. It copies the kingdom as a list the Dominion app takes: in the
   app, New Game → Kingdom → Clear, tap Specify Card and paste, and every

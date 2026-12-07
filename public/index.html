@@ -73,6 +73,10 @@
     <circle cx="8.5" cy="9.5" r="2" fill="currentColor"/>
     <path fill="currentColor" d="M4 18l5.5-5.5 3.5 3.5 2.5-2.5L20 18z"/>
   </symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24">
+    <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path fill="currentColor" d="M7 7h4v4H7zm6 0h4v4h-4zM7 13h4v4H7zm7 1h3v3h-3z"/>
+  </symbol>
   <symbol id="i-play" viewBox="0 0 24 24">
     <path fill="currentColor" d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6z"/>
     <path style="fill: var(--play-tri, #fff)" d="m10.5 8 5 4-5 4z" opacity=".95"/>
@@ -142,6 +146,15 @@
 
     <button id="btnGenerate" class="primary big">Generate</button>
     <p class="hint" id="poolHint"></p>
+
+    <button id="btnScan" class="settings-link" hidden>
+      <svg><use href="#i-scan"/></svg>
+      <span class="settings-text">
+        <strong>Scan a QR code</strong>
+        <span>Open a setup shown on another phone</span>
+      </span>
+      <span class="chev">›</span>
+    </button>
 
     <button id="btnHomeSettings" class="settings-link">
       <svg><use href="#i-gear"/></svg>
@@ -408,6 +421,16 @@
   <div id="qrCode" class="qr-code"></div>
   <p class="qr-caption">Scan to open this setup</p>
   <p id="qrUrl" class="qr-url"></p>
+  <p class="qr-url">Have the app on an iPhone? Scan with <em>Scan a QR code</em> on its Home screen, not the Camera app.</p>
+</div>
+
+<!-- The camera, for scanning another phone's QR code from inside the app.
+     An iPhone opens a scanned link in Safari, never in the installed app, so
+     this is how a setup gets into the app there. -->
+<div id="scanScreen" class="scan-screen" role="dialog" aria-modal="true" aria-label="Scan a QR code" hidden>
+  <button id="btnScanClose" class="qr-close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  <video id="scanVideo" class="scan-video" playsinline muted></video>
+  <p id="scanCaption" class="scan-caption">Point at the QR code on the other phone</p>
 </div>
 
 <div id="toast" hidden></div>

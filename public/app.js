@@ -218,6 +218,11 @@ window.addEventListener("popstate", (e) => {
     closeQr();
     if (e.state?.view === state.view) return;
   }
+  // The same for the camera.
+  if (!$("#scanScreen").hidden) {
+    closeScanner();
+    if (e.state?.view === state.view) return;
+  }
   navDepth = e.state?.depth ?? 0;
   show(e.state?.view || "generate", { fromHistory: true });
 });
@@ -718,6 +723,79 @@ function wireQr() {
   });
 }
 
+// ── Scanning a QR code from inside the app ──────────────────────────────────
+//
+// An iPhone opens a scanned link in Safari, never in an app added to the Home
+// Screen, and Safari keeps its own storage, so the setup never reaches the
+// app. Scanning from inside the app gets round that. The reader is Nimiq's
+// qr-scanner (MIT, in vendor/), loaded only when the camera opens; it uses the
+// phone's own barcode reader where there is one and its worker elsewhere.
+// Only this site's own setup links are followed.
+
+let scanner = null;
+
+function scannedSetup(text) {
+  let url;
+  try { url = new URL(text, window.location.href); } catch { return null; }
+  if (url.origin !== window.location.origin) return null;
+  if (/^\/t\/[a-z0-9]+$/i.test(url.pathname)) return url;
+  if (url.pathname === "/" && url.hash.startsWith("#g=")) return url;
+  return null;
+}
+
+async function openScanner() {
+  $("#scanCaption").textContent = "Point at the QR code on the other phone";
+  $("#scanScreen").hidden = false;
+  document.body.classList.add("qr-open");
+  history.pushState({ ...history.state, scan: true }, "");
+  try {
+    const { default: QrScanner } = await import("./vendor/qr-scanner/qr-scanner.min.js");
+    if ($("#scanScreen").hidden) return;   // closed while it loaded
+    let done = false;
+    scanner = new QrScanner($("#scanVideo"), ({ data }) => {
+      if (done) return;
+      const url = scannedSetup(data);
+      if (!url) {
+        $("#scanCaption").textContent = "That isn't a Kingdom Builder setup";
+        return;
+      }
+      done = true;
+      $("#scanCaption").textContent = "Opening…";
+      scanner.stop();
+      // A tiny link goes to the server, which sends it on as #g=…; a full
+      // link only changes the hash, so load it afresh to open it.
+      if (url.hash) {
+        history.replaceState(null, "", url.pathname + url.hash);
+        window.location.reload();
+      } else {
+        window.location.assign(url.href);
+      }
+    }, { returnDetailedScanResult: true, preferredCamera: "environment", maxScansPerSecond: 10 });
+    await scanner.start();
+  } catch (err) {
+    console.warn("Camera:", err);
+    $("#scanCaption").textContent = /denied|NotAllowed/i.test(String(err?.name || err))
+      ? "The camera is blocked. Allow it for this site in the phone's settings."
+      : "Could not start the camera.";
+  }
+}
+
+function closeScanner() {
+  if (scanner) { scanner.destroy(); scanner = null; }
+  $("#scanScreen").hidden = true;
+  document.body.classList.remove("qr-open");
+}
+
+function wireScanner() {
+  $("#btnScan").hidden = !navigator.mediaDevices?.getUserMedia;
+  $("#btnScan").onclick = openScanner;
+  const close = () => (history.state?.scan ? history.back() : closeScanner());
+  $("#btnScanClose").onclick = close;
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("#scanScreen").hidden) close();
+  });
+}
+
 function showShareBox(link, button) {
   let box = button.nextElementSibling;
   if (!box || !box.classList.contains("share-box")) {
@@ -742,6 +820,7 @@ function wirePickList() {
   $("#btnTinyPick").onclick = (e) => copyTinyLink(e.currentTarget);
   $("#btnQrPick").onclick = (e) => showTinyQr(e.currentTarget);
   wireQr();
+  wireScanner();
   $("#segBox").onclick = () => { state.pickView = "box"; save(); renderPickList(); };
   $("#segList").onclick = () => { state.pickView = "list"; save(); renderPickList(); };
 }

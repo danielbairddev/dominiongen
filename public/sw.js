@@ -7,6 +7,7 @@ const SHELL = [
   "/", "/index.html", "/style.css", "/themes.css", "/app.js", "/engine.js",
   "/picklist.js", "/qr.js", "/data/cards.json", "/manifest.webmanifest",
   "/app-icons/icon-192.png", "/img/chwazi.png",
+  "/vendor/qr-scanner/qr-scanner.min.js", "/vendor/qr-scanner/qr-scanner-worker.min.js",
   "/fonts/cinzel-latin-600-normal.woff2", "/fonts/cinzel-latin-800-normal.woff2",
   "/fonts/crimson-pro-latin-400-italic.woff2", "/fonts/crimson-pro-latin-400-normal.woff2",
   "/fonts/crimson-pro-latin-600-normal.woff2", "/fonts/crimson-pro-latin-700-normal.woff2",
