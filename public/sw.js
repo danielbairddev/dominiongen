@@ -31,6 +31,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || url.origin !== location.origin) return;
   // Tiny links and the health check are the server's business.
   if (url.pathname.startsWith("/t/") || url.pathname === "/healthz") return;
+  // Game Night Stats is a separate app that Caddy serves at /stats/.
+  if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return;
 
   if (url.pathname.startsWith("/art/")) {
     e.respondWith(caches.open(CACHE).then(async (c) => {
