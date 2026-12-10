@@ -86,7 +86,8 @@ eq("standard kingdom pile is 10", size("Village", 4), 10);
 {
   const g = generateSession(db, { owned: [{ set: "Base", edition: 2 }], kingdoms: [{ players: 2 }], seed: 42 }).kingdoms[0];
   eq("10 kingdom piles", g.kingdomPiles.length, 10);
-  eq("7 base piles", g.basicPiles.length, 7);
+  const witch = g.kingdomPiles.some((p) => p.card.name === "Witch");
+  eq("6 base piles, plus Curse only with Witch", g.basicPiles.length, witch ? 7 : 6);
   ok("every pile has a size", g.kingdomPiles.every((p) => p.size > 0));
   eq("starting deck", g.startingDeck, "7 Copper + 3 Estate");
   ok("no landscapes from Base alone", g.landscapes.length === 0);
@@ -96,7 +97,7 @@ eq("standard kingdom pile is 10", size("Village", 4), 10);
 
 // Sweep many seeds with everything owned and assert the invariants hold.
 let sawBane = 0, sawAlly = 0, sawProphecy = 0, sawTrait = 0, sawColony = 0, sawShelters = 0;
-let sawPotion = 0, sawRuins = 0, sawHeirloom = 0, sawArmy = 0;
+let sawPotion = 0, sawRuins = 0, sawHeirloom = 0, sawArmy = 0, sawCurse = 0, sawNoCurse = 0;
 const N = 400;
 for (let s = 0; s < N; s++) {
   const session = generateSession(db, { owned: ALL, kingdoms: [{ players: 4 }], seed: s, maxLandscapes: 2 });
@@ -105,6 +106,13 @@ for (let s = 0; s < N; s++) {
   const types = new Set(g.kingdomPiles.flatMap((p) => p.card.types));
 
   ok("max 2 landscapes", g.landscapes.length <= 2, `seed ${s} had ${g.landscapes.length}`);
+
+  // Curse is only out when something on the board hands Curses out.
+  const curseOut = g.basicPiles.some((p) => p.card.name === "Curse");
+  if (curseOut) sawCurse++; else sawNoCurse++;
+  if (names.has("Witch") || names.has("Mountebank") || names.has("Sea Hag")) {
+    ok("a Curser brings the Curse pile", curseOut, `seed ${s}`);
+  }
 
   // Young Witch -> a Bane pile costing $2-$3, in the Supply.
   if (names.has("Young Witch")) {
@@ -224,6 +232,8 @@ ok("sweep saw a Trait", sawTrait > 0);
 ok("sweep saw Colony", sawColony > 0);
 ok("sweep saw Shelters", sawShelters > 0);
 ok("sweep saw Potion", sawPotion > 0);
+ok("sweep saw a Curse pile", sawCurse > 0);
+ok("sweep saw a game without Curses", sawNoCurse > 0);
 ok("sweep saw Ruins", sawRuins > 0);
 ok("sweep saw Heirlooms", sawHeirloom > 0);
 ok("Colony stays uncommon", sawColony < N / 2, `${sawColony}/${N}`);

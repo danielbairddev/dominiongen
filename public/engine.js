@@ -283,11 +283,19 @@ function companionCards(db, cardsInUse) {
 
 // ── 5. Basic supply & heirlooms ──────────────────────────────────────────────
 
-// The seven that are in every single game, so they live on the table rather
-// than being fetched. Potion, Platinum, Colony, Ruins and Shelters are basic
-// cards too, but they are conditional -- those do have to be fetched.
-export const ALWAYS_OUT_BASICS = ["Copper", "Silver", "Gold", "Estate", "Duchy", "Province", "Curse"];
+// The six that are in every single game, so they live on the table rather
+// than being fetched. Curse, Potion, Platinum, Colony, Ruins and Shelters are
+// basic cards too, but they are conditional -- those do have to be fetched.
+export const ALWAYS_OUT_BASICS = ["Copper", "Silver", "Gold", "Estate", "Duchy", "Province"];
 const DEFAULT_BASIC = ALWAYS_OUT_BASICS;
+const GIVES_CURSE = /\bCurses?\b/;
+
+// Whether anything on the board can hand out a Curse: a card's own text, or
+// a card inside one of its mixed piles (Hexes, Wizards, Catapult/Rocks...).
+export function boardGivesCurses(db, cards) {
+  return cards.some((c) => c.name !== "Curse" && (GIVES_CURSE.test(c.instructions || "")
+    || pileComponents(db, c).some((p) => GIVES_CURSE.test(p.instructions || ""))));
+}
 const HEIRLOOM = /Heirloom: (.*)$/m;
 export const SHELTER_NAMES = ["Hovel", "Necropolis", "Overgrown Estate"];
 
@@ -606,6 +614,8 @@ function resolveKingdom(db, owned, board, players, opts, rng, claimed) {
   // ── 5. Basic supply & heirlooms ──
   const heirloomList = heirlooms(db, cardsInUse);
   const basicNames = DEFAULT_BASIC.slice();
+  if (boardGivesCurses(db, [...cardsInUse, ...nonSupply, ...blackMarket,
+    ...heirloomList.map((h) => h.heirloom)])) basicNames.push("Curse");
   if (cardsInUse.some((c) => c.cost.potion)) basicNames.push("Potion");
   if (useColony) basicNames.push("Platinum", "Colony");
   if (cardsInUse.some((c) => has(c, "Looter"))) basicNames.push("Ruins");

@@ -53,7 +53,7 @@ const state = {
   playArt: true,
   // The box layout editor is a one-time setup most players never need.
   showBoxes: false,
-  // Copper through Curse are out every game, so lighting them up is noise.
+  // Copper through Province are out every game, so lighting them up is noise.
   highlightBasics: false,
   theme: "victory",
   // Dark mode is its own switch and the default. A saved value only counts
@@ -1183,8 +1183,14 @@ function appendBaseCardTable(body, pl, { tickable = false } = {}) {
   for (const r of pl.baseCards) {
     // A row splits only when two tables genuinely need different numbers --
     // heirlooms change the Copper count, Shelters the Estates.
+    // A conditional card (Curse, Potion...) that only some tables need says
+    // which ones, so the other tables don't count one out for nothing.
+    const some = multi && r.perKingdom.length < state.session.kingdoms.length;
     const lines = r.uniform
-      ? [{ label: r.name, counts: r.counts }]
+      ? [{
+        label: some ? `${r.name} (${r.perKingdom.map((k) => `K${k.kingdom}`).join(", ")})` : r.name,
+        counts: r.counts,
+      }]
       : r.perKingdom.map((k) => ({
         // The reason, where there is one, is the whole point of the split.
         label: `${r.name} (K${k.kingdom}${k.reason ? `, ${k.reason}` : ""})`,
