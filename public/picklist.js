@@ -88,7 +88,8 @@ function knownTray(set, owned) {
 // 19: Allies measured.
 // 20: Base 2E confirmed by photo; its last two compartment walls drawn.
 // 21: Renaissance re-measured; its token, cube and blank compartments drawn.
-export const BOX_MAP_VERSION = 21;
+// 22: Farm goes by its first-edition name, Harem.
+export const BOX_MAP_VERSION = 22;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -116,9 +117,10 @@ function blank(set, n) {
 
 export const KNOWN_LAYOUTS = {
   // Intrigue 1st edition, from a photograph. Its Victory kingdom piles --
-  // Great Hall, Nobles, Duke and the card the tray calls Harem, since
-  // renamed Farm -- are parked with the base Victory cards rather than left
-  // in the alphabetical run, exactly as Gardens is in the Dominion tray.
+  // Great Hall, Nobles, Duke and Harem (the app keeps its first-edition name
+  // rather than the later Farm) -- are parked with the base Victory cards
+  // rather than left in the alphabetical run, exactly as Gardens is in the
+  // Dominion tray.
   "Intrigue/1": {
     columns: 2,
     fill: "column",
@@ -132,9 +134,9 @@ export const KNOWN_LAYOUTS = {
       "Saboteur", "Scout", "Secret Chamber", "Shanty Town", "Steward",
       "Swindler",
       "Torturer", "Trading Post", "Tribute", "Upgrade", "Wishing Well",
-      "Great Hall", "Nobles", "\u00b7 Randomizers (Intrigue)", "Farm", "Duke",
+      "Great Hall", "Nobles", "\u00b7 Randomizers (Intrigue)", "Harem", "Duke",
     ],
-    gaps: ["Masquerade", "Saboteur", "Great Hall", "Farm"],
+    gaps: ["Masquerade", "Saboteur", "Great Hall", "Harem"],
   },
 
   // Prosperity 1st edition, from a photograph. Strictly alphabetical; it has
