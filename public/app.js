@@ -9,7 +9,7 @@ import {
   SUN_TOKENS, DEFAULT_OPTIONS,
 } from "./engine.js";
 import {
-  seedBoxMap, buildPickList, collectWanted, boxRows, boxLanes, slotDisplay,
+  seedBoxMap, buildPickList, collectWanted, stackParts, boxRows, boxLanes, slotDisplay,
   PLAYER_COUNTS,
   isComponentSlot, KNOWN_TRAYS, KNOWN_LAYOUTS,
   DEFAULT_GEOMETRY, BOX_MAP_VERSION, BOX_ORDERS, DEFAULT_BOX_ORDER,
@@ -863,7 +863,6 @@ function renderBoxView(body) {
 
     for (const slot of box.slots) {
       const entry = isComponentSlot(slot) ? undefined : wanted.get(slot);
-      const isDone = !!checks[slot];
       const { label, set, group, component, blank: isBlank } = slotDisplay(db, slot);
       // An unlabelled compartment: the tray has one there, so the lane needs
       // a cell, but there is nothing to write in it and nothing to pull.
@@ -875,48 +874,55 @@ function renderBoxView(body) {
       }
 
       const guessed = component && (box.estimatedSlots || []).includes(slot);
-      const cell = el("div", {
-        className: "cell" + (entry ? " want" : "") + (isDone ? " done" : "")
-          + (component ? " component" : "") + (guessed ? " guessed" : ""),
-        title: component
-          ? `${label} — a tray compartment, not a pile`
-            + (guessed ? ". Its position here is estimated." : "")
-          : slot,
-      });
-      if (!component) cell.append(setBadge(set));
+      // Usually one cell per slot; a landscape stack serving several tables
+      // gets one per table, each naming that table's cards.
+      const parts = entry ? stackParts(slot, entry, group) : [{ key: slot }];
+      parts.forEach((part, i) => {
+        const isDone = !!checks[part.key];
+        const cell = el("div", {
+          className: "cell" + (entry ? " want" : "") + (isDone ? " done" : "")
+            + (component ? " component" : "") + (guessed ? " guessed" : ""),
+          title: component
+            ? `${label} — a tray compartment, not a pile`
+              + (guessed ? ". Its position here is estimated." : "")
+            : slot,
+        });
+        if (!component) cell.append(setBadge(set));
 
-      if (entry) {
-        const ks = [...entry.kingdoms].sort((a, b) => a - b);
-        // A colour band per kingdom down the left edge of the cell, and the
-        // whole slot washed in that kingdom's colour.
-        cell.style.setProperty("--bands", bandGradient(ks));
-        cell.style.setProperty("--ktint", tintFor(ks));
-        if (ks.length) cell.classList.add("tinted");
-        // For a landscape stack, name the cards to pull out of it.
-        const cards = [...entry.cards].sort((a, b) => a.localeCompare(b));
-        const pull = group || cards.length > 1 || cards[0] !== label
-          ? cards.join(", ") : "";
-        cell.append(
-          el("span", { className: "cell-main" },
-            el("span", { className: "cell-name", textContent: label }),
-            pull ? el("span", { className: "cell-pull", textContent: pull }) : null,
-          ),
-          el("span", { className: "cell-ks" }, ...ks.map(kchip)),
-        );
-        cell.onclick = () => togglePile(slot, !checks[slot]);
-      } else {
-        cell.append(el("span", { className: "cell-main" },
-          el("span", { className: "cell-name", textContent: label })));
-      }
-      if (breaks.has(slot)) cell.classList.add("after-gap");
-      (laneOf.get(slot) || laneEls[laneEls.length - 1]).append(cell);
+        if (entry) {
+          const ks = part.kingdoms;
+          // A colour band per kingdom down the left edge of the cell, and the
+          // whole slot washed in that kingdom's colour.
+          cell.style.setProperty("--bands", bandGradient(ks));
+          cell.style.setProperty("--ktint", tintFor(ks));
+          if (ks.length) cell.classList.add("tinted");
+          // For a landscape stack, name the cards to pull out of it.
+          const cards = part.cards;
+          const pull = group || cards.length > 1 || cards[0] !== label
+            ? cards.join(", ") : "";
+          cell.append(
+            el("span", { className: "cell-main" },
+              el("span", { className: "cell-name", textContent: label }),
+              pull ? el("span", { className: "cell-pull", textContent: pull }) : null,
+            ),
+            el("span", { className: "cell-ks" }, ...ks.map(kchip)),
+          );
+          cell.onclick = () => togglePile(part.key, !checks[part.key]);
+        } else {
+          cell.append(el("span", { className: "cell-main" },
+            el("span", { className: "cell-name", textContent: label })));
+        }
+        if (i === 0 && breaks.has(slot)) cell.classList.add("after-gap");
+        (laneOf.get(slot) || laneEls[laneEls.length - 1]).append(cell);
+      });
     }
     // A tray's lanes are the same length; the short one just has empty
     // compartments. Pad so the box looks like a box rather than a ragged list.
-    const deepest = Math.max(...lanes.map((l) => l.length));
-    lanes.forEach((slots, i) => {
-      for (let n = slots.length; n < deepest; n++) {
-        laneEls[i].append(el("div", { className: "cell empty" }));
+    // Counted in cells, since a split landscape stack takes more than one.
+    const deepest = Math.max(...laneEls.map((l) => l.children.length));
+    laneEls.forEach((laneEl) => {
+      for (let n = laneEl.children.length; n < deepest; n++) {
+        laneEl.append(el("div", { className: "cell empty" }));
       }
     });
 

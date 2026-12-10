@@ -792,6 +792,35 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   ok("no stray Horn slot", !wanted.has("Horn"));
 }
 
+// ── A landscape stack shared by two tables ──────────────────────────
+//
+// Each set's Ways are one stack, so a Way for each table comes out of the
+// same slot. The pick list splits it into a row per table, so each row says
+// which Way goes where.
+{
+  const board = (kingdom, landscapes) => ({ players: 4, board: {
+    kingdom: kingdom.map((n) => db.byName.get(n)),
+    landscapes: landscapes.map((n) => db.byName.get(n)),
+  } });
+  const session = generateSession(db, {
+    owned: ALL, seed: 1,
+    kingdoms: [
+      board(["Village", "Market", "Smithy", "Militia", "Moat",
+        "Cellar", "Laboratory", "Festival", "Library", "Chapel"], ["Way of the Owl"]),
+      board(["Artisan", "Bandit", "Bureaucrat", "Council Room", "Gardens",
+        "Harbinger", "Merchant", "Mine", "Moneylender", "Poacher"], ["Way of the Camel"]),
+    ],
+  });
+  const slot = slotFor(db.byName.get("Way of the Owl"));
+  const ways = buildPickList(db, session, seedBoxMap(db, ALL, "per-set"))
+    .boxes.flatMap((b) => b.rows).filter((r) => r.slotKey.startsWith(slot));
+  eq("the shared Ways stack splits into a row per table", ways.length, 2);
+  eq("each row goes to one table, with its own Way",
+    ways.map((r) => `K${r.kingdoms.join(",")}:${r.cards.join(",")}`).join(" "),
+    "K1:Way of the Owl K2:Way of the Camel");
+  eq("each row is ticked on its own", new Set(ways.map((r) => r.slotKey)).size, 2);
+}
+
 // ── The Renaissance tray's own compartments ─────────────────────────
 //
 // Re-measured from research/trays/renaissance.jpg, this time with the

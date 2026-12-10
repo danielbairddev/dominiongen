@@ -833,11 +833,18 @@ export function collectWanted(db, session, { basics = "none" } = {}) {
     const card = db.byName.get(cardName);
     const slot = slotFor(card) || cardName;
     if (!wanted.has(slot)) {
-      wanted.set(slot, { kingdoms: new Set(), notes: new Set(), cards: new Set() });
+      wanted.set(slot, {
+        kingdoms: new Set(), notes: new Set(), cards: new Set(), cardKingdoms: new Map(),
+      });
     }
     const e = wanted.get(slot);
     e.kingdoms.add(kingdom);
     e.cards.add(cardName);
+    // A landscape stack can serve several tables at once -- an Event for one,
+    // a Way for another -- so each card remembers which table it goes to,
+    // and stackParts can split the stack into a row per table.
+    if (!e.cardKingdoms.has(cardName)) e.cardKingdoms.set(cardName, new Set());
+    e.cardKingdoms.get(cardName).add(kingdom);
     if (note) e.notes.add(note);
     const handling = handlingNote(card);
     if (handling) e.notes.add(handling);
@@ -855,6 +862,21 @@ export function collectWanted(db, session, { basics = "none" } = {}) {
   return wanted;
 }
 
+// The rows a wanted slot is pulled as. A landscape stack serving several
+// tables -- an Event for K1, a Way for K2 -- splits into one row per table,
+// each naming only that table's cards, so nobody has to work out which card
+// goes where. Each row is ticked on its own, under its own key.
+export function stackParts(slot, entry, group) {
+  const ks = [...entry.kingdoms].sort((a, b) => a - b);
+  const cards = [...entry.cards].sort((a, b) => a.localeCompare(b));
+  if (!group || ks.length < 2) return [{ key: slot, kingdoms: ks, cards }];
+  return ks.map((k) => ({
+    key: `${slot} · K${k}`,
+    kingdoms: [k],
+    cards: cards.filter((n) => entry.cardKingdoms.get(n).has(k)),
+  }));
+}
+
 export function buildPickList(db, session, boxMap) {
   const wanted = collectWanted(db, session);
   const boxes = boxMap.boxes.map((box) => ({ name: box.name, rows: [] }));
@@ -864,20 +886,22 @@ export function buildPickList(db, session, boxMap) {
     const card = db.byName.get(slot);
     const where = locate(boxMap, slot);
     const { label, set, group } = slotDisplay(db, slot);
-    const cards = [...entry.cards].sort((a, b) => a.localeCompare(b));
-    const row = {
-      name: label,
-      slotKey: slot,
-      // For a landscape stack, which cards to pull out of it.
-      cards: group || cards.length > 1 || cards[0] !== label ? cards : [],
-      cost: card ? card.cost : null,
-      set,
-      kingdoms: [...entry.kingdoms].sort((a, b) => a - b),
-      notes: [...entry.notes],
-      slot: where ? where[1] : -1,
-    };
-    if (where) boxes[where[0]].rows.push(row);
-    else unplaced.push(row);
+    for (const part of stackParts(slot, entry, group)) {
+      const { cards } = part;
+      const row = {
+        name: label,
+        slotKey: part.key,
+        // For a landscape stack, which cards to pull out of it.
+        cards: group || cards.length > 1 || cards[0] !== label ? cards : [],
+        cost: card ? card.cost : null,
+        set,
+        kingdoms: part.kingdoms,
+        notes: [...entry.notes],
+        slot: where ? where[1] : -1,
+      };
+      if (where) boxes[where[0]].rows.push(row);
+      else unplaced.push(row);
+    }
   }
 
   for (const box of boxes) box.rows.sort((a, b) => a.slot - b.slot);
