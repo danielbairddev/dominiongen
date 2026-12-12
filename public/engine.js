@@ -589,18 +589,22 @@ function resolveKingdom(db, owned, board, players, opts, rng, claimed) {
 
   // ── Colony / Shelters determination ──
   // "choose a random Kingdom card being used, and if it is from Prosperity,
-  // use Platinum and Colony" -- landscapes are skipped for this draw.
-  const randomPile = pick(board.kingdom, rng);
+  // use Platinum and Colony" -- landscapes are skipped for this draw. Each
+  // question gets its own randomizer: the first card turned decides
+  // Shelters, a different second card decides Colony. Sharing one card
+  // would tie them, so a Dark Ages hit could never also be a Prosperity one.
+  const [sheltersPile, colonyPile] = shuffled(board.kingdom, rng);
   const ownsProsperity = owned.some((o) => o.set === "Prosperity");
   const ownsDarkAges = owned.some((o) => o.set === "Dark Ages");
-  const useColony = board.useColony != null
-    ? board.useColony
-    : ownsProsperity && randomPile.set === "Prosperity";
   const darkAgesPiles = board.kingdom.filter((c) => c.set === "Dark Ages").length;
   const useShelters = board.useShelters != null
     ? board.useShelters
     // all-Dark Ages kingdoms always use Shelters; otherwise proportional.
-    : ownsDarkAges && (darkAgesPiles === KINGDOM_PILE_COUNT || randomPile.set === "Dark Ages");
+    : ownsDarkAges && (darkAgesPiles === KINGDOM_PILE_COUNT
+      || sheltersPile?.set === "Dark Ages");
+  const useColony = board.useColony != null
+    ? board.useColony
+    : ownsProsperity && (colonyPile ?? sheltersPile)?.set === "Prosperity";
 
   // ── 4. Non-supply piles ──
   const allKingdomCards = supplyKingdom.map((p) => p.card)

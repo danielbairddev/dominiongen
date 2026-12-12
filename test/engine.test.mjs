@@ -792,6 +792,29 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   ok("no stray Horn slot", !wanted.has("Horn"));
 }
 
+// ── Shelters and Colony each get their own randomizer ──────────────
+//
+// One card decides Shelters, a different card decides Colony. With half the
+// kingdom from each set, a shared card could never give both; two cards do,
+// about a quarter of the time.
+{
+  const from = (set) => db.kingdom.filter((c) => c.set === set).slice(0, 5);
+  const kingdom = [...from("Dark Ages"), ...from("Prosperity")];
+  let both = 0, shelters = 0, colony = 0;
+  const N = 200;
+  for (let seed = 1; seed <= N; seed++) {
+    const g = generateSession(db, {
+      owned: ALL, seed, kingdoms: [{ players: 4, board: { kingdom, landscapes: [] } }],
+    }).kingdoms[0];
+    if (g.useShelters) shelters++;
+    if (g.useColony) colony++;
+    if (g.useShelters && g.useColony) both++;
+  }
+  ok("a 5/5 kingdom sometimes gets Shelters and Colony together", both > 0, `${both}/${N}`);
+  ok("Shelters about half the time", shelters > N * 0.35 && shelters < N * 0.65, `${shelters}/${N}`);
+  ok("Colony about half the time", colony > N * 0.35 && colony < N * 0.65, `${colony}/${N}`);
+}
+
 // ── A landscape stack shared by two tables ──────────────────────────
 //
 // Each set's Ways are one stack, so a Way for each table comes out of the
