@@ -8,6 +8,7 @@ import {
   ART_CACHE, FETCH_GAP_MS, artFileName, wikiUrls, cachePath, download,
 } from "./lib/art.mjs";
 import { createLinkStore, validHash, DEFAULT_MAX } from "./lib/links.mjs";
+import { serveHarbor } from "./lib/harbor.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, "public");
@@ -206,6 +207,12 @@ http.createServer(async (req, res) => {
 
   if (url.pathname.startsWith("/t/")) {
     return followTinyLink(decodeURIComponent(url.pathname.slice("/t/".length)), res);
+  }
+
+  // The old-fashioned face of the app, rendered on the server. Its own
+  // path prefix, so no route above or below it changes.
+  if (url.pathname === "/harbor" || url.pathname.startsWith("/harbor/")) {
+    if (!/\.[a-z0-9]+$/i.test(url.pathname)) return serveHarbor(req, res, url, ROOT);
   }
 
   if (url.pathname.startsWith("/art/")) {

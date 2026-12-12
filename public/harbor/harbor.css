@@ -263,3 +263,22 @@ tr.hitrow td { background: #fff3b0 !important; }
 .qrbox svg { width: 190px; height: 190px; display: block; image-rendering: pixelated; }
 .ctext { font-weight: normal; font-size: 10px; color: #4a453c; margin-top: 2px; line-height: 1.4; }
 .mark { font-weight: normal; font-size: 10px; color: #8a6a1e; }
+
+/* ── controls that are really form buttons ─────────────────────────────── */
+.inlineform { display: inline; }
+.tickbtn {
+  width: 16px; height: 16px; padding: 0; cursor: pointer;
+  font: bold 11px Tahoma, sans-serif; color: #2f6b22; line-height: 1;
+  background: #fff;
+  border: 2px solid; border-color: #6b6358 #fffdf4 #fffdf4 #6b6358;
+}
+.tickbtn.on { background: #d6e3cc; }
+.tickbtn:hover { background: #fffbe2; }
+td.bc .cellbtn {
+  background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+  font: bold 10px Tahoma, Verdana, sans-serif; color: #42300a;
+  text-align: left; width: auto; max-width: 100%;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+td.bc.done .cellbtn { color: #3b5a2c; text-decoration: line-through; }
+td.bc .cellbtn:hover { color: #a82a1b; }

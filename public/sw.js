@@ -33,6 +33,10 @@ self.addEventListener("fetch", (e) => {
   if (url.pathname.startsWith("/t/") || url.pathname === "/healthz") return;
   // Game Night Stats is a separate app that Caddy serves at /stats/.
   if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return;
+  // The old-fashioned face at /harbor is rendered per request from a cookie,
+  // so caching a copy of it here would hand the next visit somebody else's
+  // deal. The server can have it.
+  if (url.pathname === "/harbor" || url.pathname.startsWith("/harbor/")) return;
 
   if (url.pathname.startsWith("/art/")) {
     e.respondWith(caches.open(CACHE).then(async (c) => {
