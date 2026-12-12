@@ -223,7 +223,12 @@ http.createServer(async (req, res) => {
   }
 
   let rel = decodeURIComponent(url.pathname);
-  if (rel === "/" || rel === "") rel = "/index.html";
+  // A directory asks for its index. "/" has always meant /index.html; a
+  // folder one level down means the same thing, and without this it 404s,
+  // so a link to a folder has to spell out index.html. Paths that do not
+  // end in a slash are untouched, so nothing that resolved before changes.
+  if (rel === "") rel = "/";
+  if (rel.endsWith("/")) rel += "index.html";
 
   // Resolve inside PUBLIC only.
   const file = path.join(PUBLIC, path.normalize(rel));
@@ -240,6 +245,15 @@ http.createServer(async (req, res) => {
     });
     res.end(body);
   } catch {
+    // A folder asked for without its trailing slash. Serving the index
+    // here would be wrong -- the page's own links are relative, so they
+    // would resolve one level too high -- so send the browser to the
+    // slashed form and let it ask again.
+    try {
+      await readFile(path.join(file, "index.html"));
+      res.writeHead(301, { location: url.pathname + "/" + (url.search || "") });
+      return res.end();
+    } catch { /* not a folder either; fall through to the 404 */ }
     res.writeHead(404, { "content-type": "text/plain" });
     res.end("Not found");
   }
