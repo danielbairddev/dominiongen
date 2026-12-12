@@ -12,3 +12,6 @@ node_modules/
 
 # Short-link store when running locally; the server keeps its own.
 data/
+
+# Blown-up copies of the pixel art, for looking at while drawing it.
+.art-preview/
