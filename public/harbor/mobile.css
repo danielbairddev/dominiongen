@@ -1,0 +1,111 @@
+/* The small edition.
+   This is a second stylesheet, not a set of media queries in the first one.
+   A site of this age that worked on a handset did it by serving a different
+   page, and the server here already picks which one you get -- so the rule
+   below never has to ask the browser how wide it is. Nothing in this file
+   reflows; it is simply a narrower set of measurements for a narrower page.
+
+   What does NOT change: the colours, Tahoma, the bevels, the hard shadows,
+   the aliasing. A phone edition of one of these sites looked like the site. */
+
+body.m {
+  padding: 0;
+  /* The stone tile is 48px across and reads as noise at phone scale, so the
+     small edition takes the flat colour under it. */
+  background-image: none;
+  background-color: #6b6459;
+}
+
+/* ── Masthead ──────────────────────────────────────────────────────────── */
+.mhead {
+  background: #1b4f85 url(../img/harbor/stone.png) repeat;
+  border-bottom: 2px solid #0c2a49;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+.mhead img { vertical-align: middle; }
+.mtitle {
+  color: #ffe9a8; font: bold 15px Tahoma, Verdana, sans-serif;
+  vertical-align: middle; margin-left: 6px;
+  text-shadow: 1px 1px 0 #06203c;
+}
+
+/* ── Navigation ────────────────────────────────────────────────────────────
+   Every page, listed, always. No drawer, no menu button, nothing that opens:
+   the whole map of the site is on screen at all times, which is the single
+   biggest difference between this and a modern phone layout. Two rows of
+   four is enough for seven pages. */
+.mnav {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: #0c2a49; gap: 1px; padding: 1px;
+}
+.mnav a.mtab {
+  display: block; text-align: center; padding: 7px 2px;
+  background: #2a6ba8; color: #dce9f6; text-decoration: none;
+  font: bold 11px Tahoma, Verdana, sans-serif;
+  border: 1px solid; border-color: #5b9ad4 #124a7d #124a7d #5b9ad4;
+}
+.mnav a.mtab.on {
+  background: #ded9c8; color: #0c2a49;
+  border-color: #fffdf4 #8d8475 #8d8475 #fffdf4;
+}
+
+/* A line of state under the nav: what is dealt, how much is left, the seed.
+   The desktop edition keeps this in a panel down the side; here it is one
+   line, because one line is what there is room for. */
+.mbar {
+  background: #ded9c8; border-bottom: 2px solid #8d8475;
+  padding: 4px 8px; font: 11px Tahoma, Verdana, sans-serif; color: #2d2416;
+}
+
+.mmain { padding: 6px 6px 0; }
+body.m .box { margin: 0 6px 8px; }
+.mmain .box { margin: 0 0 8px; }
+
+/* ── Tables ────────────────────────────────────────────────────────────────
+   The columns marked .opt in the markup are the ones a narrow screen can do
+   without -- cost, card type, set name, pile size. The rows keep the tick,
+   the name and which kingdom wants it, which is the whole job of the page.
+   Hidden on the server's say-so, not the viewport's. */
+body.m .opt { display: none; }
+
+body.m table.grid { table-layout: auto; width: 100%; }
+body.m table.grid td, body.m table.grid th { padding: 7px 5px; font-size: 12px; }
+body.m td.pile { font-size: 12px; }
+body.m .ctext { font-size: 11px; }
+
+/* A tap target has to be a tap target even in 2001 dress: the box keeps its
+   square bevelled face and simply gets bigger. */
+body.m .tickbtn { width: 26px; height: 26px; }
+body.m input[type=checkbox], body.m input[type=radio] { width: 18px; height: 18px; }
+body.m .btn { padding: 6px 12px; font-size: 12px; }
+body.m .btnrow { margin-top: 6px; }
+
+/* The box view's trays are a wide grid by nature. Rather than squeeze them
+   into nothing, the table keeps its real width and the frame scrolls -- the
+   compartments stay the shape of the actual box, which is the point of the
+   page. */
+body.m .boxwrap { overflow-x: auto; }
+body.m table.boxgrid { min-width: 480px; }
+
+/* ── The panels underneath ─────────────────────────────────────────────── */
+.mrow { display: block; margin-bottom: 6px; }
+.msets label {
+  display: inline-block; width: 49%; padding: 5px 0;
+  font-size: 12px; vertical-align: top;
+}
+
+.mfoot {
+  padding: 10px 8px 16px; text-align: center;
+  font: 11px Tahoma, Verdana, sans-serif; color: #e4ddc9;
+  text-shadow: 1px 1px 0 #3a332c;
+}
+.mfoot a { color: #ffe9a8; }
+
+/* The full site keeps each pile on one line and clips what will not fit --
+   right for a fixed 780px measure where a wrapped row would break the grid.
+   On a phone that clipping eats the card text, which on the Play page is the
+   thing you are actually reading. Here the rows may wrap. */
+body.m table.grid td.pile {
+  white-space: normal; overflow: visible; text-overflow: clip;
+}
