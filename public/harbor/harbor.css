@@ -4,6 +4,20 @@
    A control is a box with a light edge top-left and a dark edge
    bottom-right, and that single idea carries the whole interface. */
 
+/* Anti-aliasing off. Smoothed type is the single loudest tell that a page
+   is modern: these screens had none, every glyph met the pixel grid, and
+   the eye reads that long before it reads the layout. WebKit will turn it
+   off outright, which covers Safari and Chrome; Firefox has no equivalent
+   and will keep smoothing, so the fallback is type that is already on the
+   grid at this size. Images and the QR code are held to whole pixels too. */
+html {
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
+}
+svg { shape-rendering: crispEdges; }
+
 body {
   margin: 0; padding: 12px 0 24px;
   background: #0c2a49 url(../img/harbor/stone.png) repeat;
@@ -282,3 +296,135 @@ td.bc .cellbtn {
 }
 td.bc.done .cellbtn { color: #3b5a2c; text-decoration: line-through; }
 td.bc .cellbtn:hover { color: #a82a1b; }
+
+/* ── The rest of the tells ─────────────────────────────────────────────────
+   Smoothed text is the loudest, but it is not the only one. Everything
+   below is a thing the browser does by default that no page looked like
+   before about 2008, turned off or dressed back. Most of it is WebKit-only,
+   which covers Safari and Chrome; Firefox keeps its own furniture. */
+
+/* Scrollbars. A modern one is a thin translucent overlay that fades out; this
+   era's was a solid 16px channel with a dithered track and a button at each
+   end, and it was always there. Of everything here this is the one you see
+   first, because it frames the whole window. */
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track {
+  background-color: #cfc9b6;
+  /* The 50% checkerboard dither the real ones used, two pixels across. */
+  background-image: repeating-conic-gradient(#e9e4d4 0 25%, #cfc9b6 0 50%);
+  background-size: 2px 2px;
+}
+::-webkit-scrollbar-thumb {
+  background: #ded9c8;
+  border: 2px solid;
+  border-color: #fffdf4 #6b6358 #6b6358 #fffdf4;
+}
+::-webkit-scrollbar-thumb:active { border-color: #6b6358 #fffdf4 #fffdf4 #6b6358; }
+::-webkit-scrollbar-corner { background: #cfc9b6; }
+/* The little arrow buttons at each end, which modern scrollbars dropped. */
+::-webkit-scrollbar-button:single-button {
+  background: #ded9c8;
+  border: 2px solid;
+  border-color: #fffdf4 #6b6358 #6b6358 #fffdf4;
+  display: block;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 7px 7px;
+}
+::-webkit-scrollbar-button:single-button:vertical:decrement {
+  height: 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M3.5 1 6 5H1z' fill='%232d2416'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:vertical:increment {
+  height: 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M3.5 6 1 2h5z' fill='%232d2416'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  width: 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M1 3.5 5 1v5z' fill='%232d2416'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:increment {
+  width: 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M6 3.5 2 6V1z' fill='%232d2416'/%3E%3C/svg%3E");
+}
+
+/* Tickboxes and radios. The native ones are rounded, shaded and animate when
+   you click them -- the single most modern thing left on the page, sitting
+   seventeen times down the left column. These are squares that go down. */
+input[type=checkbox], input[type=radio] {
+  -webkit-appearance: none; appearance: none;
+  width: 13px; height: 13px; margin: 0 4px 0 0; padding: 0;
+  vertical-align: -2px;
+  background: #fff;
+  border: 2px solid; border-color: #6b6358 #fffdf4 #fffdf4 #6b6358;
+}
+/* The tick is drawn, not typed: a glyph sat at whatever baseline the font
+   felt like and spilled out of a box this small. */
+input[type=checkbox] {
+  background-repeat: no-repeat; background-position: center;
+  background-size: 9px 9px;
+}
+input[type=checkbox]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath d='M1 4h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1v2h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1z' fill='%2315300a'/%3E%3C/svg%3E");
+}
+/* Radios were round even here -- the one curve the era allowed itself. */
+input[type=radio] { border-radius: 50%; }
+input[type=radio]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Ccircle cx='4.5' cy='4.5' r='2.5' fill='%2315300a'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: center;
+  background-size: 9px 9px;
+}
+input[type=checkbox]:active, input[type=radio]:active { background: #ded9c8; }
+
+/* Dropdowns, for the same reason: square, with a drawn arrow in a bevelled
+   well rather than the system's own rounded control. */
+select.f-sel {
+  -webkit-appearance: none; appearance: none;
+  padding-right: 18px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M3.5 5 1 2h5z' fill='%232d2416'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 4px center;
+  background-size: 7px 7px;
+}
+
+/* The focus ring was a dotted rectangle, not a glowing halo. */
+:focus { outline: 1px dotted #2d2416; outline-offset: 0; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* Selected text was the system navy, everywhere, in every app. */
+::selection { background: #000080; color: #fff; }
+
+/* A button took the arrow cursor; only links took the hand. */
+button, .btn, select, input[type=checkbox], input[type=radio] { cursor: default; }
+a, a.btnlink { cursor: pointer; }
+
+/* Nothing moves. No transition the browser supplies by default, no smooth
+   scrolling, and no rubber band at the end of the page. */
+*, *::before, *::after {
+  transition: none !important;
+  animation: none !important;
+}
+html { scroll-behavior: auto; overscroll-behavior: none; }
+
+/* Kerning and ligatures are typesetting the renderers of the day did not do,
+   so the spacing here is the plain advance width, as it would have been. */
+body {
+  font-kerning: none;
+  font-variant-ligatures: none;
+  font-feature-settings: "kern" 0, "liga" 0, "clig" 0;
+}
+
+/* On a phone: no auto-inflating the type (which would break a fixed-width
+   page), no blue flash when you tap, and light form controls even if the
+   phone is set to dark. */
+html {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  color-scheme: light;
+}
+
+/* Square bullets, and textareas that do not have a drag handle. */
+ul { list-style-type: square; }
+textarea { resize: none; }
