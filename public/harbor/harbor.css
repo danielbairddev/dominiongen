@@ -18,10 +18,19 @@ html {
 }
 svg { shape-rendering: crispEdges; }
 
+/* The canvas colour is the stone's own average, and it is set on html so
+   the browser has it for the very first paint of a new page. It used to be
+   navy here, with the stone laid over the top -- which never showed, except
+   in the moment between pages before the tile had painted. That moment was
+   the blue flash. Matching the two means there is nothing to see even if
+   the tile is slow. */
+html { background-color: #6b6459; }
+
 body {
   margin: 0; padding: 12px 0 24px;
-  background: #0c2a49 url(../img/harbor/stone.png) repeat;
-  background-attachment: fixed;
+  /* Not `fixed`: a fixed background is repainted on every scroll, and a
+     tiling stone looks identical either way. */
+  background: #6b6459 url(../img/harbor/stone.png) repeat;
   font: 11px Tahoma, Verdana, Geneva, "DejaVu Sans", sans-serif;
   color: #0c2a49;
   image-rendering: pixelated;

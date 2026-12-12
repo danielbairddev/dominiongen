@@ -246,9 +246,14 @@ http.createServer(async (req, res) => {
 
   try {
     const body = await readFile(file);
+    // The harbor sprites are the page's background and furniture, and
+    // revalidating them on every navigation is what made the background
+    // flash between pages. They are generated art that rarely changes, so
+    // a day is safe; everything else keeps the revalidate-always it had.
+    const sprite = rel.startsWith("/img/harbor/");
     res.writeHead(200, {
       "content-type": TYPES[path.extname(file)] || "application/octet-stream",
-      "cache-control": "no-cache",
+      "cache-control": sprite ? "public, max-age=86400" : "no-cache",
     });
     res.end(body);
   } catch {
