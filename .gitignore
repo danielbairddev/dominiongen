@@ -15,3 +15,8 @@ data/
 
 # Blown-up copies of the pixel art, for looking at while drawing it.
 .art-preview/
+
+# build123d CAD: its own venv, and generated STL/STEP (rebuild with the scripts).
+cad/.venv/
+cad/out/
+__pycache__/
