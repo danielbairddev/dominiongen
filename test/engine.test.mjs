@@ -981,7 +981,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 
   // Everything else is an honest even split over two lanes, flagged as a guess.
   const unmeasured = [["Intrigue", 2], ["Alchemy", 1], ["Prosperity", 2],
-    ["Dark Ages", 1], ["Nocturne", 1], ["Adventures", 1]];
+    ["Cornucopia & Guilds", 2], ["Nocturne", 1], ["Adventures", 1]];
   for (const [set, ed] of unmeasured) {
     const b = boxOf(set, ed);
     eq(`${set} defaults to two lanes`, b.columns, 2);
@@ -1095,6 +1095,30 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   }).length, 31);
   ok("the Allies compartment is not flagged estimated",
     !(ally.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+
+  // Dark Ages, read off research/trays/dark-ages.jpg. Two lanes of 20 and
+  // 19, and not alphabetical: the piles that make Ruins, Madman, Mercenary
+  // and Spoils leave the run to sit beside them.
+  const da = boxOf("Dark Ages", 1);
+  ok("Dark Ages is marked measured", da.measured);
+  const [dL1, dL2] = boxLanes(da);
+  eq("Dark Ages lanes", `${dL1.length}/${dL2.length}`, "20/19");
+  eq("lane 1 runs Altar to Mystic", `${dL1[0]}..${dL1.at(-1)}`, "Altar..Mystic");
+  eq("lane 2 runs Pillage to Spoils", `${dL2[0]}..${dL2.at(-1)}`, "Pillage..Spoils");
+  eq("Ruins has its own compartment after Forager",
+    dL1.slice(10, 13).join("|"), "Forager|Ruins|Fortress");
+  ok("with walls either side", da.gaps.includes("Ruins") && da.gaps.includes("Fortress"));
+  eq("the Hermit block", dL2.slice(8, 12).join("|"), "Hermit|Urchin|Rats|Shelters");
+  eq("the randomizers head the last block of lane 2",
+    dL2[12], "\u00b7 Randomizers (Dark Ages)");
+  eq("all 35 Dark Ages piles", da.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  }).length, 35);
+  eq("Madman shares Hermit's compartment", slotFor(db.byName.get("Madman")), "Hermit");
+  eq("Mercenary shares Urchin's", slotFor(db.byName.get("Mercenary")), "Urchin");
+  ok("neither is a slot of its own",
+    !da.slots.includes("Madman") && !da.slots.includes("Mercenary"));
 
   // A single landscape stack is at a lane's foot in both trays that have
   // one, but in different lanes -- Renaissance's in the second, Allies' in

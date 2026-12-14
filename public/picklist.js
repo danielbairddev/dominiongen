@@ -55,6 +55,7 @@ export const KNOWN_TRAYS = {
   "Empires": { columns: 2, rows: 17 },
   "Hinterlands/2": { columns: 2, rows: 17 },
   "Allies": { columns: 2, rows: 17 },
+  "Dark Ages": { columns: 2, rows: 20 },
 };
 
 function knownTray(set, owned) {
@@ -89,7 +90,8 @@ function knownTray(set, owned) {
 // 20: Base 2E confirmed by photo; its last two compartment walls drawn.
 // 21: Renaissance re-measured; its token, cube and blank compartments drawn.
 // 22: Farm goes by its first-edition name, Harem.
-export const BOX_MAP_VERSION = 22;
+// 23: Dark Ages measured; Madman and Mercenary share Hermit's and Urchin's slots.
+export const BOX_MAP_VERSION = 23;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -399,6 +401,45 @@ export const KNOWN_LAYOUTS = {
     ],
   },
 
+  // Dark Ages, from a photograph (research/trays/dark-ages.jpg). Two lanes
+  // of 20 and 19, and the first tray measured that is not alphabetical down
+  // the lanes: Altar-Mystic runs down lane one and Pillage-Squire down lane
+  // two, but the rest is pulled out of the run into blocks of its own.
+  //
+  // Lane one: eight piles, a wall, Cultist, Death Cart and Forager, a wall,
+  // Ruins alone in a deep compartment, a wall, then Fortress-Mystic.
+  // Lane two: eight piles, a wall, the Hermit/Madman, Urchin/Mercenary, Rats
+  // and Shelters block, a wall, then the randomizers above Storeroom,
+  // Vagrant, Wandering Minstrel, Feodum, Knights and Spoils. Cultist, Death
+  // Cart, Forager, Hermit, Urchin and Rats are the piles that make Ruins,
+  // Madman, Mercenary and Spoils -- they sit beside what they need.
+  //
+  // Lane two's last block prints seven labels across the depth of lane one's
+  // eight. No eighth compartment is drawn, so the renderer pads its foot.
+  "Dark Ages": {
+    columns: 2,
+    fill: "column",
+    rows: 20,
+    order: [
+      "Altar", "Armory", "Band of Misfits", "Bandit Camp", "Beggar",
+      "Catacombs", "Count", "Counterfeit",
+      "Cultist", "Death Cart", "Forager",
+      "Ruins",
+      "Fortress", "Graverobber", "Hunting Grounds", "Ironmonger",
+      "Junk Dealer", "Marauder", "Market Square", "Mystic",
+
+      "Pillage", "Poor House", "Procession", "Rebuild", "Rogue", "Sage",
+      "Scavenger", "Squire",
+      "Hermit", "Urchin", "Rats", "Shelters",
+      "\u00b7 Randomizers (Dark Ages)", "Storeroom", "Vagrant",
+      "Wandering Minstrel", "Feodum", "Knights", "Spoils",
+    ],
+    gaps: [
+      "Cultist", "Ruins", "Fortress",
+      "Hermit", "\u00b7 Randomizers (Dark Ages)",
+    ],
+  },
+
   // Dominion 2nd edition: two lanes, 18 then 16. Kingdom cards run A-M down
   // the first lane and P-W down the second; the base cards have their own
   // wider slots rather than sitting in the alphabetical run.
@@ -513,13 +554,17 @@ export function slotFor(card) {
 
 // The Renaissance tray prints each Artifact on its owner's label -- "Border
 // Guard / Horn/Lantern" is one slot, not three -- because that is where the
-// card physically lives. Read off a photograph of the tray.
+// card physically lives. Read off a photograph of the tray. The Dark Ages
+// tray does the same for two non-supply piles: "Hermit/Madman" and
+// "Urchin/Mercenary" are one compartment each.
 const ARTIFACT_PARENTS = {
   "Flag": "Flag Bearer",
   "Horn": "Border Guard",
   "Lantern": "Border Guard",
   "Key": "Treasurer",
   "Treasure Chest": "Swashbuckler",
+  "Madman": "Hermit",
+  "Mercenary": "Urchin",
 };
 
 // A tray has compartments for things that are not card piles -- the

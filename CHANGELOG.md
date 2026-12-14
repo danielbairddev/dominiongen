@@ -135,10 +135,13 @@
 ## Box view
 - Boxes with nothing to pull still appear, marked "nothing to pull", so you
   know to leave them shut.
-- Eleven trays now match the real boxes, down to the compartment walls. The
+- Twelve trays now match the real boxes, down to the compartment walls. The
   newest are Empires — whose Castles pile turns out to sit low in the second
   lane rather than under C — Hinterlands, alphabetical the whole way down,
-  and Allies, which keeps its Allies stack at the foot of the first lane.
+  Allies, which keeps its Allies stack at the foot of the first lane, and
+  Dark Ages, which pulls Cultist, Death Cart and Forager up beside Ruins
+  and Hermit, Urchin and Rats beside Shelters. Madman is pulled from the
+  Hermit compartment and Mercenary from Urchin's, as the tray prints them.
 - The Dominion box was drawn from the rulebook artwork; a photo of the real
   tray now confirms every slot of it, and adds the walls before Silver and
   Gold.

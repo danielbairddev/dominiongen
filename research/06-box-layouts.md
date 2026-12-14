@@ -469,6 +469,7 @@ Allies and Promo have a single stack that already landed at a foot.
 | Empires | 2 | 17 | photo of the tray |
 | Hinterlands 2E | 2 | 17 | photo of the tray |
 | Allies | 2 | 17 | photo of the tray |
+| Dark Ages | 2 | 20 | photo of the tray |
 | everything else | assumed 2 | even split | **nothing** |
 
 Unmeasured boxes also follow the lane-foot rule for their landscape stacks,
@@ -486,6 +487,38 @@ in one, Loot in the other -- the same treatment the base cards get, because
 30 Horses and 30 Loot need a deep slot. The landscape stacks are labelled at
 block boundaries: TRAITS and EVENTS in Plunder, EVENTS and WAYS in Menagerie,
 PROPHECIES and EVENTS in Rising Sun.
+
+### A tenth photo: Dark Ages, and the first tray that is not a sort
+
+A photo of the **Dark Ages** tray ([`trays/dark-ages.jpg`](trays/dark-ages.jpg)).
+Two lanes, **20 and 19**, and for the first time the lanes are not one
+alphabetical run with a few piles parked elsewhere. Read off the label strip:
+
+| Block | Lane 1 | Lane 2 |
+| --- | --- | --- |
+| 1 | Altar .. Counterfeit (8) | Pillage .. Squire (8) |
+| 2 | Cultist, Death Cart, Forager | Hermit/Madman, Urchin/Mercenary, Rats, Shelters |
+| 3 | Ruins | |
+| 4 | Fortress .. Mystic (8) | randomizers, Storeroom, Vagrant, Wandering Minstrel, Feodum, Knights, Spoils |
+
+The middle blocks are the piles with something to hand out: Cultist, Death
+Cart and Forager next to the Ruins they give or use, Hermit and Urchin
+holding their Madman and Mercenary, Rats beside Shelters. Feodum and Knights
+drop to the foot of lane two with Spoils. Walls are the label steps over the
+1.4x line, as before: 95 and 114px into block 2 against a ~63px norm, 121
+and 142px either side of Ruins, 139px before the randomizers.
+
+Two things worth noting. Madman and Mercenary share a label with their
+owner, the way Renaissance prints Artifacts on theirs, so they are no longer
+slots of their own. And lane two's last block spreads seven labels over the
+depth of lane one's eight; nothing is printed in the spare space, so no
+blank compartment is drawn and the lane is padded at its foot.
+
+The randomizer compartment sits 12 of 19 down lane two, depth 0.63 -- inside
+the 0.52-0.82 band, so the constant is not refitted. The estimate would have
+had the 17-slot first lane wrong by three; that is the first standard box to
+go past 18, and it is because a 50-card Ruins pile takes a compartment of
+its own.
 
 ## First edition trays order differently
 
