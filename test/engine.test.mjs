@@ -815,6 +815,52 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   ok("Colony about half the time", colony > N * 0.35 && colony < N * 0.65, `${colony}/${N}`);
 }
 
+// ── A profile's played cards are dealt last ───────────────────────
+//
+// With "work through every card" on, the cards a profile has played are
+// passed to the engine as `avoid`. They go to the bottom of the deal: fresh
+// cards first, and a played card only once the fresh ones run out.
+{
+  const owned = [{ set: "Base", edition: 2 }, { set: "Menagerie", edition: 1 }];
+  const pool = eligible(db, owned);
+  const deal = (avoid, seed) => generateSession(db, {
+    owned, seed, avoid, kingdoms: [{ players: 4 }],
+  }).kingdoms[0];
+  const names = (g) => g.board.kingdom;
+
+  const fresh10 = pool.kingdom.slice(0, 10).map((c) => c.name);
+  const played = pool.kingdom.slice(10).map((c) => c.name);
+  let allFresh = true;
+  for (let seed = 1; seed <= 20; seed++) {
+    const k = names(deal(played, seed));
+    if (!fresh10.every((n) => k.includes(n))) allFresh = false;
+  }
+  ok("ten fresh cards left: the kingdom is exactly those ten", allFresh);
+
+  const fresh4 = pool.kingdom.slice(0, 4).map((c) => c.name);
+  const played4 = pool.kingdom.slice(4).map((c) => c.name);
+  let topped = true;
+  for (let seed = 1; seed <= 20; seed++) {
+    const k = names(deal(played4, seed));
+    if (k.length !== 10 || !fresh4.every((n) => k.includes(n))) topped = false;
+  }
+  ok("four fresh cards left: all four, topped up with played ones", topped);
+
+  // Every landscape played: they still turn up, just with no fresh ones to
+  // prefer. Pushing them below every kingdom card would deal none at all.
+  const allLandscapes = pool.landscapes.map((c) => c.name);
+  let sawLandscape = false;
+  for (let seed = 1; seed <= 40 && !sawLandscape; seed++) {
+    if (deal(allLandscapes, seed).landscapes.length) sawLandscape = true;
+  }
+  ok("landscapes still dealt when every one has been played", sawLandscape);
+
+  eq("no avoid list: the same seed deals the same kingdom",
+    names(deal([], 7)).join(), names(generateSession(db, {
+      owned, seed: 7, kingdoms: [{ players: 4 }],
+    }).kingdoms[0]).join());
+}
+
 // ── A landscape stack shared by two tables ──────────────────────────
 //
 // Each set's Ways are one stack, so a Way for each table comes out of the

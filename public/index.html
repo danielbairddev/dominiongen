@@ -216,6 +216,12 @@
 <section id="view-play" hidden>
   <button class="back" data-back><svg><use href="#i-back"/></svg><span>Back</span></button>
   <div class="view-title"><h2>Play</h2><p>Every card's rules in one place.</p></div>
+  <!-- Shown when the profile is working through every card: marks this
+       session's cards as played, so they are dealt last from now on. -->
+  <div id="playedPanel" class="panel played-panel" hidden>
+    <span id="playedText"></span>
+    <button id="btnPlayed"></button>
+  </div>
   <!-- Android only: opens the Chwazi finger chooser to pick who goes first.
        Chwazi from the Play Store takes no links from a browser, so this needs
        a copy rebuilt with a chwazi:// link filter; without one, Chrome falls
@@ -331,6 +337,28 @@
     <div class="reqs">
       <span class="reqs-label">Guarantee at least one card with:</span>
       <span id="reqBoxes"></span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 class="panel-title">Profile</h3>
+    <p class="hint">Profiles stay on this device. Each one keeps its own list
+    of the cards it has played.</p>
+    <div class="row">
+      <label>Profile <select id="profileSelect"></select></label>
+      <button id="btnProfileNew">New</button>
+      <button id="btnProfileRename">Rename</button>
+      <button id="btnProfileDelete">Delete</button>
+    </div>
+    <label class="mode">
+      <input type="checkbox" id="profileNoRepeat">
+      <span><strong>Work through every card</strong> — after a game, tap
+      <em>Don't deal these again</em> on Play. Those cards aren't dealt again
+      until every card you own has been played; then it starts over.</span>
+    </label>
+    <div class="row" id="profileProgressRow">
+      <span id="profileProgress" class="hint"></span>
+      <button id="btnProfileReset">Start over</button>
     </div>
   </div>
 

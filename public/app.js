@@ -61,6 +61,13 @@ const state = {
   // saved dark: false without anyone choosing it.
   dark: true,
   darkSet: false,
+  // Profiles live on this device only. Each has its own "work through every
+  // card" switch and list of played cards; see the Profiles section.
+  profiles: [],
+  profileId: null,
+  // The played cards the current session was dealt around, so a reload
+  // re-derives the same kingdoms even after more cards are marked played.
+  dealtAvoid: [],
 };
 
 // The colour schemes, each from a card frame. The inline script in
@@ -132,10 +139,169 @@ function load() {
   } catch { /* corrupt store; fall back to defaults */ }
 }
 
+// ── Profiles ─────────────────────────────────────────────────────────────────
+//
+// A profile is a name, a "work through every card" switch and the cards it
+// has played. Nothing else: the collection, options and box map are the
+// device's. Played cards are dealt last, so with the switch on every card
+// gets a game before any card gets a second one.
+
+function newProfile(name) {
+  return {
+    id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name, noRepeat: false, played: [], lastMark: null,
+  };
+}
+
+function ensureProfiles() {
+  if (!Array.isArray(state.profiles) || !state.profiles.length) {
+    state.profiles = [newProfile("Default")];
+  }
+  if (!state.profiles.some((p) => p.id === state.profileId)) {
+    state.profileId = state.profiles[0].id;
+  }
+}
+
+function profile() {
+  ensureProfiles();
+  return state.profiles.find((p) => p.id === state.profileId);
+}
+
+// Every kingdom pile and landscape in the current session, by name.
+function sessionCards() {
+  if (!state.session) return [];
+  return [...new Set(state.session.kingdoms.flatMap((k) => [
+    ...k.kingdomPiles.map((pile) => pile.card.name),
+    ...k.landscapes.map((c) => c.name),
+  ]))];
+}
+
+// How far through the owned kingdom cards a profile is.
+function playedProgress(p) {
+  const played = new Set(p.played);
+  const pool = eligible(db, state.owned).kingdom;
+  return { done: pool.filter((c) => played.has(c.name)).length, total: pool.length };
+}
+
+function markPlayed() {
+  const p = profile();
+  const prev = p.played.slice();
+  const names = sessionCards();
+  const played = new Set([...p.played, ...names]);
+  // Once every owned card of a kind has been played, that kind starts over,
+  // keeping only what was just played: those are the freshest memories.
+  const pool = eligible(db, state.owned);
+  let restarted = false;
+  for (const kind of [pool.kingdom, pool.landscapes]) {
+    if (!kind.length || !kind.every((c) => played.has(c.name))) continue;
+    const inKind = new Set(kind.map((c) => c.name));
+    for (const n of inKind) played.delete(n);
+    for (const n of names) if (inKind.has(n)) played.add(n);
+    if (kind === pool.kingdom) restarted = true;
+  }
+  p.played = [...played];
+  p.lastMark = { seed: state.seed, prev };
+  save();
+  renderPlayedPanel();
+  toast(restarted
+    ? "Every card has been played. Starting over with this game's cards set aside."
+    : "These cards won't be dealt again until the rest have been played.");
+}
+
+function undoMark() {
+  const p = profile();
+  if (!p.lastMark) return;
+  p.played = p.lastMark.prev;
+  p.lastMark = null;
+  save();
+  renderPlayedPanel();
+}
+
+function renderPlayedPanel() {
+  const p = profile();
+  const panel = $("#playedPanel");
+  panel.hidden = !p.noRepeat || !state.session;
+  if (panel.hidden) return;
+  const marked = !!p.lastMark && p.lastMark.seed === state.seed;
+  const { done, total } = playedProgress(p);
+  $("#playedText").textContent = marked
+    ? `Marked as played. ${done} of ${total} cards played.`
+    : `${p.name}: ${done} of ${total} cards played.`;
+  const btn = $("#btnPlayed");
+  btn.textContent = marked ? "Undo" : "Don't deal these again";
+  btn.className = marked ? "" : "primary";
+  btn.onclick = marked ? undoMark : markPlayed;
+}
+
+function wireProfiles() {
+  $("#profileSelect").onchange = (e) => {
+    state.profileId = e.target.value;
+    save();
+    renderProfiles();
+  };
+  $("#btnProfileNew").onclick = () => {
+    const name = (prompt("Name for the new profile:") || "").trim();
+    if (!name) return;
+    const p = newProfile(name);
+    state.profiles.push(p);
+    state.profileId = p.id;
+    save();
+    renderProfiles();
+  };
+  $("#btnProfileRename").onclick = () => {
+    const p = profile();
+    const name = (prompt("Rename this profile:", p.name) || "").trim();
+    if (!name) return;
+    p.name = name;
+    save();
+    renderProfiles();
+  };
+  $("#btnProfileDelete").onclick = () => {
+    const p = profile();
+    if (state.profiles.length < 2) return;
+    if (!confirm(`Delete the profile "${p.name}" and its played cards?`)) return;
+    state.profiles = state.profiles.filter((x) => x !== p);
+    state.profileId = state.profiles[0].id;
+    save();
+    renderProfiles();
+  };
+  $("#profileNoRepeat").onchange = (e) => {
+    profile().noRepeat = e.target.checked;
+    save();
+    renderProfiles();
+  };
+  $("#btnProfileReset").onclick = () => {
+    const p = profile();
+    if (!confirm(`Forget every card "${p.name}" has played?`)) return;
+    p.played = [];
+    p.lastMark = null;
+    save();
+    renderProfiles();
+  };
+}
+
+function renderProfiles() {
+  const p = profile();
+  const sel = $("#profileSelect");
+  sel.textContent = "";
+  sel.append(...state.profiles.map((x) =>
+    el("option", { value: x.id, textContent: x.name })));
+  sel.value = p.id;
+  $("#btnProfileDelete").disabled = state.profiles.length < 2;
+  $("#profileNoRepeat").checked = !!p.noRepeat;
+  const { done, total } = playedProgress(p);
+  $("#profileProgressRow").hidden = !p.noRepeat && !p.played.length;
+  $("#profileProgress").textContent = `${done} of ${total} kingdom cards played.`;
+  $("#btnProfileReset").disabled = !p.played.length;
+  renderGenerate();
+  renderPlayedPanel();
+}
+
 // ── Boot ─────────────────────────────────────────────────────────────────────
 
 async function boot() {
   load();
+  ensureProfiles();
   const res = await fetch("data/cards.json");
   db = buildDb(await res.json());
 
@@ -166,6 +332,7 @@ async function boot() {
   wirePlay();
   wireCollection();
   wireSettings();
+  wireProfiles();
   wireInstall();
   wireBoxes();
   wirePickList();
@@ -419,6 +586,11 @@ function renderGenerate() {
     (state.opts.uniquePiles !== false && state.opts.numKingdoms > 1
       ? ` ${state.opts.numKingdoms} kingdoms with no repeats need ${need}.`
       : "");
+  const p = profile();
+  if (p.noRepeat) {
+    const { done, total } = playedProgress(p);
+    hint.textContent += ` ${p.name} has played ${done} of ${total}; fresh cards are dealt first.`;
+  }
   hint.style.color =
     (state.opts.uniquePiles !== false && pool.kingdom.length < need) ? "var(--bad)" : "";
 }
@@ -465,7 +637,11 @@ function kingdomSpecs() {
 
 function regenerate({ reuse = false } = {}) {
   const seed = reuse && state.seed != null ? state.seed : (state.seed ?? undefined);
+  const p = profile();
+  const avoid = reuse ? (state.dealtAvoid || []) : (p.noRepeat ? p.played : []);
+  state.dealtAvoid = avoid.slice();
   state.session = generateSession(db, {
+    avoid,
     owned: state.owned,
     kingdoms: kingdomSpecs(),
     uniquePiles: state.opts.uniquePiles,
@@ -1516,6 +1692,7 @@ function renderPlay() {
     }
   }
   renderPlayBody();
+  renderPlayedPanel();
 }
 
 function renderPlayBody() {
@@ -1916,6 +2093,7 @@ function renderSettings() {
   $("#setHighlightBasics").checked = !!state.highlightBasics;
   $("#setPlayArt").checked = state.playArt !== false;
   $("#showBoxes").checked = !!state.showBoxes;
+  renderProfiles();
 }
 
 // ── Collection ───────────────────────────────────────────────────────────────

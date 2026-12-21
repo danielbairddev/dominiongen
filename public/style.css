@@ -1173,3 +1173,9 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
   .theme-select { padding: 4px 22px 4px 10px; font-size: 13px; min-height: 34px; }
   .theme-pick::after { right: 8px; }
 }
+
+/* Play: mark this game's cards as played, for a profile working through
+   every card. */
+.played-panel { display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; }
+.played-panel[hidden], #profileProgressRow[hidden] { display: none; }

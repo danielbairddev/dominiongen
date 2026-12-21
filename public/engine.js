@@ -408,8 +408,24 @@ const MAX_DRAW_ATTEMPTS = 300;
 // over, collect landscapes (up to maxLandscapes) and keep going until 10
 // kingdom cards -- the rulebook method. Ways count toward the landscapes, and
 // past maxWays a Way is passed over like a landscape past the limit.
+//
+// Cards named in opts.avoid -- ones a profile has already played -- go to
+// the bottom: each kind is turned over fresh cards first, so a played card
+// is dealt again only once every fresh one of its kind is out. Kingdom cards
+// and landscapes are kept apart for this, so running out of fresh
+// landscapes never pushes landscapes out of the deal.
 function drawOne(pool, opts, rng) {
-  const deck = shuffled([...pool.kingdom, ...pool.landscapes], rng);
+  let deck = shuffled([...pool.kingdom, ...pool.landscapes], rng);
+  if (opts.avoid && opts.avoid.size) {
+    const freshFirst = (cards) => [
+      ...cards.filter((c) => !opts.avoid.has(c.name)),
+      ...cards.filter((c) => opts.avoid.has(c.name)),
+    ];
+    const isLandscape = (c) => c.purpose === "Landscape";
+    const ks = freshFirst(deck.filter((c) => !isLandscape(c)));
+    const ls = freshFirst(deck.filter(isLandscape));
+    deck = deck.map((c) => (isLandscape(c) ? ls : ks).shift());
+  }
   const kingdom = [];
   const landscapes = [];
   const maxWays = opts.maxWays ?? DEFAULT_OPTIONS.maxWays;
@@ -737,6 +753,8 @@ export const DEFAULT_OPTIONS = {
   maxWays: 1,
   required: [],
   bans: [],
+  // Cards to deal only once every other card of their kind is out.
+  avoid: [],
   sortOrder: "cost",
   blackMarketSize: 15,
   seed: null,
@@ -744,6 +762,7 @@ export const DEFAULT_OPTIONS = {
 
 export function generateSession(db, options = {}) {
   const opts = { ...DEFAULT_OPTIONS, ...options };
+  opts.avoid = new Set(options.avoid || []);
   const seed = opts.seed == null ? randomSeed() : opts.seed;
   const rng = makeRng(seed);
   const banned = new Set(opts.bans);
