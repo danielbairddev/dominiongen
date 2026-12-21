@@ -56,6 +56,7 @@ export const KNOWN_TRAYS = {
   "Hinterlands/2": { columns: 2, rows: 17 },
   "Allies": { columns: 2, rows: 17 },
   "Dark Ages": { columns: 2, rows: 20 },
+  "Adventures": { columns: 2, rows: 18 },
 };
 
 function knownTray(set, owned) {
@@ -91,7 +92,9 @@ function knownTray(set, owned) {
 // 21: Renaissance re-measured; its token, cube and blank compartments drawn.
 // 22: Farm goes by its first-edition name, Harem.
 // 23: Dark Ages measured; Madman and Mercenary share Hermit's and Urchin's slots.
-export const BOX_MAP_VERSION = 23;
+// 24: Adventures measured; each Traveller line's upgrades share one bin.
+// 25: Adventures lanes level: lane 2's two empty spaces drawn.
+export const BOX_MAP_VERSION = 25;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -440,6 +443,37 @@ export const KNOWN_LAYOUTS = {
     ],
   },
 
+  // Adventures, from photographs (research/trays/adventures.jpg). Each lane
+  // is three compartment blocks: an alphabetical run, a short middle block,
+  // then a run that ends with the Traveller line. Each line's upgrades share
+  // one bin after Page or Peasant, a slot of its own (see UPGRADE_BINS).
+  // The two lanes are the same depth: lane 2 has an empty space beside the
+  // randomizers, and its Events compartment is two rows deep, level with
+  // Gear and Giant. Both are drawn blank so the bins line up at the foot.
+  "Adventures": {
+    columns: 2,
+    fill: "column",
+    rows: 18,
+    order: [
+      "Amulet", "Artificer", "Bridge Troll", "Caravan Guard",
+      "Coin of the Realm", "Distant Lands",
+      "\u00b7 Randomizers (Adventures)", "Dungeon", "Duplicate", "Gear", "Giant",
+      "Guide", "Haunted Woods", "Hireling", "Lost City", "Magpie", "Page",
+      "Page upgrades (Adventures)",
+
+      "Messenger", "Miser", "Port", "Ranger", "Ratcatcher", "Raze",
+      blank("Adventures", 1),
+      "Relic", "Royal Carriage", blank("Adventures", 2), "Events (Adventures)",
+      "Storyteller", "Swamp Hag", "Transmogrify", "Treasure Trove",
+      "Wine Merchant", "Peasant",
+      "Peasant upgrades (Adventures)",
+    ],
+    gaps: [
+      "\u00b7 Randomizers (Adventures)", "Guide",
+      blank("Adventures", 1), "Storyteller",
+    ],
+  },
+
   // Dominion 2nd edition: two lanes, 18 then 16. Kingdom cards run A-M down
   // the first lane and P-W down the second; the base cards have their own
   // wider slots rather than sitting in the alphabetical run.
@@ -516,6 +550,7 @@ export const DEFAULT_BOX_ORDER = "name";
 // base cards, Ruins, Boons and the like, which the factory also keeps apart.
 function slotRank(db, slot) {
   const card = db.byName.get(slot);
+  if (isUpgradeBin(slot)) return 2;         // non-supply, like its cards
   if (!card) return 1;                      // a landscape stack
   if (card.purpose === "Kingdom Pile") return 0;
   if (card.purpose === "Landscape") return 1;
@@ -544,6 +579,7 @@ function slotSorter(db, order) {
 // Events and they are different stacks sitting in different boxes.
 export function slotFor(card) {
   if (card && ARTIFACT_PARENTS[card.name]) return ARTIFACT_PARENTS[card.name];
+  if (card && UPGRADE_BINS[card.name]) return `${UPGRADE_BINS[card.name]} (${card.set})`;
   if (card && card.purpose === "Landscape") {
     for (const t of card.types) {
       if (LANDSCAPE_GROUPS[t]) return `${LANDSCAPE_GROUPS[t]} (${card.set})`;
@@ -566,6 +602,27 @@ const ARTIFACT_PARENTS = {
   "Madman": "Hermit",
   "Mercenary": "Urchin",
 };
+
+// The Adventures tray keeps each Traveller line's upgrades together in one
+// bin, labelled "Page Upgrades" or "Peasant Upgrades", so the pick list asks
+// for the bin and names the cards to take out of it, as it does for a
+// landscape stack.
+const UPGRADE_BINS = {
+  "Treasure Hunter": "Page upgrades",
+  "Warrior": "Page upgrades",
+  "Hero": "Page upgrades",
+  "Champion": "Page upgrades",
+  "Soldier": "Peasant upgrades",
+  "Fugitive": "Peasant upgrades",
+  "Disciple": "Peasant upgrades",
+  "Teacher": "Peasant upgrades",
+};
+const UPGRADE_BIN_NAMES = new Set(Object.values(UPGRADE_BINS));
+
+function isUpgradeBin(slot) {
+  const m = /^(.+) \((.+)\)$/.exec(slot);
+  return !!m && UPGRADE_BIN_NAMES.has(m[1]);
+}
 
 // A tray has compartments for things that are not card piles -- the
 // randomizer/divider cards, the coin tokens, the wooden cubes. They are drawn
@@ -613,7 +670,9 @@ export function slotDisplay(db, slot) {
       : { label: bare, set: null, component: true };
   }
   const m = GROUP_SLOT.exec(slot);
-  if (m && GROUP_NAMES.has(m[1])) return { label: m[1], set: m[2], group: true };
+  if (m && (GROUP_NAMES.has(m[1]) || UPGRADE_BIN_NAMES.has(m[1]))) {
+    return { label: m[1], set: m[2], group: true };
+  }
   const card = db.byName.get(slot);
   return { label: slot, set: card ? card.set : null, group: false };
 }

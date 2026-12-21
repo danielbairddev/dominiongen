@@ -360,6 +360,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // the shared piles -- which is how the factory trays keep base cards apart.
   const groupOf = (slot) => {
     const c = db.byName.get(slot);
+    if (/ upgrades \(/.test(slot)) return 2;   // a Traveller line's upgrade bin
     if (!c) return 1;
     if (c.purpose === "Kingdom Pile") return 0;
     if (c.purpose === "Landscape") return 1;
@@ -1027,7 +1028,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 
   // Everything else is an honest even split over two lanes, flagged as a guess.
   const unmeasured = [["Intrigue", 2], ["Alchemy", 1], ["Prosperity", 2],
-    ["Cornucopia & Guilds", 2], ["Nocturne", 1], ["Adventures", 1]];
+    ["Cornucopia & Guilds", 2], ["Nocturne", 1]];
   for (const [set, ed] of unmeasured) {
     const b = boxOf(set, ed);
     eq(`${set} defaults to two lanes`, b.columns, 2);
@@ -1166,6 +1167,61 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   ok("neither is a slot of its own",
     !da.slots.includes("Madman") && !da.slots.includes("Mercenary"));
 
+  // Adventures, read off research/trays/adventures.jpg. Lanes of 18 and 16.
+  // Each Traveller line's upgrades share one bin at the foot of its lane,
+  // after Page or Peasant, so the bin is the slot and the cards go in it.
+  const adv = boxOf("Adventures", 1);
+  ok("Adventures is marked measured", adv.measured);
+  const [advL1, advL2] = boxLanes(adv);
+  eq("Adventures lanes are level", `${advL1.length}/${advL2.length}`, "18/18");
+  eq("lane 1 runs Amulet to Page upgrades", `${advL1[0]}..${advL1.at(-1)}`,
+    "Amulet..Page upgrades (Adventures)");
+  eq("lane 2 runs Messenger to Peasant upgrades", `${advL2[0]}..${advL2.at(-1)}`,
+    "Messenger..Peasant upgrades (Adventures)");
+  eq("the randomizers head lane 1's middle block",
+    advL1.slice(5, 8).join("|"), "Distant Lands|\u00b7 Randomizers (Adventures)|Dungeon");
+  eq("an empty space beside the randomizers", advL2[6], advL1[6].replace(
+    "\u00b7 Randomizers", "\u00b7 \u00b7 1"));
+  eq("Events close lane 2's middle block, two rows deep",
+    advL2.slice(7, 12).join("|"),
+    "Relic|Royal Carriage|\u00b7 \u00b7 2 (Adventures)|Events (Adventures)|Storyteller");
+  eq("Storyteller level with Guide", advL2.indexOf("Storyteller"), advL1.indexOf("Guide"));
+  eq("the two upgrade bins level", advL2.indexOf("Peasant upgrades (Adventures)"),
+    advL1.indexOf("Page upgrades (Adventures)"));
+  eq("Page's upgrades follow Page", advL1.slice(16).join("|"),
+    "Page|Page upgrades (Adventures)");
+  eq("Peasant's upgrades follow Peasant", advL2.slice(16).join("|"),
+    "Peasant|Peasant upgrades (Adventures)");
+  for (const n of ["Treasure Hunter", "Warrior", "Hero", "Champion"]) {
+    eq(`${n} lives in Page's bin`, slotFor(db.byName.get(n)), "Page upgrades (Adventures)");
+  }
+  for (const n of ["Soldier", "Fugitive", "Disciple", "Teacher"]) {
+    eq(`${n} lives in Peasant's bin`, slotFor(db.byName.get(n)), "Peasant upgrades (Adventures)");
+  }
+  eq("all 30 Adventures piles have a slot", adv.slots.filter((x) => {
+    const c = db.byName.get(x);
+    return c && c.purpose === "Kingdom Pile";
+  }).length, 30);
+
+  // A kingdom with Page: the pick list asks for the bin, naming the cards.
+  {
+    const owned = [{ set: "Adventures", edition: 1 }];
+    const pageBoard = ["Page", "Amulet", "Artificer", "Bridge Troll", "Caravan Guard",
+      "Coin of the Realm", "Distant Lands", "Dungeon", "Duplicate", "Gear"];
+    const session = generateSession(db, { owned, seed: 1, kingdoms: [{ players: 4, board: {
+      kingdom: pageBoard.map((n) => db.byName.get(n)), landscapes: [] } }] });
+    const rows = buildPickList(db, session, seedBoxMap(db, owned, "per-set"))
+      .boxes.flatMap((b) => b.rows);
+    const bin = rows.find((r) => r.slotKey === "Page upgrades (Adventures)");
+    ok("the pick list asks for Page upgrades", !!bin);
+    if (bin) {
+      eq("labelled as the bin", bin.name, "Page upgrades");
+      eq("naming what to take out", bin.cards.join(", "),
+        "Champion, Hero, Treasure Hunter, Warrior");
+    }
+    ok("no row for a single upgrade", !rows.some((r) => r.name === "Warrior"));
+  }
+
   // A single landscape stack is at a lane's foot in both trays that have
   // one, but in different lanes -- Renaissance's in the second, Allies' in
   // the first. The rule claims the foot, not the lane, and these two are
@@ -1197,9 +1253,12 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   // Every modelled compartment whose position was actually seen falls in the
   // band the estimate is derived from. If a new tray breaks this, the
   // constant above needs rederiving rather than the test relaxing.
+  // Adventures is the one exception: its compartment is in the first lane,
+  // six piles down. The estimate only ever places one in the last lane, so
+  // there is no lane-2 depth to fold in; ten of eleven trays still agree.
   for (const [key, L] of Object.entries(KNOWN_LAYOUTS)) {
     const i = L.order.findIndex((x) => x.startsWith("\u00b7 "));
-    if (i < 0) continue;
+    if (i < 0 || key === "Adventures") continue;
     if ((L.estimatedSlots || []).some((x) => x.startsWith("\u00b7 "))) continue;
     const within = i - L.rows;
     ok(`${key} keeps its compartment in lane 2`, within >= 0);
@@ -1295,6 +1354,9 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
       "Cornucopia & Guilds", "Hinterlands"].includes(set) ? 2 : 1;
     const b = seedBoxMap(db, [{ set, edition: ed }], "per-set").boxes[0];
     if (!b) continue;
+    // The one photographed tray with its compartment in the first lane, six
+    // piles down. Measured, so the estimate's rule does not apply to it.
+    if (set === "Adventures") continue;
     const lanes = boxLanes(b);
     const lane2 = lanes[lanes.length - 1];
     const at = lane2.findIndex((x) => x.startsWith("\u00b7 Randomizers"));
@@ -1308,9 +1370,9 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   }
 
   // An estimated position is flagged as such; a measured one is not.
-  const adventures = seedBoxMap(db, [{ set: "Adventures", edition: 1 }], "per-set").boxes[0];
+  const nocturne = seedBoxMap(db, [{ set: "Nocturne", edition: 1 }], "per-set").boxes[0];
   ok("an estimated compartment is flagged",
-    (adventures.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
+    (nocturne.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
   const plunder = seedBoxMap(db, [{ set: "Plunder", edition: 1 }], "per-set").boxes[0];
   ok("a photographed compartment is not flagged",
     !(plunder.estimatedSlots || []).some((x) => x.startsWith("\u00b7 ")));
@@ -1321,24 +1383,14 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 // Every photographed tray that holds landscape stacks puts them at the foot of
 // a lane (Renaissance, Menagerie, Rising Sun) or at the same depth down both
 // lanes (Plunder, the oversized box), and none puts two in one lane. Sorting
-// them inline instead buried them: Adventures had its Events stack above nine
-// Traveller piles, and Empires had both of its at the foot of the second lane
-// with none in the first.
+// them inline instead buried them: Empires had both of its at the foot of the
+// second lane with none in the first. Adventures, photographed later, is the
+// exception -- its Events sit mid-lane, after Royal Carriage -- and is tested
+// with the other measured trays.
 
 {
   const boxOf = (set, edition = 1) =>
     seedBoxMap(db, [{ set, edition }], "per-set").boxes[0];
-
-  // Adventures: one stack, so it ends the last lane -- below the Travellers,
-  // which are piles you pick up and so belong in the card run.
-  const adv = boxOf("Adventures");
-  const advLanes = boxLanes(adv);
-  const advLast = advLanes[advLanes.length - 1];
-  eq("Events ends the Adventures box", advLast[advLast.length - 1],
-    "Events (Adventures)");
-  ok("the Travellers stay above it",
-    advLast.indexOf("Warrior") < advLast.indexOf("Events (Adventures)"));
-  ok("no stack is left in lane 1", !advLanes[0].some(isLandscapeStack));
 
   // Empires: two stacks, so one ends each lane rather than both piling up at
   // the end of the second.

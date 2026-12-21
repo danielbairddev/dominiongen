@@ -1101,6 +1101,10 @@ function renderBoxView(body) {
         laneEl.append(el("div", { className: "cell empty" }));
       }
     });
+    // The lanes share their rows, so a compartment is level with the one
+    // beside it in the tray, however many slots above it are lit up.
+    grid.classList.add("rows");
+    grid.style.gridTemplateRows = `repeat(${deepest}, auto)`;
 
     body.append(el("div", { className: "box-view" },
       el("h3", {},

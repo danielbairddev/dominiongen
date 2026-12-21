@@ -470,6 +470,7 @@ Allies and Promo have a single stack that already landed at a foot.
 | Hinterlands 2E | 2 | 17 | photo of the tray |
 | Allies | 2 | 17 | photo of the tray |
 | Dark Ages | 2 | 20 | photo of the tray |
+| Adventures | 2 | 18 | photos of the tray |
 | everything else | assumed 2 | even split | **nothing** |
 
 Unmeasured boxes also follow the lane-foot rule for their landscape stacks,
@@ -592,3 +593,30 @@ an image fails to load.
 These are Rio Grande's symbols, used here the way a fan wiki uses them. Fine
 for a personal tool; worth a second thought before putting this anywhere
 public.
+
+### Adventures: randomizers in the first lane, Events mid-lane
+
+Photos of the **Adventures** tray ([`trays/adventures.jpg`](trays/adventures.jpg)),
+label strip and compartments both visible. Three blocks a lane:
+
+| Block | Lane 1 | Lane 2 |
+| --- | --- | --- |
+| 1 | Amulet .. Distant Lands (6) | Messenger .. Raze (6) |
+| 2 | randomizers, Dungeon, Duplicate, Gear, Giant | Relic, Royal Carriage, Events |
+| 3 | Guide .. Page, then Page's upgrades | Storyteller .. Wine Merchant, Peasant, then Peasant's upgrades |
+
+Each Traveller line's upgrades (Treasure Hunter, Warrior, Hero, Champion;
+Soldier, Fugitive, Disciple, Teacher) share one bin labelled "Page Upgrades"
+or "Peasant Upgrades". The bin is a slot of its own, the way a landscape
+stack is: the pick list lights up "Page upgrades" and names the cards to take
+out of it. Lane 2 also has two spaces the mat leaves unlabelled: an empty
+one beside the randomizers, and the extra depth of the Events compartment,
+which is level with Gear and Giant. Both are drawn blank, so the lanes are
+18 / 18 and the two upgrade bins line up at the foot, as they do in the box.
+
+Two rules break here. The randomizers are in the **first** lane, six piles
+down -- every other photographed tray has them in the last lane -- so
+Adventures is exempt from the depth-band check rather than refitting the
+lane-2 constant. And the Events stack is mid-lane rather than at a lane's
+foot; the foot rule stays for estimated boxes, since it still holds for every
+other tray.

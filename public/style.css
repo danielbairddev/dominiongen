@@ -1025,6 +1025,9 @@ body.qr-open { overflow: hidden; }
    real tray's are. */
 .box-grid > .lane { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .box-grid.mini > .lane { gap: 2px; }
+/* In the box view the lanes share rows: each lane is a subgrid of the box,
+   so a lit (taller) slot in one lane raises the row in both. */
+.box-grid.rows > .lane { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
 /* A tray's lanes are the same depth; the shorter one has empty compartments
    rather than simply stopping. */
 .cell.empty {
