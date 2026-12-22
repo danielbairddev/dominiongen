@@ -825,3 +825,26 @@ export function generateSession(db, options = {}) {
 
   return { seed, uniquePiles: unique, kingdoms, warnings };
 }
+
+// Everything that was chosen for one kingdom, by name. Feeding this back in
+// reproduces the kingdom exactly -- not just the ten piles, but the Bane, the
+// Ally, which pile a Trait landed on, Colony and Shelters. A seed alone would
+// not, because it only reproduces the draw for the same collection.
+export function boardOf(k) {
+  const extraPiles = {};
+  for (const e of [...k.extraPiles, ...k.setAside]) extraPiles[e.mark] = e.card.name;
+  const traits = {};
+  for (const a of k.traitAssignments) traits[a.trait] = a.pile;
+  return {
+    kingdom: k.board.kingdom.slice(),
+    landscapes: k.board.landscapes.slice(),
+    ally: k.ally ? k.ally.name : null,
+    prophecy: k.prophecy ? k.prophecy.name : null,
+    extraPiles,
+    traits,
+    obelisk: k.obelisk || null,
+    druidBoons: k.druidBoons.map((c) => c.name),
+    useColony: k.useColony,
+    useShelters: k.useShelters,
+  };
+}

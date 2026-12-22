@@ -2,7 +2,7 @@
 // once and the pick list survives a refresh mid-setup.
 
 import {
-  buildDb, generateSession, eligible, costString,
+  buildDb, generateSession, boardOf, eligible, costString,
   SET_ORDER, SETS_WITH_SECOND_EDITION, REQUIREMENTS, SHELTER_NAMES, SET_META,
   ownsCard, slugify,
   pileComponents, pileIsShuffled,
@@ -336,6 +336,7 @@ async function boot() {
   wireInstall();
   wireBoxes();
   wirePickList();
+  wireEveryone();
 
   // Re-derive the session the page was last showing. Generation is
   // deterministic, so the seed is enough -- a refresh mid-setup keeps both the
@@ -369,7 +370,7 @@ async function boot() {
 // Home is just Generate and Settings. Once there is something generated, the
 // two things you do with it -- pull the piles, then play -- join Generate in
 // the sidebar menu.
-const VIEWS = ["generate", "picklist", "play", "settings", "boxes"];
+const VIEWS = ["generate", "picklist", "play", "everyone", "settings", "boxes"];
 // Every screen change is a browser history entry, so the Back button on the
 // page and the phone's own back gesture do the same thing: return to the
 // screen you came from. `depth` counts how many of those steps are this
@@ -433,6 +434,7 @@ function show(view, { fromHistory = false, replace = false } = {}) {
   if (view === "generate") renderGenerate();
   if (view === "picklist") renderPickList();
   if (view === "play") renderPlay();
+  if (view === "everyone") renderEveryone();
   if (view === "settings") renderSettings();
   if (view === "boxes") renderBoxes();
   if (changed) window.scrollTo(0, 0);
@@ -553,13 +555,18 @@ function wireGenerate() {
     state.pins = null;
     try {
       regenerate();
-      // Drop a shared link's hash, but keep this entry's place in the history.
-      if (window.location.hash) history.replaceState(history.state, "", window.location.pathname);
+      recordKingdoms(state.session.kingdoms);
+      dropHash();
       show("picklist");
     } catch (err) {
       toast(err.message);
     }
   };
+}
+
+// Drop a shared link's hash, but keep this entry's place in the history.
+function dropHash() {
+  if (window.location.hash) history.replaceState(history.state, "", window.location.pathname);
 }
 
 function renderGenerate() {
@@ -656,29 +663,6 @@ function regenerate({ reuse = false } = {}) {
   save();
 }
 
-// Everything that was chosen for one kingdom, by name. Feeding this back in
-// reproduces the kingdom exactly -- not just the ten piles, but the Bane, the
-// Ally, which pile a Trait landed on, Colony and Shelters. A seed alone would
-// not, because it only reproduces the draw for the same collection.
-function boardOf(k) {
-  const extraPiles = {};
-  for (const e of [...k.extraPiles, ...k.setAside]) extraPiles[e.mark] = e.card.name;
-  const traits = {};
-  for (const a of k.traitAssignments) traits[a.trait] = a.pile;
-  return {
-    kingdom: k.board.kingdom.slice(),
-    landscapes: k.board.landscapes.slice(),
-    ally: k.ally ? k.ally.name : null,
-    prophecy: k.prophecy ? k.prophecy.name : null,
-    extraPiles,
-    traits,
-    obelisk: k.obelisk || null,
-    druidBoons: k.druidBoons.map((c) => c.name),
-    useColony: k.useColony,
-    useShelters: k.useShelters,
-  };
-}
-
 // Lock every kingdom in place except the one being changed.
 function pinAll({ except = -1 } = {}) {
   state.pins = state.session.kingdoms.map((k, i) => (i === except ? null : boardOf(k)));
@@ -688,6 +672,7 @@ function rerollKingdom(i) {
   pinAll({ except: i });
   state.seed = null;
   try { regenerate(); } catch (e) { return toast(e.message); }
+  recordKingdoms([state.session.kingdoms[i]]);   // the others are not new
   render();
 }
 
@@ -775,6 +760,17 @@ function enableSetsFor(pins) {
   return added;
 }
 
+// Make these boards the current session. Returns the sets it had to turn on.
+function openBoards(boards) {
+  state.opts.numKingdoms = boards.length;
+  state.pins = boards;
+  // Tick the expansions this kingdom needs before building anything, or
+  // its cards have nowhere to sit.
+  const added = enableSetsFor(boards);
+  regenerate();
+  return added;
+}
+
 // Returns the view to open on, or null if there was no shared game.
 function loadShared() {
   const hash = window.location.hash.replace(/^#/, "");
@@ -782,12 +778,7 @@ function loadShared() {
   try {
     const payload = decodeShare(hash.slice(2));
     if (!payload || !Array.isArray(payload.k) || !payload.k.length) return null;
-    state.opts.numKingdoms = payload.k.length;
-    state.pins = payload.k;
-    // Tick the expansions this kingdom needs before building anything, or
-    // its cards have nowhere to sit.
-    const added = enableSetsFor(payload.k);
-    regenerate();
+    const added = openBoards(payload.k);
     // Old links may say "kingdoms"; that screen is gone, and the pick list
     // is where anyone opening a setup starts.
     return { view: "picklist", added };
@@ -795,6 +786,146 @@ function loadShared() {
     console.warn("Could not read that shared link:", err.message);
     return null;
   }
+}
+
+// ── Everyone's kingdoms ─────────────────────────────────────────────────────
+//
+// Each kingdom dealt here is sent to the server, with the profile's name if
+// it has one, and this screen lists what everyone has dealt. Opening somebody else's link is not dealing
+// one, so it is not sent. The app works without a signal, so a deal waits in
+// localStorage until the server has it.
+
+const UNSENT_KEY = "dkb.unsent";
+const UNSENT_MAX = 50;
+
+function unsent() {
+  try {
+    const list = JSON.parse(localStorage.getItem(UNSENT_KEY));
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+
+function setUnsent(list) {
+  try { localStorage.setItem(UNSENT_KEY, JSON.stringify(list.slice(-UNSENT_MAX))); } catch { /* full or private */ }
+}
+
+// The name to show beside a deal, if they have given their profile one.
+function profileName() {
+  const { name } = profile();
+  return name === "Default" ? null : name;
+}
+
+function recordKingdoms(kingdoms) {
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  setUnsent([...unsent(), { id, by: profileName(), kingdoms: kingdoms.map(boardOf) }]);
+  sendKingdoms();
+}
+
+// One send at a time; a call during one waits for it, then sends what is left.
+let sending = Promise.resolve();
+function sendKingdoms() {
+  sending = sending.then(async () => {
+    for (const deal of unsent()) {
+      try {
+        const res = await fetch("kingdoms", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(deal),
+        });
+        // Refused is final; a server in trouble is worth another try later.
+        if (res.status >= 500) return;
+      } catch { return; }
+      setUnsent(unsent().filter((d) => d.id !== deal.id));
+    }
+  });
+  return sending;
+}
+
+let everyoneNext = null;
+// Counts visits, so an answer for an earlier one is not added to this one.
+let everyoneVisit = 0;
+
+function wireEveryone() {
+  $("#btnMoreKingdoms").onclick = () => loadEveryone(everyoneNext);
+  window.addEventListener("online", sendKingdoms);
+  sendKingdoms();
+}
+
+async function renderEveryone() {
+  const visit = ++everyoneVisit;
+  $("#everyoneBody").textContent = "";
+  $("#btnMoreKingdoms").hidden = true;
+  $("#everyoneNote").textContent = "Loading…";
+  await sendKingdoms();   // so your own latest is in the list
+  if (visit === everyoneVisit) loadEveryone();
+}
+
+async function loadEveryone(before = null) {
+  const visit = everyoneVisit;
+  const more = $("#btnMoreKingdoms");
+  const note = $("#everyoneNote");
+  more.disabled = true;
+  try {
+    const res = await fetch("kingdoms" + (before == null ? "" : `?before=${before}`));
+    if (!res.ok) throw new Error(`server said ${res.status}`);
+    const page = await res.json();
+    if (visit !== everyoneVisit) return;
+    $("#everyoneBody").append(...page.deals.map(dealPanel));
+    everyoneNext = page.next;
+    more.hidden = page.next == null;
+    note.textContent = page.total
+      ? `${page.total.toLocaleString()} kingdom${page.total === 1 ? "" : "s"} so far, newest first.`
+      : "Nothing yet. Generate a kingdom and it will be the first.";
+  } catch {
+    if (visit === everyoneVisit) note.textContent = "Could not load the kingdoms. This screen needs a connection.";
+  } finally {
+    more.disabled = false;
+  }
+}
+
+function dealPanel({ at, by, kingdoms }) {
+  const when = new Date(at);
+  const open = el("button", {
+    textContent: kingdoms.length === 1 ? "Open" : `Open all ${kingdoms.length}`,
+    onclick: () => {
+      let added;
+      try { added = openBoards(kingdoms); } catch (err) { return toast(err.message); }
+      dropHash();
+      show("picklist");
+      if (added.length) toast(`Turned on ${listOf(added)}`);
+    },
+  });
+  return el("article", { className: "panel deal" },
+    el("div", { className: "deal-head" },
+      el("div", { className: "deal-who" },
+        by ? el("strong", { textContent: by }) : null,
+        el("time", {
+          dateTime: at,
+          textContent: when.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }),
+        })),
+      open),
+    kingdoms.map((board, i) => dealtKingdom(board, kingdoms.length > 1 ? i + 1 : null)));
+}
+
+function dealtKingdom(board, n) {
+  const chip = (name, note) => {
+    const card = findCard(name);
+    return el("li", {},
+      card ? setBadge(card.set) : null,
+      el("span", { textContent: name }),
+      note ? el("em", { textContent: note }) : null);
+  };
+  const extra = Object.entries(board.extraPiles).map(([mark, name]) => chip(name, mark));
+  const sideways = [...board.landscapes, board.ally, board.prophecy].filter(Boolean)
+    .map((name) => chip(name, board.traits[name]
+      ? `on ${board.traits[name]}`
+      : name === "Obelisk" && board.obelisk ? `on ${board.obelisk}` : null));
+  const also = [board.useColony && "Platinum and Colony", board.useShelters && "Shelters"].filter(Boolean);
+  return el("div", { className: "dealt" },
+    n ? kchip(n) : null,
+    el("ul", { className: "dealt-cards" }, board.kingdom.map((name) => chip(name)), extra),
+    sideways.length ? el("ul", { className: "dealt-cards sideways" }, sideways) : null,
+    also.length ? el("p", { className: "hint", textContent: `With ${listOf(also)}.` }) : null);
 }
 
 // The modern clipboard API only exists in a secure context, and this is

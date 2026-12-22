@@ -1179,6 +1179,20 @@ label.inline.setting em { display: block; color: var(--dim); font-size: 15px; fo
 
 /* Play: mark this game's cards as played, for a profile working through
    every card. */
+/* Everyone's kingdoms: a panel per deal, its cards as a run of names. */
+.deal { margin: 12px 0; }
+.deal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.deal-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
+.deal-who strong { font-size: 18px; overflow-wrap: anywhere; }
+.deal-head button { flex: none; }
+.deal-head time { color: var(--dim); font-size: 15px; }
+.dealt { margin-top: 10px; }
+.dealt + .dealt { border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.dealt-cards { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.dealt-cards li { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; }
+.dealt-cards em { color: var(--dim); font-size: 15px; }
+.dealt-cards.sideways { border-left: 3px solid var(--line); padding-left: 10px; margin-top: 10px; }
+
 .played-panel { display: flex; align-items: center; justify-content: space-between;
   gap: 12px; flex-wrap: wrap; }
 .played-panel[hidden], #profileProgressRow[hidden] { display: none; }

@@ -8,6 +8,8 @@ import {
   ART_CACHE, FETCH_GAP_MS, artFileName, wikiUrls, cachePath, download,
 } from "./lib/art.mjs";
 import { createLinkStore, validHash, DEFAULT_MAX } from "./lib/links.mjs";
+import { cleanKingdoms, cleanName, createHistory } from "./lib/history.mjs";
+import { buildDb } from "./public/engine.js";
 import { serveHarbor } from "./lib/harbor.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -43,6 +45,7 @@ const TYPES = {
 // anything else.
 
 let allowedCards = new Set();
+let cardDb = null;
 const misses = new Set();
 let queue = Promise.resolve();
 let lastFetch = 0;
@@ -50,6 +53,7 @@ let lastFetch = 0;
 async function loadAllowlist() {
   try {
     const cards = JSON.parse(await readFile(path.join(PUBLIC, "data", "cards.json"), "utf8"));
+    cardDb = buildDb(cards);
     allowedCards = new Set(cards.map((c) => c.name));
     console.log(`Card art proxy armed for ${allowedCards.size} card names`);
   } catch (err) {
@@ -191,6 +195,44 @@ function followTinyLink(code, res) {
   res.end();
 }
 
+// ── Everyone's kingdoms ─────────────────────────────────────────────────────
+//
+// Beside the links file unless told otherwise, so on a server it is outside
+// the app directory too.
+
+const kingdomHistory = createHistory({
+  file: process.env.HISTORY_DB || path.join(path.dirname(LINKS_DB), "kingdoms.jsonl"),
+});
+
+function sendJson(res, status, body) {
+  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+  res.end(JSON.stringify(body));
+}
+
+async function recordKingdoms(req, res) {
+  let deal;
+  try {
+    deal = JSON.parse(await readBody(req, 32 * 1024));
+  } catch { /* refused below */ }
+  if (!cardDb) return sendJson(res, 503, { error: "no card data" });
+  const kingdoms = cleanKingdoms(cardDb, deal?.kingdoms);
+  if (!kingdoms || !/^[a-z0-9]{8,40}$/.test(deal.id)) {
+    return sendJson(res, 400, { error: "not a kingdom" });
+  }
+  try {
+    await kingdomHistory.add(kingdoms, deal.id, cleanName(deal.by));
+  } catch (err) {
+    console.error(`kingdom not recorded: ${err.message}`);
+    return sendJson(res, err.full ? 507 : 500, { error: "could not save that kingdom" });
+  }
+  sendJson(res, 200, { ok: true });
+}
+
+function listKingdoms(url, res) {
+  const before = url.searchParams.get("before");
+  sendJson(res, 200, kingdomHistory.page(/^\d+$/.test(before) ? Number(before) : undefined));
+}
+
 // ── Server ──────────────────────────────────────────────────────────────────
 
 http.createServer(async (req, res) => {
@@ -205,6 +247,10 @@ http.createServer(async (req, res) => {
     return createTinyLink(req, res);
   }
 
+  if (url.pathname === "/kingdoms") {
+    return req.method === "POST" ? recordKingdoms(req, res) : listKingdoms(url, res);
+  }
+
   if (url.pathname.startsWith("/t/")) {
     return followTinyLink(decodeURIComponent(url.pathname.slice("/t/".length)), res);
   }
@@ -212,7 +258,7 @@ http.createServer(async (req, res) => {
   // The old-fashioned face of the app, rendered on the server. Its own
   // path prefix, so no route above or below it changes.
   if (url.pathname === "/harbor" || url.pathname.startsWith("/harbor/")) {
-    if (!/\.[a-z0-9]+$/i.test(url.pathname)) return serveHarbor(req, res, url, ROOT);
+    if (!/\.[a-z0-9]+$/i.test(url.pathname)) return serveHarbor(req, res, url, ROOT, kingdomHistory);
   }
 
   if (url.pathname.startsWith("/art/")) {
@@ -272,6 +318,9 @@ http.createServer(async (req, res) => {
 }).listen(PORT, BIND, async () => {
   await loadAllowlist();
   const { loaded, skipped } = await tinyLinks.load();
+  const past = await kingdomHistory.load();
+  console.log(`kingdoms: ${past.loaded} deals loaded from ${kingdomHistory.file}`
+    + (past.skipped ? `, ${past.skipped} unreadable line(s) skipped` : ""));
   console.log(`tiny links: ${loaded} loaded from ${LINKS_DB}`
     + (skipped ? `, ${skipped} unreadable line(s) skipped` : ""));
   console.log(`Dominion Kingdom Builder on http://${BIND}:${PORT}`);

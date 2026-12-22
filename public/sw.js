@@ -31,6 +31,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || url.origin !== location.origin) return;
   // Tiny links and the health check are the server's business.
   if (url.pathname.startsWith("/t/") || url.pathname === "/healthz") return;
+  // Everyone's kingdoms: a cached page of it would pass for the current one.
+  if (url.pathname === "/kingdoms") return;
   // Game Night Stats is a separate app that Caddy serves at /stats/.
   if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return;
   // The old-fashioned face at /harbor is rendered per request from a cookie,
