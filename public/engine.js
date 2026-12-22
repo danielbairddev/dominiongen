@@ -24,7 +24,7 @@ export const SETS_WITH_SECOND_EDITION = new Set([
 export const SET_ORDER = [
   "Base", "Intrigue", "Seaside", "Alchemy", "Prosperity", "Cornucopia & Guilds",
   "Hinterlands", "Dark Ages", "Adventures", "Empires", "Nocturne", "Renaissance",
-  "Menagerie", "Allies", "Plunder", "Rising Sun", "Promo",
+  "Menagerie", "Allies", "Plunder", "Rising Sun", "Arcana", "Promo",
 ];
 
 // Landscape types that are drawn alongside the kingdom. Ally and Prophecy are
@@ -50,6 +50,9 @@ export const SET_META = {
   "Allies": { code: "ALY", color: "#4f9e6a", icon: "icons/allies.png" },
   "Plunder": { code: "PLU", color: "#a8713c", icon: "icons/plunder.png" },
   "Rising Sun": { code: "RS", color: "#e0803a", icon: "icons/rising-sun.png" },
+  // Announced but not out: no icon file yet, so this one falls back to the
+  // code, which is what the fallback is for.
+  "Arcana": { code: "ARC", color: "#6d5bb5" },
   "Promo": { code: "PMO", color: "#8f8f8f", icon: "icons/promo.png" },
 };
 
@@ -237,6 +240,14 @@ const EXTRA_PILE_RULES = [
 // [trigger, [card names]]. A trigger is a card name, or `type:X` for any card
 // in use with that type.
 const COMPANIONS = [
+  // Arcana. A Learning card names its Study on the card itself, and the
+  // Study comes out with it; Witch's Apprentice brings the two cards it
+  // tells you to start with. Only the previewed ones are here -- the other
+  // five Studies arrive with the cards that name them, once those are known.
+  ["Archivist", ["Art of Memory"]],
+  ["Footman", ["Hunting"]],
+  ["Potter", ["Pottery"]],
+  ["Witch's Apprentice", ["Herb Garden", "Witch's Tower"]],
   ["Hermit", ["Madman"]],
   ["Urchin", ["Mercenary"]],
   ["Bandit Camp", ["Spoils"]],

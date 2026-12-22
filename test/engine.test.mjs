@@ -34,16 +34,16 @@ function eq(label, got, want) {
 
 // ── Data integrity ───────────────────────────────────────────────────────────
 
-eq("498 kingdom piles", db.kingdom.length, 498);
-eq("193 landscapes", db.landscape.length, 193);
+eq("506 kingdom piles", db.kingdom.length, 506);   // 498 + Arcana's 8 previewed
+eq("198 landscapes", db.landscape.length, 198);    // 193 + Arcana's 5 Projects
 eq("12 basic cards", db.basic.length, 12);
 ok("every card has a purpose", db.all.every((c) => c.purpose));
 ok("every card has a cost object", db.all.every((c) => c.cost && typeof c.cost === "object"));
 ok("no duplicate names", new Set(db.all.map((c) => c.name)).size === db.all.length);
 
 const pool = eligible(db, ALL);
-eq("all kingdom piles selectable", pool.kingdom.length, 498);
-eq("155 selectable landscapes", pool.landscapes.length, 155);
+eq("all kingdom piles selectable", pool.kingdom.length, 506);
+eq("160 selectable landscapes", pool.landscapes.length, 160);
 ok("Ally is never selectable", !pool.landscapes.some((c) => c.types.includes("Ally")));
 ok("Prophecy is never selectable", !pool.landscapes.some((c) => c.types.includes("Prophecy")));
 
@@ -328,7 +328,7 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
     kingdoms: [{ players: 4 }, { players: 2 }],
   });
   const boxMap = seedBoxMap(db, ALL, "per-set");
-  eq("one box per set", boxMap.boxes.length, 17);
+  eq("one box per set", boxMap.boxes.length, 18);
   const pl = buildPickList(db, session, boxMap);
 
   ok("nothing unplaced with a full box map", pl.unplaced.length === 0,
@@ -542,9 +542,17 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   const pl = buildPickList(db, session, ALL_MAP);
   for (const listed of pl.boxes) {
     const src = ALL_MAP.boxes.find((b) => b.name === listed.name);
-    const expected = src.slots.filter((slot) => listed.rows.some((r) => r.slotKey === slot));
-    eq(`list order matches box order in ${listed.name}`,
-      listed.rows.map((r) => r.slotKey).join("|"), expected.join("|"));
+    // A landscape stack wanted by two kingdoms gets a row each, keyed
+    // "<slot> \u00b7 K1" and "\u00b7 K2", which never equals a slot name -- so
+    // comparing keys to slot names quietly dropped those rows and passed.
+    // Compare the slot each row sits in, which is the real invariant.
+    const at = listed.rows.map((r) => r.slot);
+    ok(`list order matches box order in ${listed.name}`,
+      at.every((v, i) => i === 0 || at[i - 1] <= v), at.join(","));
+    ok(`every row names the slot it sits in, in ${listed.name}`,
+      listed.rows.every((r) => r.slotKey === src.slots[r.slot]
+        || r.slotKey.startsWith(`${src.slots[r.slot]} \u00b7 K`)),
+      listed.rows.map((r) => `${r.slotKey}@${r.slot}`).join(","));
   }
 }
 

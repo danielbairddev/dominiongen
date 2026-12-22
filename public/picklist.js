@@ -94,7 +94,8 @@ function knownTray(set, owned) {
 // 23: Dark Ages measured; Madman and Mercenary share Hermit's and Urchin's slots.
 // 24: Adventures measured; each Traveller line's upgrades share one bin.
 // 25: Adventures lanes level: lane 2's two empty spaces drawn.
-export const BOX_MAP_VERSION = 25;
+// 26: Arcana added, partly revealed: its unpreviewed piles drawn as blanks.
+export const BOX_MAP_VERSION = 26;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -119,6 +120,34 @@ export const LANDSCAPE_GROUPS = {
 function blank(set, n) {
   return `\u00b7 \u00b7 ${n} (${set})`;
 }
+
+// Sets that are announced and partly previewed, but not published. The totals
+// are the publisher's own, off the box's contents list; the named cards are
+// whatever has been revealed so far. The app draws the difference as empty
+// compartments, so the box is the size it is really going to be and you can
+// watch it fill in as previews land.
+//
+// This is deliberately not in KNOWN_LAYOUTS or KNOWN_TRAYS. Those two say a
+// tray has been photographed, and no Arcana tray has -- the box does not
+// exist yet. Unmeasured (we do not know the tray's shape) and unrevealed (we
+// do not know what goes in a slot) are different kinds of not knowing, and
+// mixing them would quietly turn a guess into a measurement.
+export const UNREVEALED = {
+  // Arcana, the 17th expansion, previews running from 21 December 2026.
+  // 500 cards: 37 kingdom piles, 8 Studies, "11+" Projects, and six each of
+  // Herb Garden and Witch's Tower.
+  //
+  // Only the kingdom piles are counted here, because only they take a slot of
+  // their own. A Study rides with the Learning card that names it, the way an
+  // Artifact rides with its card above, so the five Studies nobody has seen
+  // will arrive inside kingdom slots that are already drawn blank. The
+  // Projects share the one stack every landscape type gets, and "11+" is not
+  // a number to cut compartments from anyway.
+  "Arcana": {
+    counts: { "Kingdom Pile": 37 },
+    source: "wiki.dominionstrategy.com/index.php/Arcana, read 22 December 2026",
+  },
+};
 
 export const KNOWN_LAYOUTS = {
   // Intrigue 1st edition, from a photograph. Its Victory kingdom piles --
@@ -601,6 +630,13 @@ const ARTIFACT_PARENTS = {
   "Treasure Chest": "Swashbuckler",
   "Madman": "Hermit",
   "Mercenary": "Urchin",
+  // Arcana: a Study comes out with the Learning card that names it, and
+  // Witch's Apprentice brings its two starting cards.
+  "Art of Memory": "Archivist",
+  "Hunting": "Footman",
+  "Pottery": "Potter",
+  "Herb Garden": "Witch's Apprentice",
+  "Witch's Tower": "Witch's Apprentice",
 };
 
 // The Adventures tray keeps each Traveller line's upgrades together in one
@@ -783,6 +819,18 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
     .sort((a, b) => SET_ORDER.indexOf(a[0]) - SET_ORDER.indexOf(b[0]))
     .map(([set, cards]) => {
       let slots = toSlots(cards);
+      // An announced set is short of most of its cards, so the box it builds
+      // would be a fraction of the real one. Pad it to the announced size
+      // with empty compartments: the tray is then the shape it will be, and
+      // the gaps are the cards still to be previewed.
+      const pending = UNREVEALED[set];
+      if (pending) {
+        let n = 0;
+        for (const [purpose, total] of Object.entries(pending.counts)) {
+          const have = cards.filter((c) => c.purpose === purpose).length;
+          for (let i = have; i < total; i++) slots.push(blank(set, ++n));
+        }
+      }
       // Where a tray's exact slot sequence has been measured, use it. That is
       // not a competing preference, it is the box: the Dominion tray really
       // does put Copper after Council Room and Silver at the foot of the
