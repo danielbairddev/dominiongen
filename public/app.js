@@ -2241,12 +2241,15 @@ const DANS_COLLECTION = [
   "Menagerie", "Allies", "Plunder", "Rising Sun",
 ];
 
-// Ian's shelf: first editions of Intrigue and Prosperity, so their removed
-// cards are in play. Menagerie only ever had the one.
+// Ian and Skye's shelf: first editions of Intrigue and Prosperity, so their
+// removed cards are in play. Dark Ages, Adventures and Menagerie only ever
+// had the one.
 const IANS_COLLECTION = [
   { set: "Base", edition: 2 },
   { set: "Intrigue", edition: 1 },
   { set: "Prosperity", edition: 1 },
+  { set: "Dark Ages", edition: 1 },
+  { set: "Adventures", edition: 1 },
   { set: "Menagerie", edition: 1 },
 ];
 
