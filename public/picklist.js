@@ -95,7 +95,8 @@ function knownTray(set, owned) {
 // 24: Adventures measured; each Traveller line's upgrades share one bin.
 // 25: Adventures lanes level: lane 2's two empty spaces drawn.
 // 26: Arcana added, partly revealed: its unpreviewed piles drawn as blanks.
-export const BOX_MAP_VERSION = 26;
+// 27: a box padded out to an announced size says so.
+export const BOX_MAP_VERSION = 27;
 
 // Landscapes are not stored one slot per card -- an expansion's 20 Ways live in
 // the box as a single stack. So a landscape's slot is its type's pile, and the
@@ -852,6 +853,7 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
           columns,
           rows,
           measured: !!tray,
+          unreleased: !!pending,
           // Its position is derived, not seen. The whole box is already
           // flagged unmeasured, so the stacks need no separate mark.
           estimatedSlots: [randomizer],
@@ -882,6 +884,7 @@ export function seedBoxMap(db, owned, style = "per-set", order = DEFAULT_BOX_ORD
         rows: exact ? layout.rows : undefined,
         gaps: layout.gaps,
         measured: true,
+        unreleased: !!pending,
         estimatedSlots,
         // The slot sequence itself was measured, so sorting does not apply.
         sequenced: true,
@@ -1031,7 +1034,12 @@ export function stackParts(slot, entry, group) {
 
 export function buildPickList(db, session, boxMap) {
   const wanted = collectWanted(db, session);
-  const boxes = boxMap.boxes.map((box) => ({ name: box.name, rows: [] }));
+  // The pick list heads each box with its name, so it carries the box's
+  // "not out yet" mark too: the box and list views are two readings of the
+  // same screen and should not disagree about what is on the shelf.
+  const boxes = boxMap.boxes.map((box) => ({
+    name: box.name, unreleased: !!box.unreleased, rows: [],
+  }));
   const unplaced = [];
 
   for (const [slot, entry] of wanted) {

@@ -17,6 +17,11 @@
   Pottery, Archivist brings Art of Memory, Footman brings Hunting. Witch's
   Apprentice brings the Witch's Tower and Herb Garden it tells you to start
   with.
+- **Marked "not out yet" wherever it appears.** Arcana carries the mark on
+  its collection tile -- whether or not you have ticked it -- and on its box
+  in the box view, the pick list and the box editor. 39 compartments on a
+  shelf you cannot buy yet should not be mistaken for a box you have mislaid
+  cards from, and the tile says how many of the 37 piles have been previewed.
 
 ## A new look, made for a phone
 - **Everyone's kingdoms.** A new screen in the menu lists every kingdom

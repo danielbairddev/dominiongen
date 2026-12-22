@@ -11,7 +11,7 @@ import {
 import {
   seedBoxMap, buildPickList, collectWanted, stackParts, boxRows, boxLanes, slotDisplay,
   PLAYER_COUNTS,
-  isComponentSlot, KNOWN_TRAYS, KNOWN_LAYOUTS,
+  isComponentSlot, KNOWN_TRAYS, KNOWN_LAYOUTS, UNREVEALED,
   DEFAULT_GEOMETRY, BOX_MAP_VERSION, BOX_ORDERS, DEFAULT_BOX_ORDER,
 } from "./picklist.js";
 import { qrSvg } from "./qr.js";
@@ -1146,6 +1146,21 @@ function togglePile(name, on) {
 
 // ── Box view: the tray from above, with the piles you want lit up ────────────
 
+// A box padded out to a set's announced size is not a box anybody owns yet.
+// Say so wherever that box is shown: 39 compartments otherwise read as a tray
+// already sitting on a shelf, and the empty ones as piles you have mislaid
+// rather than piles nobody has seen.
+function unreleasedTag(box) {
+  if (!box.unreleased) return null;
+  return el("span", {
+    className: "tray-tag unreleased",
+    textContent: "not out yet",
+    title: "This set has been announced but not released. Its box is drawn at"
+      + " the announced size, so the empty compartments are the piles nobody"
+      + " has previewed yet rather than cards you are missing.",
+  });
+}
+
 function renderBoxView(body) {
   const wanted = collectWanted(db, state.session, {
     basics: state.highlightBasics ? "all" : "conditional",
@@ -1241,6 +1256,7 @@ function renderBoxView(body) {
       el("h3", {},
         el("span", { textContent: box.name }),
         el("span", { className: "muted", textContent: `${hits.length} of ${box.slots.length} slots` }),
+        unreleasedTag(box),
       ),
       grid,
     ));
@@ -1312,6 +1328,14 @@ function setBadge(set) {
     return badge;
   }
   badge.style.setProperty("--set", meta.color);
+  // A set with no icon file of its own shows its code. Do that here rather
+  // than through the onerror below: an <img> with no src fetches /undefined,
+  // so the badge only settled after a 404, once per badge on the page.
+  if (!meta.icon) {
+    badge.textContent = meta.code;
+    badge.classList.add("code");
+    return badge;
+  }
   const img = el("img", { src: meta.icon, alt: "", loading: "lazy" });
   img.onerror = () => {
     img.remove();
@@ -1381,6 +1405,7 @@ function renderPickList() {
       box.unplaced
         ? el("span", { className: "muted", textContent: "— add these to a box so they get sorted next time" })
         : null,
+      unreleasedTag(box),
     ));
     // An empty box still earns its heading: it is how you know to leave it
     // shut rather than opening it to check.
@@ -2308,6 +2333,26 @@ function trayNote(set) {
   });
 }
 
+// A set that has been announced but not released. Unlike the tray note this
+// shows whether or not the set is ticked: the moment to learn that a box does
+// not exist yet is before you tick it, not after.
+function unreleasedNote(set) {
+  const pending = UNREVEALED[set];
+  if (!pending) return null;
+  const total = pending.counts["Kingdom Pile"];
+  const have = db.kingdom.filter((c) => c.set === set).length;
+  return el("div", {
+    className: "tray-note unreleased",
+    textContent: "announced — not out yet",
+    title: `${set} has been announced but not released.`
+      + (total
+        ? ` ${have} of its ${total} kingdom piles have been previewed; the rest`
+          + " of the box is drawn as empty compartments."
+        : " Its box is drawn at the announced size, with empty compartments for"
+          + " the piles nobody has previewed yet."),
+  });
+}
+
 function renderCollection() {
   const list = $("#setList");
   list.textContent = "";
@@ -2334,6 +2379,7 @@ function renderCollection() {
           )),
         ),
         el("div", { className: "cnt", textContent: any ? `${count} kingdom piles` : "" }),
+        unreleasedNote(set),
         any ? trayNote(set) : null,
       ].filter(Boolean));
     } else {
@@ -2347,6 +2393,7 @@ function renderCollection() {
           el("span", { className: "nm", textContent: set }),
         ),
         el("div", { className: "cnt", textContent: any ? `${count} kingdom piles` : "" }),
+        unreleasedNote(set),
         any ? trayNote(set) : null,
       ].filter(Boolean));
     }
@@ -2508,6 +2555,7 @@ function renderBoxes() {
             ? "This shape came from a photo of a real tray."
             : "Estimated from the trays that have been measured — right to within a slot or so. Set the lanes to match yours to make it exact.",
         }),
+        unreleasedTag(box),
       ),
       miniGrid(box),
     );

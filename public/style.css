@@ -1021,6 +1021,10 @@ body.qr-open { overflow: hidden; }
   color: var(--warn); border: 1px solid var(--warn);
 }
 .tray-tag.measured { color: var(--good); border-color: var(--good); }
+/* An announced set, padded out to the size its box will be. It keeps the
+   cautioning colour and is dotted, because the tray it draws is a placeholder
+   for one nobody can own yet. */
+.tray-tag.unreleased { border-style: dotted; }
 /* Lanes are their own columns so they can be different lengths, the way a
    real tray's are. */
 .box-grid > .lane { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
