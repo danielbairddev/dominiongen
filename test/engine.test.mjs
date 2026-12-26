@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
-  buildDb, generateSession, eligible, pileSize, SET_ORDER, SUN_TOKENS,
+  buildDb, generateSession, eligible, pileSize, victoryPileCount, SET_ORDER, SUN_TOKENS,
   pileComponents, pileIsShuffled, SHELTER_NAMES, ALWAYS_OUT_BASICS,
 } from "../public/engine.js";
 import {
@@ -1476,9 +1476,10 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 
   const estate = row("Estate");
   if (estate && estate.uniform) {
-    // 8 in the supply plus 3 each in the starting decks.
-    eq("14 Estates at two players", estate.counts[2], 8 + 3 * 2);
-    eq("24 at four", estate.counts[4], 12 + 3 * 4);
+    // The Supply pile alone; the starting decks' Estates are extra.
+    eq("8 Estates at two players", estate.counts[2], 8);
+    eq("12 at three", estate.counts[3], 12);
+    eq("12 at four", estate.counts[4], 12);
   }
 
   const duchy = row("Duchy");
@@ -1531,33 +1532,25 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
 // A base card that differs between tables says why, since the reason sits
 // elsewhere on the page and nobody should have to go and find it.
 {
-  let shelterSplit = null;
+  let shelterMix = null;
   let heirloomSplit = null;
-  for (let seed = 1; seed <= 60 && (!shelterSplit || !heirloomSplit); seed++) {
+  for (let seed = 1; seed <= 60 && (!shelterMix || !heirloomSplit); seed++) {
     const session = generateSession(db, {
       owned: ALL, seed, kingdoms: [{ players: 4 }, { players: 4 }],
     });
     const pl = buildPickList(db, session, seedBoxMap(db, ALL, "per-set"));
     const estate = pl.baseCards.find((r) => r.name === "Estate");
     const copper = pl.baseCards.find((r) => r.name === "Copper");
-    if (estate && !estate.uniform) shelterSplit = shelterSplit || { estate, session };
+    const [a, z] = session.kingdoms;
+    if (!!a.useShelters !== !!z.useShelters) shelterMix = shelterMix || estate;
     if (copper && !copper.uniform) heirloomSplit = heirloomSplit || { copper, session };
   }
 
-  ok("found two tables disagreeing on Estates", !!shelterSplit);
-  if (shelterSplit) {
-    const { estate, session } = shelterSplit;
-    for (const k of estate.perKingdom) {
-      const game = session.kingdoms.find((g) => g.index === k.kingdom);
-      if (game.useShelters) {
-        eq(`K${k.kingdom} blames Shelters`, k.reason, "Shelters");
-        // Shelters replace the three starting Estates, so only the pile.
-        eq(`K${k.kingdom} needs the pile alone`, k.counts[4], 12);
-      } else {
-        eq(`K${k.kingdom} has no reason to give`, k.reason, null);
-        eq(`K${k.kingdom} needs pile plus starting decks`, k.counts[4], 12 + 3 * 4);
-      }
-    }
+  // Shelters replace starting Estates, not the pile, so the row never splits.
+  ok("found one table with Shelters and one without", !!shelterMix);
+  if (shelterMix) {
+    ok("Shelters do not change the Estate pile", shelterMix.uniform);
+    eq("12 Estates at both tables", shelterMix.counts?.[4], 12);
   }
 
   if (heirloomSplit) {
@@ -1618,6 +1611,16 @@ for (const req of [["+Buy"], ["Trashing"], ["+Buy", "Trashing", "Attack"], ["+Ca
   eq("0 means no Ways", most[0], 0);
   eq("the limit of 2 is reached", most[2], 2);
   ok("with a limit of 3, more than one Way turns up", most[3] >= 2, `most was ${most[3]}`);
+}
+
+// ── The "!" on Victory piles ─────────────────────────────────────────────────
+
+for (const name of ["Distant Lands", "Gardens", "Nobles", "Harem", "Mill", "Island", "Castles"]) {
+  const count = victoryPileCount(db.byName.get(name));
+  ok(`${name} says how many to put out`, count?.short === "8 for 2 players · 12 for 3+", count?.short);
+}
+for (const name of ["Village", "Port", "Rats", "Province", "Estate", "Humble Castle"]) {
+  eq(`${name} is not marked`, victoryPileCount(db.byName.get(name)), null);
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────

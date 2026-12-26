@@ -6,8 +6,8 @@
 // through the boxes instead of one pass per kingdom.
 
 import {
-  SET_ORDER, STARTING_COPPER, STARTING_ESTATES, ALWAYS_OUT_BASICS,
-  pileSize, SUN_TOKENS,
+  SET_ORDER, STARTING_COPPER, ALWAYS_OUT_BASICS,
+  pileSize, victoryPileCount, SUN_TOKENS,
 } from "./engine.js";
 
 // Purposes that correspond to something you physically pick up. Mixed-pile
@@ -945,14 +945,16 @@ function locate(boxMap, name) {
 // Everything one kingdom needs you to physically fetch, other than base cards.
 function itemsFor(game) {
   const items = [];
-  const add = (name, note) => items.push({ name, note: note || null });
+  const add = (name, note, count) => items.push({ name, note: note || null, count: count || null });
 
   for (const pile of game.kingdomPiles) {
     const marks = pile.marks.filter((m) => m !== "Obelisk");
-    add(pile.card.name, marks.length ? marks.join(", ") : null);
+    add(pile.card.name, marks.length ? marks.join(", ") : null, victoryPileCount(pile.card));
   }
   for (const e of game.extraPiles) {
-    if (!e.inSupply) add(e.card.name, `${e.mark} pile (${e.trigger}) - not in the Supply`);
+    if (!e.inSupply) {
+      add(e.card.name, `${e.mark} pile (${e.trigger}) - not in the Supply`, victoryPileCount(e.card));
+    }
   }
   for (const e of game.setAside) {
     add(e.card.name, `set aside 1 card for ${e.trigger}`);
@@ -984,7 +986,7 @@ function itemsFor(game) {
 //   "all"         -- every base card
 export function collectWanted(db, session, { basics = "none" } = {}) {
   const wanted = new Map();
-  const want = (cardName, kingdom, note) => {
+  const want = (cardName, kingdom, note, count = null) => {
     const card = db.byName.get(cardName);
     const slot = slotFor(card) || cardName;
     if (!wanted.has(slot)) {
@@ -1001,12 +1003,14 @@ export function collectWanted(db, session, { basics = "none" } = {}) {
     if (!e.cardKingdoms.has(cardName)) e.cardKingdoms.set(cardName, new Set());
     e.cardKingdoms.get(cardName).add(kingdom);
     if (note) e.notes.add(note);
+    // Set for a Victory pile, whose size is not the usual 10.
+    if (count) e.count = count;
     const handling = handlingNote(card);
     if (handling) e.notes.add(handling);
   };
 
   for (const game of session.kingdoms) {
-    for (const item of itemsFor(game)) want(item.name, game.index, item.note);
+    for (const item of itemsFor(game)) want(item.name, game.index, item.note, item.count);
     if (basics !== "none") {
       for (const p of game.basicPiles) {
         if (basics === "conditional" && ALWAYS_OUT_BASICS.includes(p.card.name)) continue;
@@ -1057,6 +1061,7 @@ export function buildPickList(db, session, boxMap) {
         set,
         kingdoms: part.kingdoms,
         notes: [...entry.notes],
+        count: entry.count || null,
         slot: where ? where[1] : -1,
       };
       if (where) boxes[where[0]].rows.push(row);
@@ -1103,9 +1108,8 @@ function baseCardDemand(db, session) {
   // When two tables need different numbers of the same base card, it is
   // always because something replaced part of a starting deck. Say which,
   // so the row explains itself instead of sending you up the page to the
-  // Shelters line to work it out.
+  // Heirlooms to work it out.
   const whyDifferent = (card, game) => {
-    if (card.name === "Estate" && game.useShelters) return "Shelters";
     if (card.name === "Copper" && game.heirlooms.length) {
       return game.heirlooms.length === 1
         ? game.heirlooms[0].name
@@ -1122,10 +1126,10 @@ function baseCardDemand(db, session) {
         // Recomputed per player count rather than read off the generated
         // pile, whose size was fixed at one count.
         const size = pileSize(card, players, game.heirlooms.length) || 0;
+        // Copper is the whole stack, starting decks and all. Estate is the
+        // Supply pile alone, as the rulebook gives it: 8 for two players.
         const starting = card.name === "Copper"
           ? (STARTING_COPPER - game.heirlooms.length) * players
-          : card.name === "Estate" && !game.useShelters
-          ? STARTING_ESTATES * players
           : 0;
         counts[players] = size + starting;
       }
@@ -1150,7 +1154,7 @@ function baseCardDemand(db, session) {
 
   return [...byName.values()]
     .map((row) => {
-      // Heirlooms and Shelters can make two tables differ on the same card,
+      // Heirlooms can make two tables differ on the same card,
       // so a row only collapses to one line when every kingdom agrees.
       const first = row.perKingdom[0].counts;
       const uniform = row.perKingdom.every((k) => sameCounts(k.counts, first));

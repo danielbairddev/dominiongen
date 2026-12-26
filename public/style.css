@@ -675,6 +675,23 @@ label.mode input { margin-top: 3px; flex: none; }
 .cell-ks { display: flex; gap: 3px; flex: none; align-self: center; }
 .cell-ks .kchip { font-size: 10px; padding: 2px 5px; }
 
+/* A Victory pile is 8 or 12 cards, not 10: a "!" and the number to put out. */
+.count-mark {
+  flex: none; display: inline-grid; place-items: center;
+  width: 17px; height: 17px; border-radius: 50%;
+  background: #ffd23e; color: #2b1d0e; border: 1.5px solid #2b1d0e;
+  font: 800 13px/1 var(--serif);
+}
+.cell-count { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; line-height: 1.15; }
+.cell-count .count-mark { width: 15px; height: 15px; font-size: 11px; }
+.pick-count { display: flex; align-items: flex-start; gap: 6px; font-size: 16px; font-weight: 600; margin-top: 2px; }
+.entry-count { display: flex; align-items: flex-start; gap: 6px; font-weight: 600; }
+.pick-count .count-mark, .entry-count .count-mark { margin-top: 1px; }
+.dcard > .count-mark {
+  position: absolute; top: -7px; right: -7px; z-index: 1;
+  width: 26px; height: 26px; font-size: 19px; box-shadow: 0 1px 4px #0008;
+}
+
 /* The set symbol printed on the card: black line work, underlined in the
    set's colour. On the dark wood of an unwanted slot it is drawn light. */
 .setbadge {

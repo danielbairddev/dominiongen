@@ -2,7 +2,7 @@
 // once and the pick list survives a refresh mid-setup.
 
 import {
-  buildDb, generateSession, boardOf, eligible, costString,
+  buildDb, generateSession, boardOf, victoryPileCount, eligible, costString,
   SET_ORDER, SETS_WITH_SECOND_EDITION, REQUIREMENTS, SHELTER_NAMES, SET_META,
   ownsCard, slugify,
   pileComponents, pileIsShuffled,
@@ -1225,6 +1225,8 @@ function renderBoxView(body) {
           cell.append(
             el("span", { className: "cell-main" },
               el("span", { className: "cell-name", textContent: label }),
+              entry.count ? el("span", { className: "cell-count" },
+                countMark(entry.count), entry.count.short) : null,
               pull ? el("span", { className: "cell-pull", textContent: pull }) : null,
             ),
             el("span", { className: "cell-ks" }, ...ks.map(kchip)),
@@ -1346,6 +1348,11 @@ function setBadge(set) {
   return badge;
 }
 
+// The "!" on a pile whose number of copies is easy to get wrong.
+function countMark(count) {
+  return el("span", { className: "count-mark", textContent: "!", title: count.long, ariaHidden: "true" });
+}
+
 function renderPickList() {
   const body = $("#pickBody");
   body.textContent = "";
@@ -1429,6 +1436,7 @@ function renderPickList() {
               ? el("span", { className: "pick-pull", textContent: r.cards.join(", ") })
               : null,
           ),
+          r.count ? el("div", { className: "pick-count" }, countMark(r.count), r.count.long) : null,
           r.notes.length ? el("div", { className: "pick-note", textContent: r.notes.join(" · ") }) : null,
         ),
         el("div", { className: "pick-ks" }, ...r.kingdoms.map(kchip)),
@@ -1524,7 +1532,7 @@ function appendBaseCardTable(body, pl, { tickable = false } = {}) {
   const tb = el("tbody");
   for (const r of pl.baseCards) {
     // A row splits only when two tables genuinely need different numbers --
-    // heirlooms change the Copper count, Shelters the Estates.
+    // heirlooms change the Copper count.
     // A conditional card (Curse, Potion...) that only some tables need says
     // which ones, so the other tables don't count one out for nothing.
     const some = multi && r.perKingdom.length < state.session.kingdoms.length;
@@ -1564,7 +1572,9 @@ function appendBaseCardTable(body, pl, { tickable = false } = {}) {
     t,
     el("p", {
       className: "hint",
-      textContent: "Per table, including the cards that go into starting decks."
+      textContent: "Per table. Estate is the Supply pile only: each player's 3 starting"
+        + " Estates are extra, and a table using Shelters has none."
+        + " Copper includes the starting decks."
         + " Find the column for however many people are sitting down."
         + (multi ? " Each table needs its own set of these." : ""),
     }),
@@ -1810,7 +1820,7 @@ function pileMembers(parent, parts) {
   return details;
 }
 
-function cardEntry(card, note, parts = null) {
+function cardEntry(card, note, parts = null, count = null) {
   const dim = !matchesFilter(card);
   const landscape = card.types.some((t) => LANDSCAPE_TYPE_SET.has(t));
   const withParts = parts && parts.length;
@@ -1820,8 +1830,10 @@ function cardEntry(card, note, parts = null) {
     className: "entry" + (dim ? " dim" : "") + (landscape ? " wide" : ""),
   },
     cardFace(card),
+    count ? el("p", { className: "entry-note entry-count" }, countMark(count), count.long) : null,
     note ? el("p", { className: "entry-note", textContent: note }) : null,
   );
+  if (count) entry.querySelector(".dcard").append(countMark(count));
   if (!withParts) return entry;
   // A mixed pile is a card like any other, so it takes one slot in the row;
   // its own cards follow on a full-width row of their own. The wrapper is
@@ -1899,12 +1911,12 @@ function renderPlayBody() {
     // Setup text names them but never says what they do. So wherever such a
     // pile gets an entry, its cards ride along inside it. A search for one of
     // the cards ("Bustling") finds the pile; a search for the pile shows all.
-    const pileEntry = (card, note) => {
+    const pileEntry = (card, note, count = victoryPileCount(card)) => {
       const all = pileComponents(db, card);
       const parts = keep(card) ? all : all.filter(keep);
       if (!keep(card) && !parts.length) return null;
       shown += 1 + parts.length;
-      return cardEntry(card, note, parts);
+      return cardEntry(card, note, parts, count);
     };
 
     section("Supply", k.kingdomPiles.map((p) =>
@@ -1961,7 +1973,7 @@ function renderPlayBody() {
       pileEntry(e.card, `${e.mark}${e.inSupply ? "" : " — not in the Supply"}`)));
 
     section("Set aside", k.setAside.map((e) =>
-      pileEntry(e.card, `Set aside for ${e.trigger}.`)));
+      pileEntry(e.card, `Set aside for ${e.trigger}.`, null)));
 
     section("Non-Supply", k.nonSupply.map((c) => pileEntry(c)));
 

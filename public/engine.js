@@ -383,6 +383,19 @@ export function pileSize(card, players, heirloomCount = 0) {
   return MIXED_PILE_SIZES[card.name] ?? card.quantity;
 }
 
+// Kingdom piles are 10 cards, but one with the Victory type -- Gardens, and
+// the easily missed ones like Distant Lands, Nobles or Harem -- is 8 or 12.
+// The count to put out, for a pile that needs saying; null for the rest.
+export function victoryPileCount(card) {
+  if (!card || card.purpose !== "Kingdom Pile" || !has(card, "Victory")) return null;
+  const two = pileSize(card, 2), more = pileSize(card, 3);
+  return {
+    short: `${two} for 2 players · ${more} for 3+`,
+    long: `Put out ${two} copies for 2 players, ${more} for 3 or more`
+      + (card.name === "Castles" ? " (for 2, one of each Castle)." : ", not the usual 10."),
+  };
+}
+
 // ── Setup instructions ───────────────────────────────────────────────────────
 
 const SETUP_LINE = /Setup: ([\s\S]*)$/;

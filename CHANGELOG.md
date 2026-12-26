@@ -1,5 +1,15 @@
 # What's new
 
+## Estates in the base card table
+- **Estate now shows the Supply pile: 8 for 2 players, 12 for 3 or more.** It
+  used to add everyone's 3 starting Estates, so 2 players read 14. Those are
+  still dealt on top, unless the table uses Shelters.
+
+## How many copies of a Victory pile
+- **A yellow ! marks every kingdom pile that is also a Victory card**, such as
+  Distant Lands, Gardens, Nobles or Harem. They get 8 copies for 2 players and
+  12 for 3 or more, not the usual 10, and the pick list and Play now say so.
+
 ## Arcana, ahead of the box
 - **The new expansion is in, as far as it is known.** Arcana is the 17th
   Dominion expansion and is not out yet; previews started on 21 December
